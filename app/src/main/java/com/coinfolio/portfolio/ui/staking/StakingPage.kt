@@ -36,8 +36,8 @@ import com.coinfolio.portfolio.ui.kit.kitType
 import com.coinfolio.portfolio.ui.wallets.WalletsLook
 
 /*
- * «Стейкинг», drawn by Compose: the coins of the portfolio that earn, exchange by exchange. It only draws:
- * StakingScreen works out what is shown.
+ * «Стейкинг» and «История наград», drawn by Compose: the coins of the portfolio that earn and what they brought,
+ * exchange by exchange. It only draws: StakingScreen and RewardsScreen work out what is shown.
  */
 
 /** Space above the total, above the block of an exchange, above and below a row and beside its amounts (dp). */
@@ -51,13 +51,14 @@ class StakeFigure(val label: String, val value: String)
 
 /**
  * A position: its coin ([asset]), what is told of it ([lines]), its [value] and [quantity]. A screen reader hears it as
- * one, by [spoken]. A tap runs [open] (the coin's page); with none, the row is not for tapping.
+ * one, by [spoken]. A tap runs [open] (the coin's page); with none, the row is not for tapping. Among the rewards the
+ * row is a day in place of a coin, and has no quantity.
  */
 class StakeRow(
     val asset: String,
     val lines: List<String>,
     val value: String,
-    val quantity: String,
+    val quantity: String?,
     val spoken: String,
     val open: Runnable?,
 )
@@ -179,8 +180,8 @@ private fun Position(row: StakeRow, look: WalletsLook) {
     }
     val words = listOf(Line(row.asset, kitType(14.sp, bold = true), c.ink)) +
         row.lines.map { Line(it, kitType(12.sp), c.muted) }
-    val amounts = listOf(
-        Line(row.value, kitType(14.sp, bold = true), c.ink), Line(row.quantity, kitType(12.sp), c.muted),
+    val amounts = listOfNotNull(
+        Line(row.value, kitType(14.sp, bold = true), c.ink), row.quantity?.let { Line(it, kitType(12.sp), c.muted) },
     )
     Sides(words, amounts, touch)
     KitHairline(c.line)

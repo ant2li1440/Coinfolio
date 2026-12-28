@@ -66,6 +66,8 @@ internal class OkxClient(private val c: Credentials) : Exchanges.Client {
 
     override fun earn(): List<EarnSource> = OkxEarn(this).sources()
 
+    override fun rewards(): List<RewardSource> = OkxRewards(this).sources()
+
     override fun prices(assets: Set<String>): Map<String, Double> {
         val json = JSONObject(request("$OKX_API/api/v5/market/tickers?instType=SPOT", "GET", emptyMap(), OKX))
         val data = json.optJSONArray("data") ?: JSONArray()

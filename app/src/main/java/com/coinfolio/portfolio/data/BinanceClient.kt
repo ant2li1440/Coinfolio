@@ -19,7 +19,11 @@ internal class BinanceClient(private val c: Credentials) : Exchanges.Client {
     private var offset = 0L
 
     /** The USD price of every coin with a USDT pair, asked for once. */
-    private val usdt: Map<String, Double> by lazy(::usdtPrices)
+    private val usdt: Map<String, Double> by lazy {
+        val all = JSONArray(request("$BINANCE_API/api/v3/ticker/price", "GET", emptyMap(), BINANCE))
+        val pairs = all.rows().filter { it.optString("symbol").endsWith("USDT") && it.number("price") > 0 }
+        pairs.associate { it.optString("symbol").removeSuffix("USDT") to it.number("price") }
+    }
 
     private fun syncClock() {
         val time = request("$BINANCE_API/api/v3/time", "GET", emptyMap(), BINANCE)
@@ -83,13 +87,9 @@ internal class BinanceClient(private val c: Credentials) : Exchanges.Client {
 
     override fun earn(): List<EarnSource> = BinanceEarn(this).sources()
 
+    override fun rewards(): List<RewardSource> = BinanceRewards(this).sources()
+
     /** USD prices from public USDT pairs (stablecoins at 1). */
     override fun prices(assets: Set<String>): Map<String, Double> =
         assets.mapNotNull { a -> (if (a in STABLE) 1.0 else usdt[a])?.let { a to it } }.toMap()
-
-    private fun usdtPrices(): Map<String, Double> {
-        val all = JSONArray(request("$BINANCE_API/api/v3/ticker/price", "GET", emptyMap(), BINANCE))
-        val pairs = all.rows().filter { it.optString("symbol").endsWith("USDT") && it.number("price") > 0 }
-        return pairs.associate { it.optString("symbol").removeSuffix("USDT") to it.number("price") }
-    }
 }

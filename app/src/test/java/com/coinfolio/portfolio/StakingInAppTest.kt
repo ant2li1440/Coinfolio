@@ -8,8 +8,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
+import com.coinfolio.portfolio.data.PaidReward
+import com.coinfolio.portfolio.data.PaidRewards
+import com.coinfolio.portfolio.data.RewardBook
+import com.coinfolio.portfolio.data.RewardSource
 import com.google.firebase.FirebaseApp
 import java.time.Duration
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -100,6 +105,24 @@ class StakingInAppTest {
         assertEquals("staking", controller.get().nav.route())
         back()
         assertTrue(controller.get().nav.home())
+    }
+
+    /** «История наград» asks the exchanges when it opens, is drawn again when they answer, and Back leaves it. */
+    @Test fun theRewardsAreAPageOverStaking() {
+        val told = PaidRewards(listOf(PaidReward(System.currentTimeMillis() - 1, "USDT", 0.5)))
+        AppContainer.of(app).replaceRewards(
+            RewardBook({ listOf(RewardSource("flexible") { _, _ -> told }) }, Dispatchers.Unconfined),
+        )
+        StakingFixture.connect(app, StakingFixture.binance())
+        draw()
+        compose.onNodeWithContentDescription("$TITLE: ", substring = true).performScrollTo().performClick()
+        idle()
+        compose.onNodeWithText("История наград").performScrollTo().performClick()
+        idle()
+        assertEquals("rewards", controller.get().nav.route())
+        assertTrue(texts().toString(), "0,5 USDT" in texts())
+        back()
+        assertEquals("staking", controller.get().nav.route())
     }
 
     /** SOL staked natively is in no balance of the wallet: with it the portfolio is worth more, and once. */

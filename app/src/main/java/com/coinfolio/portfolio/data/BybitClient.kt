@@ -3,6 +3,7 @@ package com.coinfolio.portfolio.data
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.Exchanges.BYBIT
 import com.coinfolio.portfolio.data.Exchanges.Credentials
+import com.coinfolio.portfolio.data.Exchanges.ExchangeException
 import com.coinfolio.portfolio.data.Exchanges.KeyNotReadOnly
 import com.coinfolio.portfolio.data.Exchanges.STABLE
 import com.coinfolio.portfolio.data.Exchanges.binanceSignature
@@ -15,6 +16,9 @@ import org.json.JSONObject
 private const val BYBIT_API = "https://api.bybit.com"
 private const val RECV_WINDOW = "10000"
 private const val HTTP_OK = 200
+
+/** Bybit's codes for a product it does not offer this account, by its region or its kind. */
+private val NOT_OFFERED = setOf("180004", "180024", "180027")
 
 /**
  * Bybit with a read-only key: the unified trading account, the funding account and Earn, at USD prices
@@ -43,6 +47,13 @@ internal class BybitClient(private val c: Credentials) : Exchanges.Client {
         return result(body)
     }
 
+    /** [signed] for an earn product; empty in an account Bybit does not offer it to. */
+    internal fun offered(path: String, query: String): JSONObject = try {
+        signed(path, query)
+    } catch (e: ExchangeException) {
+        if (e.code in NOT_OFFERED) JSONObject() else throw e
+    }
+
     override fun verify() {
         syncClock()
         if (!readOnly(signed("/v5/user/query-api"))) {
@@ -60,6 +71,8 @@ internal class BybitClient(private val c: Credentials) : Exchanges.Client {
     }
 
     override fun earn(): List<EarnSource> = BybitEarn(this).sources()
+
+    override fun rewards(): List<RewardSource> = BybitRewards(this).sources()
 
     /** Adds each row of [list] that names a coin and holds a positive [amount] of it. */
     private fun MutableMap<String, Double>.add(list: JSONArray?, amount: String) {

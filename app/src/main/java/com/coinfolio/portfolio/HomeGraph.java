@@ -134,6 +134,8 @@ final class HomeGraph {
             @Override public Double price(String coin){return a.records.countedQuotes().get(coin);}
             @Override public Map<String,Double> held(){return heldCoins();}
             @Override public OwnStakeForm ownStakes(){return HomeGraph.this.ownStakes();}
+            @Override public kotlinx.coroutines.CoroutineScope scope(){return a.account.scope();}
+            @Override public void redraw(){if(a.nav.showing("rewards"))a.requestRender();}
         });
         return stakingScreen;
     }
@@ -205,7 +207,7 @@ final class HomeGraph {
             @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
             @Override public void redraw(){
                 if("exchanges".equals(a.nav.selectedSection)||a.nav.wallet()!=null||a.nav.connecting()!=null
-                        ||a.nav.home())a.requestRender();
+                        ||a.nav.home()||a.nav.showing("staking"))a.requestRender();
             }
             @Override public FormMemory forms(){return a.formMemory;}
             @Override public OpenPortfolio portfolio(){return new AccountPortfolio(a);}

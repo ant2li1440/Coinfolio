@@ -1,10 +1,6 @@
 package com.coinfolio.portfolio.data
 
-import com.coinfolio.portfolio.data.Exchanges.ExchangeException
 import org.json.JSONObject
-
-/** Bybit's codes for a product it does not offer this account, by its region or its kind. */
-private val NOT_OFFERED = setOf("180004", "180024", "180027")
 
 /**
  * What Bybit's earn products hold, asked for by [client]: flexible savings, on-chain staking and fixed terms. Earn is
@@ -18,11 +14,7 @@ internal class BybitEarn(private val client: BybitClient) {
     )
 
     /** The rows of [path]; none in an account Bybit does not offer the product to. */
-    private fun list(path: String, query: String = ""): List<JSONObject> = try {
-        client.signed(path, query).rows("list")
-    } catch (e: ExchangeException) {
-        if (e.code in NOT_OFFERED) emptyList() else throw e
-    }
+    private fun list(path: String, query: String = ""): List<JSONObject> = client.offered(path, query).rows("list")
 
     private fun positions(category: String, kind: EarnKind): List<EarnPosition> {
         // Flexible savings go on being listed when everything was taken out of them.

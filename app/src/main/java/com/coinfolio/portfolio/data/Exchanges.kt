@@ -227,6 +227,9 @@ object Exchanges {
 
         /** The earn products that are read one by one; none where the balances hold them all. */
         fun earn(): List<EarnSource> = emptyList()
+
+        /** The earn products that tell their rewards one by one; none where the exchange tells sums alone. */
+        fun rewards(): List<RewardSource> = emptyList()
     }
 
     /** The client of [exchange] with [credentials]. */

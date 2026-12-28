@@ -16,9 +16,19 @@ import com.coinfolio.portfolio.ui.staking.StakeFigure
 import com.coinfolio.portfolio.ui.staking.StakingView
 import com.coinfolio.portfolio.ui.staking.stakingPart
 import com.coinfolio.portfolio.ui.wallets.WalletsLook
+import kotlinx.coroutines.CoroutineScope
+
+/** What a page that asks for something when it is shown needs of the app. */
+internal interface AskingHost {
+    /** Where it is asked for: ends with the account's session. */
+    fun scope(): CoroutineScope
+
+    /** The answer has come: the page is drawn again if it is on display. */
+    fun redraw()
+}
 
 /** What «Стейкинг» needs of the app: the open portfolio, how its pages look and where its rows lead. */
-internal interface StakingHost {
+internal interface StakingHost : AskingHost {
     fun amountsHidden(): Boolean
 
     /** The records of the open portfolio are loaded. */
@@ -51,6 +61,9 @@ internal class StakingScreen(private val activity: Activity, private val kit: Vi
     private val say = StakingWords(activity, host::amountsHidden)
     private val places = StakingPlaces(activity, host)
     private val rows = StakingRows(activity, host, places, say)
+
+    /** «История наград», the page a button of this one opens. */
+    val rewards = RewardsScreen(activity, kit, host)
 
     /** The home page's row, 10dp under what is over it; null while the records load and with no position. */
     fun entry(): PagePart? {
@@ -94,12 +107,13 @@ internal class StakingScreen(private val activity: Activity, private val kit: Vi
         return stakingPart(view, host.look())
     }
 
-    /** The buttons under the positions: a mark, and an exchange to connect when none is. */
+    /** The buttons under the positions: the rewards, a mark, and an exchange to connect when none is. */
     private fun actions(): List<PageAction> {
         fun action(label: Int, run: Runnable) =
             PageAction(ButtonLabel(say.text(label), null), kit.pageButtonLook(0), true, run)
         val connected = Exchanges.ALL.any { Exchanges.connected(activity, it) }
         return listOfNotNull(
+            if (rewards.any()) action(R.string.rewards_title) { host.open("rewards") } else null,
             action(R.string.own_stake_add) { host.ownStakes().choose() },
             if (connected) null else action(R.string.connect_an_exchange) { host.open("exchanges") },
         )
