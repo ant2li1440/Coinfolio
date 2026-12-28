@@ -2,6 +2,7 @@ package com.coinfolio.portfolio
 
 import com.coinfolio.portfolio.data.BybitClient
 import com.coinfolio.portfolio.data.Exchanges
+import com.coinfolio.portfolio.data.holdings
 import java.net.URI
 import org.json.JSONObject
 import org.junit.After
@@ -125,7 +126,7 @@ class BybitClientTest {
 
         assertEquals(
             listOf("BTC" to 0.5, "USDT" to 151.75, "ETH" to 3.5),
-            client.balances().toList(),
+            client.holdings(NOW, emptyList()).balances.toList(),
         )
         assertEquals(
             listOf(
@@ -144,12 +145,39 @@ class BybitClientTest {
         )
     }
 
-    @Test fun earnThatCannotBeReadIsLeftOut() {
+    @Test fun aKeyWithoutEarnsPermissionSaysSo() {
         holdings()
         answers["/v5/earn/position"] = {
             Exchanges.Reply(200, """{"retCode":10005,"retMsg":"Permission denied","result":{}}""")
         }
-        assertEquals(listOf("BTC" to 0.5, "USDT" to 150.25, "ETH" to 2.0), client.balances().toList())
+        val held = client.holdings(NOW, emptyList())
+        assertEquals(listOf("BTC" to 0.5, "USDT" to 150.25, "ETH" to 2.0), held.balances.toList())
+        assertEquals(listOf(BybitClient.NO_PERMISSION, BybitClient.NO_PERMISSION), held.earn.map { it.failure })
+    }
+
+    @Test fun anAccountWithoutAProductHasNothingInIt() {
+        holdings()
+        answers["/v5/earn/position"] = { query ->
+            if (query == "category=OnChain") {
+                Exchanges.Reply(200, """{"retCode":180024,"retMsg":"Not available in your region","result":{}}""")
+            } else {
+                Exchanges.Reply(
+                    200,
+                    """{"retCode":0,"result":{"list":[{"coin":"BTC","amount":"0.1","totalPnl":"0.00002",""" +
+                        """"claimableYield":"0","settlementTime":"1744675200000","autoReinvest":"Enable"},""" +
+                        """{"coin":"DOGE","amount":"0"}]}}""",
+                )
+            }
+        }
+
+        val (flexible, staking) = client.holdings(NOW, emptyList()).earn
+
+        assertEquals(listOf(NOW to null, NOW to null), listOf(flexible, staking).map { it.at to it.failure })
+        assertEquals(0, staking.positions.size)
+        val position = flexible.positions.single()
+        assertEquals(listOf("BTC", 0.1), listOf(position.asset, position.amount))
+        assertEquals(listOf(null, true), position.terms.run { listOf(until, renews) })
+        assertEquals(0.00002, position.rewards.single().amount, 0.0)
     }
 
     @Test fun pricesComeFromUsdtPairsAndStablecoinsAreOneDollar() {
@@ -187,5 +215,9 @@ class BybitClientTest {
         }
         answers["/v5/market/time"] = { Exchanges.Reply(403, "<html>The request could not be satisfied</html>") }
         assertEquals("Bybit недоступна из вашего региона или сети.", said { client.verify() })
+    }
+
+    private companion object {
+        const val NOW = 1_800_000_000_000L
     }
 }

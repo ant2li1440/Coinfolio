@@ -278,6 +278,8 @@ final class ExchangesScreen {
                     + Texts.get(activity, R.string.updated_at, clock(snap.getAt()))
                     + (snap.getUnpriced().isEmpty() ? ""
                     : Texts.get(activity, R.string.then_no_price, String.join(", ", snap.getUnpriced())));
+            String earn = EarnNotes.said(activity, exchange, snap.getEarn());
+            if (earn != null) note += "\n" + earn;
         } else if (loading) note = text(R.string.loading_balances);
         PageAction refresh = new PageAction(new ButtonLabel(text(R.string.refresh), null), kit.pageButtonLook(0),
                 !loading, () -> refresh(exchange));
