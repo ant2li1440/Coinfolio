@@ -36,6 +36,13 @@ class KitDateInputTest {
     private fun typed(part: DatePart, now: String, keys: String): String =
         marked(keys.fold(box(now)) { field, key -> datePartEdited(part, LAST, field, keyed(field, key)) })
 
+    /** An Arabic or Hindi keyboard may type its own digits; the date is kept in 0 to 9. */
+    @Test fun theDigitsOfOtherScriptsAreDigits() {
+        assertEquals("15|", typed(DatePart.DAY, "|", "١٥"))
+        assertEquals("2026|", typed(DatePart.YEAR, "|", "२०२६"))
+        assertEquals(listOf("15", "03", "2026"), pastedDate(TextFieldValue(""), TextFieldValue("١٥/٠٣/٢٠٢٦")))
+    }
+
     @Test fun aDayIsNoMoreThan31() {
         assertEquals("31|", typed(DatePart.DAY, "|", "31"))
         assertEquals("3|", typed(DatePart.DAY, "|", "32"))

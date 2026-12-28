@@ -66,7 +66,7 @@ internal fun datePartEdited(part: DatePart, lastYear: Int, now: TextFieldValue, 
     val after = now.text.substring(edit.until)
     fun around(before: String) = before + after.drop((before.length + after.length - part.digits).coerceAtLeast(0))
     var before = now.text.substring(0, edit.from)
-    for (digit in edit.put) {
+    for (digit in plainDigits(edit.put)) {
         if (digit in '0'..'9' && part.allows(around(before + digit), lastYear)) before += digit
     }
     val refused = edit.put.isNotEmpty() && before.length == edit.from
@@ -78,7 +78,8 @@ private fun put(now: TextFieldValue, next: TextFieldValue): String =
     if (next.text == now.text) "" else textEdit(now, next).put
 
 /** The digits the edit of [now] to [next] types. */
-internal fun typedDigits(now: TextFieldValue, next: TextFieldValue): String = put(now, next).filter { it in '0'..'9' }
+internal fun typedDigits(now: TextFieldValue, next: TextFieldValue): String =
+    plainDigits(put(now, next)).filter { it in '0'..'9' }
 
 /** Whether the edit of [now] to [next] ends a box that already holds something: a separator typed after it. */
 internal fun endsPart(now: TextFieldValue, next: TextFieldValue): Boolean =
@@ -86,7 +87,7 @@ internal fun endsPart(now: TextFieldValue, next: TextFieldValue): Boolean =
 
 /** The day, the month and the year of a whole date the edit of [now] to [next] pastes, or null when it pastes none. */
 internal fun pastedDate(now: TextFieldValue, next: TextFieldValue): List<String>? =
-    if (next.text == now.text) null else dateParts(next.text) ?: dateParts(put(now, next))
+    if (next.text == now.text) null else dateParts(plainDigits(next.text)) ?: dateParts(plainDigits(put(now, next)))
 
 /** The day, the month and the year of the whole date [text], or null when it is not one. */
 private fun dateParts(text: String): List<String>? {

@@ -135,7 +135,7 @@ enum class KitKeyboard(internal val options: KeyboardOptions) {
 
     /**
      * Digits with a decimal point (TYPE_CLASS_NUMBER and TYPE_NUMBER_FLAG_DECIMAL); the field takes only the digits
-     * and one point of what is typed ([take]).
+     * and one point of what is typed ([take]), a comma where the language writes it before the decimals.
      */
     DECIMAL(KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Decimal)),
 
@@ -232,39 +232,6 @@ internal fun textEdit(now: TextFieldValue, next: TextFieldValue): TextEdit {
     val start = was.commonPrefixWith(text).length
     val end = minOf(was.commonSuffixWith(text).length, was.length - start, text.length - start)
     return TextEdit(start, was.length - end, text.substring(start, text.length - end))
-}
-
-/** The signs a number may start with. */
-private const val SIGNS = "+-"
-
-/**
- * What a number field keeps of [put], put in between [before] and [after], as an EditText of TYPE_NUMBER_FLAG_DECIMAL
- * (and TYPE_NUMBER_FLAG_SIGNED where [signed]) kept it (DigitsKeyListener, a key at a time or a piece pasted): the
- * digits, and its last point where the rest of the text has none; where [signed], a sign put in at the very start of
- * the text (the first of what is kept), and nothing at all put in before a sign.
- */
-private fun numberKept(put: String, before: String, after: String, signed: Boolean): String {
-    if (signed && after.any { it in SIGNS }) return ""
-    val taken = put.filter { it in '0'..'9' || it == '.' || signed && it in SIGNS }
-    val point = if ('.' in before || '.' in after) -1 else taken.lastIndexOf('.')
-    return taken.filterIndexed { i, c -> c in '0'..'9' || i == point || i == 0 && before.isEmpty() && c in SIGNS }
-}
-
-/**
- * [next], an edit of [now] ([textEdit]), keeping of what the edit put in only what a number is typed with
- * ([numberKept]). The cursor after what was put in stays after what was kept of it.
- */
-private fun numberOnly(now: TextFieldValue, next: TextFieldValue, signed: Boolean): TextFieldValue {
-    val edit = textEdit(now, next)
-    val before = now.text.substring(0, edit.from)
-    val after = now.text.substring(edit.until)
-    val kept = numberKept(edit.put, before, after, signed)
-    if (kept.length == edit.put.length) return next
-    val dropped = edit.put.length - kept.length
-    val end = edit.from + edit.put.length
-    fun moved(at: Int) = if (at >= end) at - dropped else minOf(at, edit.from + kept.length)
-    val selection = TextRange(moved(next.selection.start), moved(next.selection.end))
-    return TextFieldValue(before + kept + after, selection)
 }
 
 /**

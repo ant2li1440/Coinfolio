@@ -314,8 +314,8 @@ class PurchaseFormTest {
     }
 
     /**
-     * Each number takes from the keyboard what a number is typed with: digits and one point. A letter, a space, a comma
-     * or a minus is not typed, the cursor staying where it was.
+     * Each number takes from the keyboard what a number is typed with: digits and one point, typed as a comma too. A
+     * letter, a space, a minus or a second mark is not typed, the cursor staying where it was.
      */
     @Test fun theNumbersKeepTheDigitsAndOnePointOfWhatIsTyped() {
         val dialog = open()
@@ -323,14 +323,14 @@ class PurchaseFormTest {
         type(dialog, "6-0.0.5x")
         assertEquals("60.05" to 5, field(dialog, PRICE))
         tap(dialog, COINS)
-        type(dialog, "2,a 5")
-        assertEquals("25" to 2, field(dialog, COINS))
+        type(dialog, "2,a 5,")
+        assertEquals("2.5" to 3, field(dialog, COINS))
         tap(dialog, PAID)
         place(dialog, PAID, 2)
         type(dialog, "a-, ")
-        assertEquals("Nothing typed, the cursor where it was", "1501.25" to 2, field(dialog, PAID))
+        assertEquals("Nothing typed, the cursor where it was", "150.125" to 2, field(dialog, PAID))
         type(dialog, "1")
-        assertEquals("A digit is typed where the cursor is", "15101.25" to 3, field(dialog, PAID))
+        assertEquals("A digit is typed where the cursor is", "1510.125" to 3, field(dialog, PAID))
     }
 
     /** Delete with the cursor at the very start of a field deletes what is after it, however the keyboard deletes. */

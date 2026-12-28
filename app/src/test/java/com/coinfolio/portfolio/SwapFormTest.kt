@@ -114,8 +114,8 @@ class SwapFormTest : SwapFormCase() {
     }
 
     /**
-     * Each number takes from the keyboard what a number is typed with: digits and one point. A letter, a space, a comma
-     * or a minus is not typed, the cursor staying where it was.
+     * Each number takes from the keyboard what a number is typed with: digits and one point, typed as a comma too. A
+     * letter, a space, a minus or a second mark is not typed, the cursor staying where it was.
      */
     @Test fun theNumbersKeepTheDigitsAndOnePointOfWhatIsTyped() {
         val dialog = open()
@@ -123,8 +123,8 @@ class SwapFormTest : SwapFormCase() {
         press(dialog, "0-.1.5x")
         assertEquals("0.15" to 4, field(dialog, GIVEN))
         tap(dialog, RECEIVED)
-        press(dialog, "2,a 5")
-        assertEquals("25" to 2, field(dialog, RECEIVED))
+        press(dialog, "2,a 5,")
+        assertEquals("2.5" to 3, field(dialog, RECEIVED))
         tap(dialog, VALUE)
         place(dialog, VALUE, 2)
         press(dialog, "a-, ")

@@ -276,8 +276,8 @@ class SaleFormTest {
     }
 
     /**
-     * Each number takes from the keyboard what a number is typed with: digits and one point. A letter, a space, a comma
-     * or a minus is not typed, the cursor staying where it was.
+     * Each number takes from the keyboard what a number is typed with: digits and one point, typed as a comma too. A
+     * letter, a space, a minus or a second mark is not typed, the cursor staying where it was.
      */
     @Test fun theNumbersKeepTheDigitsAndOnePointOfWhatIsTyped() {
         val dialog = open(null)
@@ -292,8 +292,8 @@ class SaleFormTest {
         tap(dialog, RECEIVED)
         assertEquals("A keyboard of digits with a decimal point", NUMBER_KEYBOARD, keyboard(dialog))
         paste(dialog, RECEIVED, "")
-        press(dialog, "1 0,0-0")
-        assertEquals("1000" to 4, field(dialog, RECEIVED))
+        press(dialog, "1 0,0-0.")
+        assertEquals("10.00" to 5, field(dialog, RECEIVED))
     }
 
     /**
