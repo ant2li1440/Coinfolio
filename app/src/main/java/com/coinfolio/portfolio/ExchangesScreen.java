@@ -358,6 +358,7 @@ final class ExchangesScreen {
                 .setNegativeButton(text(R.string.cancel), null)
                 .setPositiveButton(text(R.string.disconnect), (d, w) -> {
                     Exchanges.disconnect(activity, exchange);
+                    AppContainer.of(activity).getRewards().forget(exchange);
                     errors.remove(exchange);
                     host.render();
                 }).show();
@@ -420,6 +421,7 @@ final class ExchangesScreen {
                         if (message == null) {
                             // Connected in this portfolio: this is the one its balances are counted in.
                             Exchanges.setBook(activity, exchange, host.activeBook());
+                            AppContainer.of(activity).getRewards().forget(exchange);
                             dialog.dismiss();
                             errors.remove(exchange);
                             host.render();

@@ -436,6 +436,21 @@
     </plurals>
     <string name="staking_footer">Coinfolio only shows these positions: coins are put in or taken out only where they are. The rates and rewards are told by the exchanges and networks and may change; those of the coins you marked are as you wrote them.</string>
 
+    <!-- The history of the rewards of the earn products: a button of «Стейкинг» and the page it opens. -->
+    <string name="rewards_title">Reward history</string>
+    <!-- %1$d: a number of days, 30. -->
+    <string name="rewards_counted">For the last %1$d days, at today\'s prices.</string>
+    <string name="rewards_none">There were no rewards in the last %1$d days.</string>
+    <string name="rewards_reading">Reading the rewards from the exchanges…</string>
+    <string name="rewards_again">Read again</string>
+    <!-- %1$s: the names of the products, as the exchange calls them. -->
+    <string name="rewards_silent">Could not read: %1$s. These rewards are missing here.</string>
+    <!-- %1$s: a day. -->
+    <string name="rewards_from">The rewards are shown from %1$s: there are too many to read all at once.</string>
+    <!-- %1$s: the names of exchanges. -->
+    <string name="rewards_untold">They do not tell when each reward came: %1$s.</string>
+    <string name="rewards_footer">The exchanges tell the rewards themselves: Binance of Simple Earn, On-chain Yields, Soft Staking and ETH and SOL staking, OKX of Simple Earn, Bybit of Flexible Savings and On-chain Earn. They are not added to the portfolio\'s value separately.</string>
+
     <string name="own_stakes">Marked by you</string>
     <string name="own_stake_add">Mark as staked</string>
     <string name="own_stake_edit">Edit the mark</string>

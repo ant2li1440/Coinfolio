@@ -27,6 +27,7 @@ import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.PriceProvider
 import com.coinfolio.portfolio.data.QuoteSources
 import com.coinfolio.portfolio.data.QuotesRepository
+import com.coinfolio.portfolio.data.RewardBook
 import com.coinfolio.portfolio.data.SealedText
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.data.SignInLinkAddress
@@ -211,6 +212,15 @@ class AppContainer(context: Context) {
     val ownStakes: OwnStakeBook by lazy {
         OwnStakeBook(SealedText(PreferenceText(app, STAKES, "book")) { SealedText.phoneKey(STAKES) })
     }
+
+    private val liveRewards: RewardBook by lazy { RewardBook.live(app) }
+    private var rewardsOverride: RewardBook? = null
+
+    /** What the earn products of the exchanges brought lately, in memory; forgotten with the account. */
+    val rewards: RewardBook get() = rewardsOverride ?: liveRewards
+
+    /** Tests that must not reach the exchanges put a fake here before the page asks for the rewards. */
+    @VisibleForTesting fun replaceRewards(book: RewardBook) { rewardsOverride = book }
 
     /** Forgets the marked coins and destroys the key they were encrypted with. */
     fun forgetOwnStakes() {

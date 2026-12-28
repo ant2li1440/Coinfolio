@@ -19,12 +19,8 @@ import com.coinfolio.portfolio.data.OwnStake
 import com.coinfolio.portfolio.data.OwnTerms
 import com.coinfolio.portfolio.data.wallets.WalletPlace
 import com.coinfolio.portfolio.data.wallets.count
-import com.coinfolio.portfolio.domain.CoinOfTicker
 import com.coinfolio.portfolio.domain.Portfolio
-import com.coinfolio.portfolio.ui.exchanges.ExchangesColors
-import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.PagePart
-import com.coinfolio.portfolio.ui.wallets.WalletsLook
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -55,10 +51,7 @@ class StakingLookTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-    private var hidden = false
-    private var ready = true
-    private val opened = mutableListOf<String>()
-    private var held = mapOf("ethereum" to 3.0, "solana" to 12.0)
+    private var formsAsked = 0
     private val marks get() = AppContainer.of(activity).ownStakes
     private val forms = OwnStakeForm(activity, object : OwnStakeHost {
         override fun book(): String? = null
@@ -66,7 +59,7 @@ class StakingLookTest {
         override fun asset(coin: String) = Portfolio.Asset(coin, coin.take(TICKER).uppercase(), coin, "")
         override fun free(coin: String, but: String?) = 0.0
         override fun requireRevealed(): Boolean {
-            opened += "form"
+            formsAsked++
             return false
         }
         override fun question() = error("no question here")
@@ -75,31 +68,11 @@ class StakingLookTest {
         override fun forms() = FormMemory()
         override fun render() = Unit
     })
-    private val kit = ViewKit(
+    private val kit: ViewKit = ViewKit(
         activity, AuroraMotion(activity, activity.getSharedPreferences("m", 0)), CoinLogoLoader(activity),
-    ) { hidden }.apply { setPalette(AuroraTheme.palette(activity)) }
-    private val screen = StakingScreen(
-        activity, kit,
-        object : StakingHost {
-            override fun amountsHidden() = hidden
-            override fun ledgerReady() = ready
-            override fun book(): String? = null
-            override fun look() = WalletsLook(
-                ExchangesColors(kit.ink, kit.muted, kit.line, kit.positive, kit.negative),
-                KitColors.from(kit.palette), kit.motion(),
-            )
-            override fun coins() = CoinOfTicker { mapOf("BNB" to "binancecoin", "USDT" to "tether")[it] }
-            override fun openAsset(coin: String) {
-                opened += coin
-            }
-            override fun price(coin: String) = mapOf("ethereum" to 3400.0, "solana" to 150.0)[coin]
-            override fun held() = held
-            override fun ownStakes() = forms
-            override fun open(section: String) {
-                opened += section
-            }
-        },
-    )
+    ) { host.hidden }.apply { setPalette(AuroraTheme.palette(activity)) }
+    private val host: TestStakingHost = TestStakingHost({ kit }, forms)
+    private val screen = StakingScreen(activity, kit, host)
     private val zone: TimeZone = TimeZone.getDefault()
 
     @Before fun start() {
@@ -183,9 +156,9 @@ class StakingLookTest {
             both()
             compare("$look-positions", screen.part(), out)?.let { wrong += it }
             compare("$look-row", screen.entry()!!, out)?.let { wrong += it }
-            hidden = true
+            host.hidden = true
             compare("$look-hidden", screen.part(), out)?.let { wrong += it }
-            hidden = false
+            host.hidden = false
             mark()
             compare("$look-marked", screen.part(), out)?.let { wrong += it }
             marks.forgetAll()
@@ -219,7 +192,7 @@ class StakingLookTest {
 
     @Test fun hiddenAmountsAreNowhere() {
         both()
-        hidden = true
+        host.hidden = true
         val said = texts(screen.part()) + texts(screen.entry()!!)
         for (amount in listOf("$", "1250", "1 250", "14,25", "0,5 ", "120")) {
             assertEquals(emptyList<String>(), said.filter { amount in it })
@@ -231,7 +204,7 @@ class StakingLookTest {
         show(screen.part())
         compose.onNodeWithContentDescription("BNB: ", substring = true).performClick()
         compose.onNodeWithText("OKX").performClick()
-        assertEquals(listOf("binancecoin", "exchange/okx"), opened)
+        assertEquals(listOf("binancecoin", "exchange/okx"), host.opened)
     }
 
     @Test fun whatTheUserMarkedIsAGroupOfItsOwn() {
@@ -246,7 +219,7 @@ class StakingLookTest {
         assertEquals(1, texts(screen.entry()!!).count { it == "2 позиции · 3,10% годовых" })
         show(screen.part())
         compose.onNodeWithContentDescription("ETH: ", substring = true).performClick()
-        assertEquals("The mark's form", listOf("form"), opened)
+        assertEquals("The mark's form", 1, formsAsked)
     }
 
     /** What is staked from a wallet is told of as an exchange's positions are, with the validator's address cut. */
@@ -260,12 +233,12 @@ class StakingLookTest {
         )) assertTrue("«$text» in $said", text in said)
         assertEquals("Nothing failed", 0, said.count { it.startsWith("Не удалось") })
         assertEquals("Of 1100 TRX, 1000 are staked", 100.0, run {
-            held = mapOf("tron" to 1100.0)
+            host.holds = mapOf("tron" to 1100.0)
             screen.free("tron", null)
         }, 1e-9)
         show(screen.part())
         compose.onNodeWithText("Phantom").performClick()
-        assertEquals(listOf("wallet/1"), opened)
+        assertEquals(listOf("wallet/1"), host.opened)
     }
 
     /** Stakes read before stay when they cannot be read now; those of wallets elsewhere are only counted. */
@@ -289,17 +262,17 @@ class StakingLookTest {
         val ether = marks.of(null).first()
         assertEquals("The mark being edited is no obstacle to itself", 3.0, screen.free("ethereum", ether.id), 1e-9)
         assertEquals("What an exchange stakes is taken off", -5.0, run {
-            held = held + ("binancecoin" to 1.0)
+            host.holds += ("binancecoin" to 1.0)
             StakingFixture.connect(activity, StakingFixture.binance())
             marks.save(OwnStake("", null, "binancecoin", "BNB", 2.0, OwnTerms()))
             screen.free("binancecoin", null)
         }, 1e-9)
         // Some of the ether has been sold since it was marked.
-        held = mapOf("ethereum" to 1.5, "solana" to 12.0)
+        host.holds = mapOf("ethereum" to 1.5, "solana" to 12.0)
         val said = texts(screen.part())
         assertEquals(1, said.count { it == "Отмечено больше, чем есть: в портфеле 1,5 ETH" })
         assertEquals(0, said.count { it.endsWith("SOL") && it.startsWith("Отмечено больше") })
-        ready = false
+        host.ready = false
         assertEquals(0, texts(screen.part()).count { it.startsWith("Отмечено больше") })
     }
 
@@ -314,7 +287,7 @@ class StakingLookTest {
         assertTrue(other.toString(), other.any { it.startsWith("Ещё 3 позиции — в других портфелях.") })
         assertTrue(other.toString(), "Подключить биржу" !in other)
         Exchanges.setBook(activity, Exchanges.BINANCE, null)
-        ready = false
+        host.ready = false
         assertNull("The records are not loaded", screen.entry())
     }
 

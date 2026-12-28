@@ -87,7 +87,12 @@ final class Navigator {
     boolean underPortfolio() {
         return assetHistoryCoin != null || "history".equals(selectedSection) || "today".equals(selectedSection)
                 || "insights".equals(selectedSection) || "exchanges".equals(selectedSection)
-                || "other".equals(selectedSection) || "staking".equals(selectedSection) || account();
+                || "other".equals(selectedSection) || staking() || account();
+    }
+
+    /** «Стейкинг», or the history of the rewards over it. */
+    private boolean staking() {
+        return "staking".equals(selectedSection) || "rewards".equals(selectedSection);
     }
 
     /** A page reached from the settings, so the «Настройки» tab stays lit under it. */
@@ -99,7 +104,7 @@ final class Navigator {
     boolean subpage() {
         return "today".equals(selectedSection) || "insights".equals(selectedSection)
                 || "exchanges".equals(selectedSection) || "other".equals(selectedSection)
-                || "staking".equals(selectedSection) || "security".equals(selectedSection) || account();
+                || staking() || "security".equals(selectedSection) || account();
     }
 
     /** [section] is on display, with no coin page or coin history over it. */

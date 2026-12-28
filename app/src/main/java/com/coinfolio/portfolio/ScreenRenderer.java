@@ -173,6 +173,9 @@ final class ScreenRenderer {
             // What the exchanges hold may have been read long ago: the page is drawn again as each answers.
             if (a.services.sync().ready()) pages.exchanges().refreshCounted();
             parts.add(pages.staking().part());
+        } else if ("rewards".equals(section)) {
+            header.addBack(parts, text(R.string.rewards_title));
+            parts.add(pages.staking().getRewards().part());
         } else if ("security".equals(section)) {
             header.addBack(parts, text(R.string.security));
             parts.add(pages.security().part());

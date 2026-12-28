@@ -27,9 +27,10 @@
 <li><b>Только на телефоне</b> и никуда не отправляются:
   <ul>
   <li>ключи API бирж (зашифрованы ключом из Android Keystore);</li>
-  <li>остатки на подключённых биржах и история счёта на них: сделки, пополнения и выводы (вместо адресов и номеров
-  транзакций хранятся их отпечатки);</li>
-  <li>публичные адреса кошельков, которые вы добавили, и их остатки, нынешние и прежние;</li>
+  <li>остатки на подключённых биржах, в том числе в накопительных продуктах и стейкинге, и история счёта на них: сделки,
+  пополнения и выводы (вместо адресов и номеров транзакций хранятся их отпечатки);</li>
+  <li>ваши отметки о том, какие монеты в стейкинге;</li>
+  <li>публичные адреса кошельков, которые вы добавили, их остатки, нынешние и прежние, и монеты в стейкинге;</li>
   <li>настройки, уведомления, история стоимости портфеля, сохранённые цены и локальные резервные копии.</li>
   </ul>
   Эти данные удаляются вместе с приложением.</li>
@@ -42,8 +43,8 @@ Coinbase, OKX и Kraken, курсы валют frankfurter.dev. Им перед�
 они видят IP-адрес телефона. Значки монет загружаются с CoinGecko.</li>
 <li><b>Биржи, которые вы подключили.</b> Запросы с вашим ключом идут с телефона прямо на биржу. Разработчик
 Coinfolio их не видит. Приложение принимает только ключи без права торговли и вывода.</li>
-<li><b>Публичные адреса.</b> Чтобы узнать остаток, а на странице кошелька и последние операции, адрес отправляется
-публичному сервису своей сети: mempool.space или blockstream.info (биткоин), узлам Ethereum, Polygon (publicnode.com),
+<li><b>Публичные адреса.</b> Чтобы узнать остаток и монеты в стейкинге, а на странице кошелька и последние операции,
+адрес отправляется публичному сервису своей сети: mempool.space или blockstream.info (биткоин), узлам Ethereum, Polygon (publicnode.com),
 Arbitrum (arbitrum.io), Base (base.org), BNB Chain (bnbchain.org), Optimism (optimism.io), Avalanche (avax.network),
 Linea (linea.build), zkSync (zksync.io), Solana (solana.com), Litecoin (litecoinspace.org), Dogecoin
 (blockcypher.com), Tron (trongrid.io), XRP Ledger (xrplcluster.com), TON (toncenter.com), Cardano (koios.rest), Sui
@@ -125,9 +126,10 @@ change them.</li>
 <li><b>On the phone only</b>, never sent anywhere:
   <ul>
   <li>exchange API keys (encrypted with a key from the Android Keystore);</li>
-  <li>the balances on connected exchanges and the history of the account there: trades, deposits and withdrawals
-  (fingerprints are kept in place of addresses and transaction numbers);</li>
-  <li>public wallet addresses you added and their balances, now and before;</li>
+  <li>the balances on connected exchanges, their savings and staking products included, and the history of the account
+  there: trades, deposits and withdrawals (fingerprints are kept in place of addresses and transaction numbers);</li>
+  <li>your marks of which coins are staked;</li>
+  <li>public wallet addresses you added, their balances, now and before, and the coins staked from them;</li>
   <li>settings, notifications, portfolio value history, saved prices and local backups.</li>
   </ul>
   This data is removed together with the app.</li>
@@ -140,7 +142,7 @@ Binance, Coinbase, OKX and Kraken, currency rates from frankfurter.dev. They rec
 currencies. Like any website, they see the phone's IP address. Coin icons are loaded from CoinGecko.</li>
 <li><b>Exchanges you connect.</b> Requests signed with your key go from the phone straight to the exchange. The
 Coinfolio developer never sees them. The app accepts only keys that can neither trade nor withdraw.</li>
-<li><b>Public addresses.</b> To read a balance, the address is sent to a public service of its network: mempool.space
+<li><b>Public addresses.</b> To read a balance and the staked coins, the address is sent to a public service of its network: mempool.space
 or blockstream.info (bitcoin), nodes of Ethereum, Polygon (publicnode.com), Arbitrum (arbitrum.io), Base (base.org), BNB Chain
 (bnbchain.org), Optimism (optimism.io), Avalanche (avax.network), Linea (linea.build), zkSync (zksync.io),
 Solana (solana.com), Litecoin (litecoinspace.org), Dogecoin (blockcypher.com), Tron (trongrid.io), the XRP Ledger

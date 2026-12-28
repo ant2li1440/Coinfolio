@@ -13,10 +13,15 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import com.coinfolio.portfolio.HistoryScreen.Page
+import com.coinfolio.portfolio.data.PaidReward
+import com.coinfolio.portfolio.data.PaidRewards
+import com.coinfolio.portfolio.data.RewardBook
+import com.coinfolio.portfolio.data.RewardSource
 import com.coinfolio.portfolio.data.wallets.Wallet
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -151,10 +156,15 @@ class LargeTypeTest {
                 keep(name)
                 wrong += faults(name)
             }
-            // «Стейкинг» and its row on the home page need coins that earn in the open portfolio.
+            // «Стейкинг» and its row on the home page need coins that earn in the open portfolio, the history of the
+            // rewards an exchange that tells them.
+            val paid = listOf("USDT" to 1250.75, "ETH" to 0.000123, "BTC" to 0.00000042)
+                .map { (coin, amount) -> PaidReward(System.currentTimeMillis() - 1, coin, amount) }
+            val source = RewardSource("flexible") { _, _ -> PaidRewards(paid) }
+            AppContainer.of(fixture.activity).replaceRewards(RewardBook({ listOf(source) }, Dispatchers.Unconfined))
             StakingFixture.connect(fixture.activity, StakingFixture.binance())
             StakingFixture.connect(fixture.activity, StakingFixture.okx())
-            for (section in listOf("staking", "portfolio")) {
+            for (section in listOf("staking", "rewards", "portfolio")) {
                 show(section)
                 keep("$language-$section-earns")
                 wrong += faults("$language-$section-earns")

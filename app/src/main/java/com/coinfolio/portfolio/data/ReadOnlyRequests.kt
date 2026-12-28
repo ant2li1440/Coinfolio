@@ -30,11 +30,18 @@ internal object ReadOnlyRequests {
             "GET /sapi/v2/eth-staking/account", "GET /sapi/v1/eth-staking/eth/history/rateHistory",
             "GET /sapi/v1/sol-staking/account", "GET /sapi/v1/sol-staking/sol/history/rateHistory",
             "GET /sapi/v1/capital/deposit/hisrec", "GET /sapi/v1/capital/withdraw/history",
+            "GET /sapi/v1/simple-earn/flexible/history/rewardsRecord",
+            "GET /sapi/v1/simple-earn/locked/history/rewardsRecord",
+            "GET /sapi/v1/onchain-yields/locked/history/rewardsRecord",
+            "GET /sapi/v1/soft-staking/history/rewardsRecord",
+            "GET /sapi/v1/eth-staking/eth/history/wbethRewardsHistory",
+            "GET /sapi/v1/sol-staking/sol/history/bnsolRewardsHistory",
         ),
         OKX to setOf(
             "GET /api/v5/account/config", "GET /api/v5/account/balance", "GET /api/v5/asset/balances",
             "GET /api/v5/finance/savings/balance", "GET /api/v5/market/tickers", "GET /api/v5/trade/fills-history",
             "GET /api/v5/asset/deposit-history", "GET /api/v5/asset/withdrawal-history",
+            "GET /api/v5/finance/savings/lending-history",
             "GET /api/v5/finance/savings/lending-rate-history", "GET /api/v5/finance/staking-defi/orders-active",
             "GET /api/v5/finance/staking-defi/eth/balance", "GET /api/v5/finance/staking-defi/eth/apy-history",
             "GET /api/v5/finance/staking-defi/sol/balance", "GET /api/v5/finance/staking-defi/sol/apy-history",
@@ -42,7 +49,7 @@ internal object ReadOnlyRequests {
         BYBIT to setOf(
             "GET /v5/market/time", "GET /v5/market/tickers", "GET /v5/user/query-api", "GET /v5/account/wallet-balance",
             "GET /v5/asset/transfer/query-account-coins-balance", "GET /v5/earn/position", "GET /v5/earn/product",
-            "GET /v5/earn/fixed-term/position",
+            "GET /v5/earn/fixed-term/position", "GET /v5/earn/yield",
         ),
         COINBASE to setOf(
             "GET /api/v3/brokerage/time", "GET /api/v3/brokerage/key_permissions", "GET /api/v3/brokerage/accounts",

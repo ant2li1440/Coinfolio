@@ -37,6 +37,7 @@ final class AccountSwitch {
             AppContainer.of(a).getWalletConnector().cancel();
             AppContainer.of(a).forgetWalletsKey();
             AppContainer.of(a).forgetOwnStakes();
+            AppContainer.of(a).getRewards().forgetAll();
             AppContainer.of(a).getAlerts().forgetAll();
             PriceAlertWork.schedule(a);
             WalletWork.schedule(a);
