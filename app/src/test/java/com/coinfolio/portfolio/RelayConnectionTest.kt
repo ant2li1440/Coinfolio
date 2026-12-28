@@ -80,6 +80,36 @@ class RelayConnectionTest : WalletsTestBase() {
         assertNull(connection.waiting)
     }
 
+    /**
+     * WalletConnect is asked for the addresses once. Nothing is signed there, and from then on the balances are read
+     * without it, also when it lets this app in no more.
+     */
+    @Test fun theBalancesOfAConnectedWalletNeedNoRelay() {
+        connection.open(WalletApp.METAMASK, null)
+        relayAnswers()
+        val uri = WalletSide.parameters(started("io.metamask")!!).getValue("uri")
+        connection.resumed()
+        side.agree(uri, mapOf("eip155" to listOf("eip155:1:$EVM")))
+        relayAnswers()
+        assertEquals(setOf("wc_proposeSession", "irn_subscribe", "irn_publish"), side.asked.map { it.first }.toSet())
+        val said = side.heard(uri).mapNotNull { (_, message) -> message.optString("method").ifEmpty { null } }
+        assertEquals("Told only that it is over", listOf("wc_sessionDelete"), said)
+        assertTrue("The line is closed", side.lines.isEmpty())
+
+        val lines = side.opened.size
+        side.reachable = false
+        AppContainer.of(activity).replaceWalletServers(relays, WalletServers(relay = null) { error("no bridge") })
+        page()
+        answer()
+        assertEquals(listOf(EVM), read)
+        assertTrue(shown().contains(Formats.money(1.75 * ETH_USD)))
+        tap(page(), "Обновить адреса")
+        answer()
+        relayAnswers()
+        assertEquals("Read again", listOf(EVM, EVM), read)
+        assertEquals("The relay is not asked", lines, side.opened.size)
+    }
+
     /** Rabby has no link that opens it with a question: its code comes first, with a link to paste on this phone. */
     @Test fun aWalletNoLinkOpensIsShownACode() {
         val root = connection(Wallet.RABBY)
