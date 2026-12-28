@@ -1678,4 +1678,23 @@
     <string name="gains_save_csv">CSV — сделки для налоговой программы</string>
     <string name="gains_saved">Отчёт о прибыли сохранён</string>
     <string name="gains_write_failed">Не удалось записать отчёт. Выберите другой файл.</string>
+
+    <!-- «Безопасность» and the lock of the app. -->
+    <string name="security">Безопасность</string>
+    <string name="settings_lock_on">Вход по отпечатку или коду телефона</string>
+    <string name="settings_lock_off">Вход в приложение не защищён</string>
+    <string name="lock_section">Вход в приложение</string>
+    <string name="lock_switch">Вход по отпечатку или коду телефона</string>
+    <string name="lock_note">Coinfolio откроется только после отпечатка пальца, лица или кода, которыми вы разблокируете телефон. Их проверяет сам Android: приложение их не видит и не хранит.</string>
+    <string name="lock_impossible">На этом телефоне не включена блокировка экрана, поэтому узнать владельца нельзя. Задайте PIN-код, графический ключ или отпечаток в настройках телефона.</string>
+    <string name="lock_phone_settings">Открыть настройки телефона</string>
+    <string name="lock_after">Блокировать после выхода из приложения</string>
+    <string name="lock_after_said">"Блокировать: "</string>
+    <string name="lock_at_once">Сразу</string>
+    <string name="lock_minutes">%1$d мин</string>
+    <string name="lock_title">Приложение заблокировано</string>
+    <string name="lock_open">Разблокировать</string>
+    <string name="lock_reason_open">Вход в приложение</string>
+    <string name="lock_reason_on">Включить защиту входа</string>
+    <string name="lock_reason_off">Выключить защиту входа</string>
 </resources>

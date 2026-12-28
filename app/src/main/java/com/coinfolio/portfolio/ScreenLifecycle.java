@@ -59,6 +59,7 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         WalletWork.schedule(a);
         a.addOnConfigurationChangedListener(configuration -> a.look.followSystem());
         a.backs.attach();
+        a.getLifecycle().addObserver(new AppGate(a, AppContainer.of(a).getAppLock(), a::dialogs));
         a.getLifecycle().addObserver(this);
         // A sign-in link opened from the email, or a link back from a wallet's app: when it started the app (not again
         // when the screen is made again), and when the app was open already.
@@ -98,6 +99,8 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         a.look.followSystem();
         a.models.quotesModel().tickSoon(a::loadQuotes);
         if (a.services.history().inView()) a.render();
+        // The lock may have been turned over another screen, or the phone's own in the phone's settings.
+        if ("security".equals(a.nav.selectedSection)) a.pages.security().refresh();
         if (a.account.activeUid != null) a.pages.wallets().getConnection().resumed();
     }
 

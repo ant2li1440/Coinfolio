@@ -139,7 +139,8 @@ public class SavedScreenTest {
 
     /** The user went to the wallet's app from the page that connects it, and the system ended this one meanwhile. */
     @Test public void thePagesOfWalletsAndExchangesComeBackWithWhatIsUnderThem() {
-        for (String page : new String[]{"exchanges", "exchange/binance", "wallet/12", "connect/metamask"}) {
+        for (String page : new String[]{"exchanges", "exchange/binance", "wallet/12", "connect/metamask",
+            "security"}) {
             activity.nav.open("settings");
             activity.nav.openOver("exchanges");
             activity.nav.openOver(page);

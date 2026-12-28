@@ -1381,4 +1381,23 @@
     <string name="gains_save_csv">CSV — deals for a tax program</string>
     <string name="gains_saved">Gains report saved</string>
     <string name="gains_write_failed">Could not write the report. Choose another file.</string>
+
+    <!-- «Безопасность» and the lock of the app. -->
+    <string name="security">Security</string>
+    <string name="settings_lock_on">Opens with your fingerprint or phone PIN</string>
+    <string name="settings_lock_off">The app opens without a lock</string>
+    <string name="lock_section">Opening the app</string>
+    <string name="lock_switch">Open with fingerprint or phone PIN</string>
+    <string name="lock_note">Coinfolio opens only after the fingerprint, face or PIN you unlock your phone with. Android itself checks them: the app never sees or stores them.</string>
+    <string name="lock_impossible">This phone has no screen lock, so its owner cannot be recognised. Set a PIN, a pattern or a fingerprint in the phone’s settings.</string>
+    <string name="lock_phone_settings">Open phone settings</string>
+    <string name="lock_after">Lock after leaving the app</string>
+    <string name="lock_after_said">"Lock: "</string>
+    <string name="lock_at_once">At once</string>
+    <string name="lock_minutes">%1$d min</string>
+    <string name="lock_title">The app is locked</string>
+    <string name="lock_open">Unlock</string>
+    <string name="lock_reason_open">Open the app</string>
+    <string name="lock_reason_on">Turn the app lock on</string>
+    <string name="lock_reason_off">Turn the app lock off</string>
 </resources>

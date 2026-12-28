@@ -90,10 +90,16 @@ final class Navigator {
                 || "other".equals(selectedSection) || account();
     }
 
+    /** A page reached from the settings, so the «Настройки» tab stays lit under it. */
+    boolean underSettings() {
+        return showing("security");
+    }
+
     /** A page with a back header: no search or actions in its brand row. */
     boolean subpage() {
         return "today".equals(selectedSection) || "insights".equals(selectedSection)
-                || "exchanges".equals(selectedSection) || "other".equals(selectedSection) || account();
+                || "exchanges".equals(selectedSection) || "other".equals(selectedSection)
+                || "security".equals(selectedSection) || account();
     }
 
     /** [section] is on display, with no coin page or coin history over it. */

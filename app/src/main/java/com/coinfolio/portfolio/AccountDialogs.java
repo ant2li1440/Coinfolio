@@ -128,6 +128,15 @@ final class AccountDialogs {
         accountDialogs.clear();
     }
 
+    /** While the app is locked ([covered]), nothing in its dialogs is drawn; they stay as they are under the lock. */
+    void cover(boolean covered) {
+        for (Dialog dialog : accountDialogs) {
+            // Not the whole window's view: a dialog whose own view is hidden counts as closed (Dialog.isShowing).
+            View content = dialog.findViewById(android.R.id.content);
+            if (content != null) content.setVisibility(covered ? View.INVISIBLE : View.VISIBLE);
+        }
+    }
+
     boolean anyShowing() {
         return accountDialogs.stream().anyMatch(Dialog::isShowing);
     }

@@ -188,6 +188,18 @@ class NavigatorTest {
         assertFalse(nav.roomy())
     }
 
+    @Test fun theSecurityPageIsUnderTheSettings() {
+        nav.open("settings")
+        assertFalse(nav.underSettings())
+        nav.openOver("security")
+        assertTrue(nav.underSettings())
+        assertFalse(nav.underPortfolio())
+        assertTrue(nav.subpage())
+        assertTrue(nav.roomy())
+        nav.back()
+        assertEquals("settings", nav.selectedSection)
+    }
+
     @Test fun eachPageIsNamedByItsRoute() {
         assertEquals("portfolio", nav.route())
         nav.open("today")

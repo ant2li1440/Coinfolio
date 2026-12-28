@@ -25,6 +25,8 @@ data class SettingsSnapshot(
     val crashReports: Boolean = false,
     /** The user agreed to send statistics of the app's use («Статистика использования»); off until they do. */
     val usageStats: Boolean = false,
+    /** The app is opened only by the owner the phone recognised ([AppLock]). */
+    val appLock: Boolean = false,
 )
 
 /**
@@ -48,6 +50,7 @@ open class SettingsRepository(
         version = versionName(),
         crashReports = crashReportsOn(),
         usageStats = usageStatsOn(),
+        appLock = AppLock.isOn(context),
     )
 
     // ------------------------------------------------------------------ display
