@@ -7,6 +7,9 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import com.coinfolio.portfolio.data.CoinGeckoClient
+import com.coinfolio.portfolio.data.wallets.WalletPlace
+import com.coinfolio.portfolio.domain.AssetList
+import com.coinfolio.portfolio.domain.ExchangeBalance
 import com.coinfolio.portfolio.domain.PerformanceSeries
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.domain.PortfolioAnalytics
@@ -14,6 +17,7 @@ import com.coinfolio.portfolio.ui.kit.EyeLook
 import com.coinfolio.portfolio.ui.kit.HeadingEye
 import com.coinfolio.portfolio.ui.portfolio.HomeTop
 import java.time.Duration
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,6 +44,8 @@ class HomeSummaryTest {
     private var ready = true
     private var failing = false
     private var atTodaysRate = 0
+    private var balances = emptyList<ExchangeBalance>()
+    private var walletsPlace: WalletPlace? = null
     private var book = "Основной"
     private var uid: String? = null // nothing is published for the widget unless a test signs in
     private val currencies = mutableListOf<String>()
@@ -53,6 +59,8 @@ class HomeSummaryTest {
         override fun ledgerReady() = ready
         override fun snapshot(): PortfolioAnalytics.Snapshot =
             if (failing) throw IllegalArgumentException("broken") else snapshot
+        override fun assets(): AssetList = AssetList.of(snapshot(), balances, { null }, emptyMap())
+        override fun walletsPlace(): WalletPlace? = walletsPlace
         override fun atTodaysRate() = atTodaysRate
         override fun quotes() = quotes
         override fun quoteTime() = 0L
@@ -111,6 +119,30 @@ class HomeSummaryTest {
     /** What the page keeps for the widget and the daily summary, or null before it kept anything. */
     private fun kept(): String? =
         activity.getSharedPreferences("coinfolio_summary_v1", Context.MODE_PRIVATE).getString("snapshot", null)
+
+    /**
+     * What the exchanges and the wallets hold is kept as one sum, and beside it the wallets' part, with the portfolio
+     * they are counted in: only that part is read again in the background.
+     */
+    @Test fun theSummaryKeepsTheWalletsPartOfWhatIsHeld() {
+        uid = "u1"
+        balances = listOf(
+            ExchangeBalance("okx", "SOL", 2.0, 100.0),
+            ExchangeBalance("wallet/1", "SOL", 3.0, 100.0, coin = "solana"),
+            ExchangeBalance("wallet/2", "XRP", 50.0, 2.0, coin = "ripple"),
+            ExchangeBalance("wallet/2", "ODD", 1.0, null),
+        )
+        walletsPlace = WalletPlace("trips")
+        today()
+        val kept = JSONObject(kept()!!)
+        assertEquals(600.0, kept.getDouble("exchanges"), 1e-9)
+        assertEquals(400.0, kept.getDouble("wallets"), 1e-9)
+        assertEquals("trips", kept.getString("walletsBook"))
+
+        walletsPlace = null
+        today()
+        assertFalse(kept()!!, kept()!!.contains("wallets"))
+    }
 
     /**
      * The widget and the daily summary keep the last figures the page counted in full: figures with a coin held

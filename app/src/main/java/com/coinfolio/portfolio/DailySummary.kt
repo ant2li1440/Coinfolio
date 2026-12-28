@@ -37,7 +37,7 @@ import org.json.JSONObject
 /**
  * Daily summary notification and the home-screen widget. Both work from a small snapshot of
  * the holdings kept only on this phone (quantities, cost basis, realised profit, and what the
- * portfolio's exchanges were worth when the app last read them) and fresh
+ * portfolio's exchanges and wallets were worth when the app last read them) and fresh
  * prices; nothing is sent anywhere except the list of coin ids asked from CoinGecko.
  */
 object DailySummary {
@@ -56,6 +56,10 @@ object DailySummary {
     /** In the snapshot: what the portfolio's exchanges were worth, in USD; absent when they hold nothing. */
     private const val EXCHANGES = "exchanges"
 
+    /** In the snapshot: the part of [EXCHANGES] that is wallets, and their portfolio's id; see [Wallets]. */
+    private const val WALLETS = "wallets"
+    private const val WALLETS_BOOK = "walletsBook"
+
     class Coin(
         val id: String,
         val symbol: String,
@@ -69,9 +73,18 @@ object DailySummary {
      * What a snapshot counts: the [coins] of the records with their 24-hour [changes] in percent, and what the
      * exchanges counted in the portfolio were worth when the app last read them, in USD ([exchanges]). The exchanges
      * add to the value alone, as on the home page: what they hold has no purchase price, so the result and the
-     * day's move stay those of the records.
+     * day's move stay those of the records. [wallets] tells the part of [exchanges] that is wallets, null when none
+     * is counted in the portfolio: it is read again in the background ([walletsRead]).
      */
-    class Counted(val coins: List<Coin>, val changes: Map<String, Double>, val exchanges: Double = 0.0)
+    class Counted @JvmOverloads constructor(
+        val coins: List<Coin>,
+        val changes: Map<String, Double>,
+        val exchanges: Double = 0.0,
+        val wallets: Wallets? = null,
+    )
+
+    /** The wallets counted in the portfolio [book] (null: the main one) were [worth] so much, in USD. */
+    class Wallets(val book: String?, val worth: Double)
 
     class State(val value: Double?, val profit: Double?, val today: Insights.Today?)
 
@@ -118,6 +131,7 @@ object DailySummary {
             .put("rounded", Formats.rounded).put("rates", JSONObject(Formats.rates as Map<*, *>))
         json.put("coins", coinsJson(counted.coins))
         if (counted.exchanges > 0) json.put(EXCHANGES, counted.exchanges)
+        counted.wallets?.let { json.put(WALLETS, it.worth).putOpt(WALLETS_BOOK, it.book) }
         val text = json.toString()
         val moves = JSONObject(counted.changes as Map<*, *>).toString()
         val p = prefs(c)
@@ -228,6 +242,20 @@ object DailySummary {
      * asks so that a portfolio left with no coin and no exchange stops showing what an exchange held.
      */
     @JvmStatic fun exchanges(c: Context): Double = load(c)?.exchanges ?: 0.0
+
+    /**
+     * The wallets were read in the background and are [worth] so much now, in USD, by the portfolio each is counted in
+     * (null: the main one): the widget and the daily summary count that in place of what they were worth before. A
+     * snapshot without wallets stays as it is.
+     */
+    fun walletsRead(c: Context, worth: Map<String?, Double>) {
+        val snap = load(c) ?: return
+        val before = snap.json.optDouble(WALLETS).takeIf { it.isFinite() } ?: return
+        val now = worth[snap.json.optString(WALLETS_BOOK).ifEmpty { null }] ?: 0.0
+        val json = snap.json.put(WALLETS, now).put(EXCHANGES, snap.exchanges - before + now)
+        prefs(c).edit().putString("snapshot", json.toString()).apply()
+        PortfolioWidget.updateAll(c)
+    }
 
     /** Fresh prices into the snapshot; returns the new state (stored prices when offline). */
     private fun refresh(c: Context, snap: Snapshot, fresh: Map<String, DoubleArray>?): State {

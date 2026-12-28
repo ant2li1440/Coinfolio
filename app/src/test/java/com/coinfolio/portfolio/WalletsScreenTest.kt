@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio
 
+import androidx.work.WorkManager
 import com.coinfolio.portfolio.data.wallets.Network
 import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletGroup
@@ -127,6 +128,19 @@ class WalletsScreenTest : WalletsTestBase() {
         page()
         answer()
         assertEquals(listOf(GENESIS), read)
+    }
+
+    /** The first page that shows the wallet reads it, and from then on it is read in the background too. */
+    @Test fun aWalletReadOnItsPageIsReadInTheBackgroundFromThenOn() {
+        val planned = {
+            WorkManager.getInstance(activity).getWorkInfosForUniqueWork(WalletWork.WORK).get()
+                .count { !it.state.isFinished }
+        }
+        tab()
+        assertEquals(0, planned())
+        follow(GENESIS)
+        tab()
+        assertEquals(1, planned())
     }
 
     @Test fun withoutPricesTheTabSaysSo() {

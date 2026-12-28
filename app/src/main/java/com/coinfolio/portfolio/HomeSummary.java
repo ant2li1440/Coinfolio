@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.graphics.Rect;
 
 import com.coinfolio.portfolio.data.CoinGeckoClient;
+import com.coinfolio.portfolio.data.wallets.ConnectedWallet;
+import com.coinfolio.portfolio.data.wallets.WalletPlace;
 import com.coinfolio.portfolio.domain.AssetList;
 import com.coinfolio.portfolio.domain.PerformanceSeries;
 import com.coinfolio.portfolio.domain.Portfolio;
@@ -63,6 +65,10 @@ final class HomeSummary {
         default AssetList assets() {
             return AssetList.of(snapshot(), java.util.Collections.emptyList(), ticker -> null,
                     java.util.Collections.emptyMap());
+        }
+        /** The open portfolio, when a wallet is counted in it; null when none is. */
+        default WalletPlace walletsPlace() {
+            return null;
         }
         /** How many records [snapshot] counts at today's rate, as the rate of their day is not known. */
         default int atTodaysRate() {
@@ -284,10 +290,10 @@ final class HomeSummary {
      * Snapshot for the widget and the daily summary, kept only on this phone: the figures of [data] as the pages show
      * them (what was put in and taken out at the rates of their days, in dollars at today's rate), which they show
      * with today's rate saved with them, so the summary's result is the home page's; the day's changes from [coins],
-     * in percent, the same in any currency; and what the portfolio's exchanges hold ([exchanges], USD), which adds to
-     * the value alone, as in the home page's own.
+     * in percent, the same in any currency; and what the portfolio's exchanges and wallets hold ([assets]), which adds
+     * to the value alone, as in the home page's own.
      */
-    private void publish(PortfolioAnalytics.Snapshot data, List<Insights.Coin> coins, double exchanges) {
+    private void publish(PortfolioAnalytics.Snapshot data, List<Insights.Coin> coins, AssetList assets) {
         String uid = host.uid();
         if (uid == null) return;
         if (!data.complete || !data.invalidBalances.isEmpty()) return;
@@ -301,7 +307,11 @@ final class HomeSummary {
         for (Insights.Coin c : coins)
             if (c.getChangeTodayPercent() != null) changes.put(c.getId(), c.getChangeTodayPercent());
         long time = host.quoteTime();
-        DailySummary.save(activity, uid, new DailySummary.Counted(held, changes, exchanges), hidden(),
+        WalletPlace place = host.walletsPlace();
+        DailySummary.Wallets wallets = place == null ? null
+                : new DailySummary.Wallets(place.getBook(), assets.heldValue(ConnectedWallet.HOLDER));
+        DailySummary.save(activity, uid,
+                new DailySummary.Counted(held, changes, assets.getHeldValue(), wallets), hidden(),
                 time > 0 ? time : System.currentTimeMillis());
     }
 
@@ -321,7 +331,7 @@ final class HomeSummary {
         }
         if (!data.rows.isEmpty()) return;
         if (assets.getHeld() || DailySummary.exchanges(activity) > 0) {
-            publish(data, java.util.Collections.emptyList(), assets.getHeldValue());
+            publish(data, java.util.Collections.emptyList(), assets);
         }
     }
 
@@ -340,7 +350,7 @@ final class HomeSummary {
         }
         if (data.rows.isEmpty()) return;
         List<Insights.Coin> coins = coins(data);
-        publish(data, coins, assets.getHeldValue());
+        publish(data, coins, assets);
         Insights.Today today = Insights.today(coins);
         LivingArt.Art art = LivingArt.pick(activity, "today", null, kit.palette.dark);
         int artWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * .42f);

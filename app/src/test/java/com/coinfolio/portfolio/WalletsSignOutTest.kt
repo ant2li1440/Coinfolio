@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio
 
+import android.os.Looper
+import androidx.work.WorkManager
 import com.coinfolio.portfolio.data.PreferenceText
 import com.coinfolio.portfolio.data.wallets.ConnectedWallet
 import com.coinfolio.portfolio.data.wallets.FollowedAddress
@@ -18,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
@@ -58,6 +61,27 @@ class WalletsSignOutTest {
         assertEquals(emptyList<FollowedAddress>(), keptOnThePhone())
         assertNull(WalletPrices.decode(prices().read()))
     }
+
+    /**
+     * The app starts with a wallet connected: it will be read in the background. Then it turns out that nobody is
+     * signed in, and it will not.
+     */
+    @Test fun signingOutStopsTheReadingInTheBackground() {
+        AppContainer.of(controller.get()).walletRepository
+            .follow("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "Cold", WalletChoice.New(Wallet.LEDGER))
+        assertEquals(0, planned())
+        val started = Robolectric.buildActivity(MainActivity::class.java).create()
+        assertEquals(1, planned())
+
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(0, planned())
+        started.destroy()
+    }
+
+    /** How many readings in the background will still run. */
+    private fun planned() = WorkManager.getInstance(controller.get()).getWorkInfosForUniqueWork(WalletWork.WORK)
+        .get().count { !it.state.isFinished }
 
     private fun prices() = PreferenceText(controller.get(), "coinfolio_wallets_v1", "prices")
 
