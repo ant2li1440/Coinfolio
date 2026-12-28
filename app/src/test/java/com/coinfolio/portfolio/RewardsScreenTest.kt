@@ -131,15 +131,27 @@ class RewardsScreenTest {
     @Test fun eachDayIsARowOfItsExchange() {
         assertSaid(
             // 0.27 USDT and 0.0007 ETH at $3400; NEWT has no price.
-            "$2,65", "За последние 30 дней, по нынешним ценам.",
+            "$2,65", "За последние 30 дней, по нынешним ценам.\nНет цены, не вошли в сумму: NEWT",
             "USDT", "0,27 · $0,27", "ETH", "0,0007 · $2,38", "NEWT", "7,5",
             "Binance", "28.12.2026", "0,15 USDT", "$0,15", "27.12.2026", "0,12 USDT, 0,0004 ETH", "$1,48",
-            "20.12.2026", "0,0003 ETH, 7,5 NEWT", "$1,02", "Прочитать ещё раз",
+            "20.12.2026", "0,0003 ETH, 7,5 NEWT", "$1,02", "Нет цены, не вошли в сумму: NEWT", "Прочитать ещё раз",
         )
         assertFalse("OKX brought nothing", "OKX" in texts())
         show()
         compose.onNodeWithText("Binance").performClick()
         assertEquals(listOf("exchange/binance"), host.opened)
+    }
+
+    /** A coin the exchange holds none of is priced by another exchange; a day of coins without a price has no sum. */
+    @Test fun aPriceIsTakenWhereThereIsOne() {
+        savings = listOf(paid("2026-12-28", "DOT", 2.0), paid("2026-12-27", "NEWT", 1.0))
+        val said = texts()
+        // DOT is $6.5 on OKX.
+        assertTrue(said.toString(), "$13,00" in said)
+        StakingFixture.connect(activity, StakingFixture.binance())
+        savings = listOf(paid("2026-12-26", "NEWT", 1.0))
+        answerOn(Dispatchers.Unconfined)
+        assertSaid("26.12.2026", "1 NEWT", "нет цены")
     }
 
     @Test fun whatIsMissingIsSaid() {

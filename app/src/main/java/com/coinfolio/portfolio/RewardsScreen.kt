@@ -46,7 +46,10 @@ internal class RewardsScreen(private val activity: Activity, private val kit: Vi
         val note = when {
             busy && known.size < telling.size -> say.text(R.string.rewards_reading)
             none -> say.text(R.string.rewards_none, RewardBook.DAYS)
-            else -> say.text(R.string.rewards_counted, RewardBook.DAYS)
+            else -> {
+                val missing = paid.flatMap { of -> of.told.paid.map { it.asset }.filter { of.price(it) == null } }
+                listOfNotNull(say.text(R.string.rewards_counted, RewardBook.DAYS), unpriced(missing)).joinToString("\n")
+            }
         }
         val untold = silent.joinToString(", ") { Exchanges.title(it) }
         val footer = listOfNotNull(
@@ -76,7 +79,9 @@ internal class RewardsScreen(private val activity: Activity, private val kit: Vi
 
     /** What [exchange] told of ([told]), at the prices of now. */
     private inner class Priced(val exchange: String, val told: RewardReading) {
-        private val prices = Exchanges.last(activity, exchange)?.balances.orEmpty()
+        /** By the coin; a price of another connected exchange will do where this one holds none of it. */
+        private val prices = (Exchanges.ALL.toList() - exchange + exchange)
+            .flatMap { Exchanges.last(activity, it)?.balances.orEmpty() }
             .mapNotNull { held -> held.price?.let { held.asset to it } }.toMap()
 
         /** The rewards of each day, the last first. */
@@ -89,9 +94,15 @@ internal class RewardsScreen(private val activity: Activity, private val kit: Vi
         fun value(of: List<PaidReward>): Double? =
             of.mapNotNull { paid -> price(paid.asset)?.times(paid.amount) }.takeIf { it.isNotEmpty() }?.sum()
 
-        /** The coin's price on the exchange, or, when none of it is left there, that of the portfolio. */
+        /** The coin's price on the exchanges, or, when none of it is left there, that of the portfolio. */
         fun price(asset: String): Double? = prices[asset] ?: host.coins().of(asset)?.let(host::price)
+
+        /** That some coins of [among] have no price and are in no sum; null when each has one. */
+        fun unpriced(among: List<PaidReward>): String? = unpriced(among.map { it.asset }.filter { price(it) == null })
     }
+
+    private fun unpriced(assets: List<String>): String? =
+        assets.distinct().joinToString(", ").ifEmpty { null }?.let { say.text(R.string.rewards_unpriced, it) }
 
     /** How much of each coin came in all, the dearest first. */
     private fun figures(paid: List<Priced>): List<StakeFigure> {
@@ -124,8 +135,10 @@ internal class RewardsScreen(private val activity: Activity, private val kit: Vi
         val day = say.day(paid.first().at)
         val coins = paid.groupBy { it.asset }
             .map { (asset, all) -> say.quantity(all.sumOf { it.amount }) + " " + asset }.joinToString(", ")
-        val value = of.value(paid)?.let(say::money) ?: say.text(R.string.no_price)
-        return StakeRow(day, listOf(coins), value, null, listOf(day, value, coins).joinToString(". "), null)
+        val worth = of.value(paid)
+        val value = worth?.let(say::money) ?: say.text(R.string.no_price)
+        val lines = listOfNotNull(coins, if (worth == null) null else of.unpriced(paid))
+        return StakeRow(day, lines, value, null, (listOf(day, value) + lines).joinToString(". "), null)
     }
 
     private companion object {

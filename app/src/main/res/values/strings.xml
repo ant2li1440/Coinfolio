@@ -573,6 +573,8 @@
     <string name="rewards_title">История наград</string>
     <!-- %1$d: a number of days, 30. -->
     <string name="rewards_counted">За последние %1$d дней, по нынешним ценам.</string>
+    <!-- %1$s: the names of coins. -->
+    <string name="rewards_unpriced">Нет цены, не вошли в сумму: %1$s</string>
     <string name="rewards_none">За последние %1$d дней наград не было.</string>
     <string name="rewards_reading">Читаем награды с бирж…</string>
     <string name="rewards_again">Прочитать ещё раз</string>

@@ -440,6 +440,8 @@
     <string name="rewards_title">Reward history</string>
     <!-- %1$d: a number of days, 30. -->
     <string name="rewards_counted">For the last %1$d days, at today\'s prices.</string>
+    <!-- %1$s: the names of coins. -->
+    <string name="rewards_unpriced">No price, not in the sum: %1$s</string>
     <string name="rewards_none">There were no rewards in the last %1$d days.</string>
     <string name="rewards_reading">Reading the rewards from the exchanges…</string>
     <string name="rewards_again">Read again</string>
