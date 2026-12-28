@@ -61,7 +61,7 @@ class LockLookTest {
         kit.setPalette(AuroraTheme.palette(activity))
         return LinearLayout(activity).apply {
             setBackgroundColor(AuroraTheme.palette(activity).background)
-            addPart(SecurityScreen(activity, kit).part())
+            addPart(SecurityScreen(activity, kit) {}.part())
         }
     }
 

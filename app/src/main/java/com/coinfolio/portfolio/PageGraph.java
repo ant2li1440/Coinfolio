@@ -235,7 +235,9 @@ final class PageGraph {
     private SecurityScreen security;
 
     SecurityScreen security() {
-        if (security == null) security = new SecurityScreen(a, a.kit);
+        if (security == null) {
+            security = new SecurityScreen(a, a.kit, () -> settingsPage().dialogs().openPrivacyPolicy());
+        }
         return security;
     }
 

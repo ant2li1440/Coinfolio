@@ -1723,4 +1723,24 @@
     <string name="no_pictures_note">Снимок и запись экрана Coinfolio не получатся, а в списке открытых приложений не будет видно ваших данных. Окно с ключом биржи защищено так всегда.</string>
     <string name="hide_outside_switch">Скрывать суммы вне приложения</string>
     <string name="hide_outside_note">В виджете и уведомлениях останутся только проценты.</string>
+    <string name="protection_section">Как это защищено</string>
+    <string name="keys_encrypted">Ключи бирж и список кошельков хранятся на телефоне зашифрованными (AES-256).</string>
+    <string name="key_in_hardware">Ключ шифрования лежит в защищённой части процессора, прочесть его не может даже само приложение.</string>
+    <string name="key_in_android">Ключ шифрования лежит в хранилище ключей Android, прочесть его не может даже само приложение.</string>
+    <string name="build_developer">Приложение подписано разработчиком Coinfolio: его никто не изменял.</string>
+    <string name="build_store">Приложение установлено из Google Play, его подпись проверил магазин.</string>
+    <string name="build_test">Это сборка для проверки, не для обычной установки.</string>
+    <string name="build_unknown">Это приложение подписал не разработчик Coinfolio. Его могли изменить: удалите его и установите заново из надёжного источника.</string>
+    <string name="never_asked">Coinfolio никогда не спрашивает seed-фразу и приватные ключи и ничего не подписывает. Если их просят от имени Coinfolio, это мошенники.</string>
+    <string name="data_section">Куда уходят данные</string>
+    <string name="data_cloud">Облако Google Firebase</string>
+    <string name="data_cloud_note">Почта для входа, покупки, операции и названия портфелей: чтобы открыть их на другом телефоне. Правила базы открывают их только вашему аккаунту.</string>
+    <string name="data_exchanges">Подключённые биржи</string>
+    <string name="data_exchanges_note">Запросы идут с телефона прямо на биржу и только читают. Ключ, балансы и история остаются на телефоне.</string>
+    <string name="data_wallets">Сервисы сетей</string>
+    <string name="data_wallets_note">Публичный адрес отправляется сервису своей сети, чтобы узнать остаток. Ключ счёта (xpub) с телефона не уходит.</string>
+    <string name="data_prices">Сервисы цен</string>
+    <string name="data_prices_note">Только список монет и валют, без количества и сумм.</string>
+    <string name="data_reports">Отчёты о сбоях и статистика</string>
+    <string name="data_reports_note">Отправляются, только если вы сами их включили.</string>
 </resources>
