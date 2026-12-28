@@ -42,9 +42,28 @@ enum class Wallet(val id: String, val title: String?, val group: WalletGroup) {
 
 /**
  * A wallet connected to the app: the Ledger, the MetaMask… whose addresses are followed ([FollowedAddress.owner]).
- * [name] is what its owner calls it, possibly nothing. Several of one kind may be connected.
+ * [name] is what its owner calls it, possibly nothing. Several of one kind may be connected. It is counted in the
+ * portfolio [place], in none until its owner adds it to one, and without the coins [left] out of it, each told by its
+ * network and contract ([WalletCoin.key]).
  */
-data class ConnectedWallet(val id: String, val wallet: Wallet, val name: String = "")
+data class ConnectedWallet(
+    val id: String,
+    val wallet: Wallet,
+    val name: String = "",
+    val place: WalletPlace? = null,
+    val left: Set<String> = emptySet(),
+) {
+    /** What tells the wallet among all that hold balances: the exchanges, each by its id, and the other wallets. */
+    val holder: String get() = HOLDER + id
+
+    companion object {
+        /** Before the id of a wallet in its [holder]; no exchange's id has a slash. */
+        const val HOLDER = "wallet/"
+    }
+}
+
+/** The portfolio a wallet is counted in: its id, or null for the main one. */
+data class WalletPlace(val book: String?)
 
 /** The wallet an address is followed as one of. */
 sealed interface WalletChoice {

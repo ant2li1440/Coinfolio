@@ -273,7 +273,7 @@ final class HomePage {
 
     /**
      * One row per connected wallet with what it was worth when last read; none until the ledger is ready, as the
-     * exchanges. Never added to the portfolio's value.
+     * exchanges. Those counted in the open portfolio are in its value too.
      */
     private List<SectionRow> wallets() {
         return host.ledgerReady() ? host.wallets() : new ArrayList<>();

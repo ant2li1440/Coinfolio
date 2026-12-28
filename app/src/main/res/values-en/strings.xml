@@ -120,7 +120,7 @@
     <string name="loading_portfolio">Loading portfolio…</string>
     <string name="unit_price_said">Price of one %1$s: %2$s</string>
     <string name="check_balance">Check the balance</string>
-    <string name="held_in_value">The value includes %1$s on exchanges. The purchase price of these coins is unknown, so they are not in “Invested”, in the result or on the chart.</string>
+    <string name="held_in_value">The value includes %1$s %2$s. The purchase price of these coins is unknown, so they are not in “Invested”, in the result or on the chart.</string>
     <string name="held_unpriced">" No price, not in the value: %1$s."</string>
     <string name="held_note">Purchase price unknown</string>
     <string name="held_no_price_note">No price — not in the value</string>
@@ -130,18 +130,21 @@
     <string name="held_on_estimate_note">On %1$s · purchase price estimated</string>
     <string name="held_row_said">Position %1$d. %2$s on %3$s. Value %4$s. %5$s. %6$s</string>
     <string name="open_exchange_said">Open exchange</string>
+    <string name="open_wallet_said">Open wallet</string>
+    <string name="where_exchanges">on exchanges</string>
+    <string name="where_wallets">in wallets</string>
+    <string name="where_both">on exchanges and in wallets</string>
     <string name="open_asset_said">Open asset</string>
-    <string name="on_exchanges">On exchanges</string>
     <string name="held_quantity">%1$s %2$s</string>
-    <string name="coin_held_row_said">%1$s: %2$s, %3$s. Open the exchange</string>
+    <string name="coin_held_row_said">%1$s: %2$s, %3$s. %4$s</string>
     <string name="coin_held_total">With what the portfolio records: %1$s worth %2$s, as in the “Assets” list.</string>
     <string name="coin_held_total_no_value">With what the portfolio records: %1$s.</string>
-    <string name="coin_held_note">The purchase price of the coins on exchanges is unknown, so the position value, the result and the chart on this page come from the records alone.</string>
+    <string name="coin_held_note">The purchase price of the coins %1$s is unknown, so the position value, the result and the chart on this page come from the records alone.</string>
     <string name="coin_held_counted_note">These coins are already counted on this page: purchases and sales come from the exchange\'s history, and what the history lacks is estimated at that day\'s price.</string>
     <string name="coin_held_estimates">Estimates are marked on the «Operations» tab: they can be corrected there.</string>
-    <string name="coin_held_alone_note">The portfolio has no records of this coin: the position value is what the exchanges hold, at their price. The purchase price is unknown, so there is no result.</string>
-    <string name="coin_held_twice">If the exchange holds the same coins that are recorded as purchases, they are counted twice in the portfolio value.</string>
-    <string name="held_on_exchanges">%1$s on exchanges</string>
+    <string name="coin_held_alone_note">The portfolio has no records of this coin: the position value is what is held %1$s, at the price there. The purchase price is unknown, so there is no result.</string>
+    <string name="coin_held_twice">If the coins %1$s are the same that are recorded as purchases, they are counted twice in the portfolio value.</string>
+    <string name="held_on_exchanges">%1$s %2$s</string>
     <string name="value_unavailable">unavailable</string>
     <string name="coin_row_said">Position %1$d. %2$s, %3$s. Value %4$s. Result %5$s. Open asset</string>
 
@@ -264,7 +267,7 @@
     <string name="months_short">Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec</string>
     <string name="months_full">January|February|March|April|May|June|July|August|September|October|November|December</string>
     <string name="places_title">Where it is held</string>
-    <string name="places_note">The portfolio\'s value by where it is held: your records and the exchanges counted in this portfolio. The exchanges\' balances are as last read, at the exchange\'s own prices.</string>
+    <string name="places_note">The portfolio\'s value by where it is held: your records, and the exchanges and wallets counted in this portfolio. Balances are as last read: the exchanges\' at their own prices, the wallets\' at the coins\' last prices.</string>
     <string name="places_records">Manual records</string>
     <string name="places_said">%1$s: %2$s, %3$s</string>
     <string name="contribution_to_result">Contribution to result</string>
@@ -430,6 +433,20 @@
     <string name="new_wallet_of">New: %1$s</string>
     <string name="wallet_connected">Connected · read-only</string>
     <string name="wallet_coins">Coins</string>
+    <string name="wallet_coins_choice">The marked coins are part of the portfolio along with the wallet. Unmark those that should not be counted.</string>
+    <string name="wallet_found">Addresses: %1$d · coins: %2$d · networks read: %3$d of %4$d</string>
+    <string name="wallet_in_none">not in a portfolio</string>
+    <string name="wallet_not_counted">The wallet is not part of any portfolio yet.</string>
+    <string name="add_wallet_to_book">Add to the portfolio “%1$s”</string>
+    <string name="wallet_adding_means">The value of the coins marked below will be part of the portfolio\'s value. Their purchase price is unknown, so they will not be in “Invested” or in the result.</string>
+    <string name="wallet_counted_means">The purchase price of these coins is unknown, so they are not in “Invested” or in the result. Coins also recorded as purchases are counted twice: unmark them below.</string>
+    <string name="wallet_counted_part">Of this amount, %1$s is in the portfolio.</string>
+    <string name="wallet_counted_elsewhere">The wallet is counted in the portfolio “%1$s”, not in “%2$s”, which is open now.</string>
+    <string name="wallet_counted_in_another">The wallet is counted in another portfolio, not in “%1$s”, which is open now.</string>
+    <string name="stop_counting">Do not count in the portfolio</string>
+    <string name="coins_recorded_title">%1$s: already recorded in the portfolio as purchases. Are these the same coins?</string>
+    <string name="same_coins">Yes, the same: do not count them again</string>
+    <string name="other_coins">No, others: add everything</string>
     <string name="wallet_itself">Wallet</string>
     <string name="wallet_name">Wallet name</string>
     <string name="address_of_account">Part of the account “%1$s”: not counted on its own.</string>
@@ -452,7 +469,7 @@
 
     <string name="wallets_title">Addresses</string>
     <string name="wallets_section">Wallets</string>
-    <string name="wallets_footer">Wallet balances are shown for checking and are not added to the portfolio value.</string>
+    <string name="wallets_footer">Only the wallets you add to a portfolio are part of its value.</string>
     <string name="follow_address">Add address</string>
     <string name="wallets_refreshing">Refreshing wallets…</string>
     <string name="wallets_prices_failed">Prices were not refreshed: the earlier ones are shown.</string>
@@ -515,7 +532,7 @@
     <string name="onboarding_add_title">How to add trades</string>
     <string name="onboarding_add_1">By hand: the “Add” button at the bottom — coin, amount, price and fee.</string>
     <string name="onboarding_add_2">From a file: the “Portfolio” menu → “Import trades (CSV)”. Before importing you see what will be added.</string>
-    <string name="onboarding_add_3">By wallet address: “Settings” → “Exchanges” → “Addresses”. Read only, no keys; for checking, not counted in the total.</string>
+    <string name="onboarding_add_3">By wallet address: “Settings” → “Exchanges and wallets”. Read only, no recovery phrase and no keys.</string>
     <string name="onboarding_private_title">Private</string>
     <string name="onboarding_private_1">Your portfolio is kept in your account. Exchange keys, addresses and settings stay on this phone.</string>
     <string name="onboarding_private_2">Connecting wallets and exchanges is optional. No ads, no selling of data; crash reports and statistics only with your consent.</string>
@@ -555,7 +572,7 @@
     <string name="books_total_value">Value: %1$s</string>
     <string name="books_total_invested">Invested: %1$s</string>
     <string name="books_total_result">Result: %1$s</string>
-    <string name="books_total_exchanges">The value includes %1$s on exchanges. The purchase price of these coins is unknown, so they are not in “Invested” or in the result.</string>
+    <string name="books_total_exchanges">The value includes %1$s %2$s. The purchase price of these coins is unknown, so they are not in “Invested” or in the result.</string>
     <string name="books_total_missing">No price for: %1$s. Without it the value and the result are not counted.</string>
     <string name="portfolios">Portfolios</string>
     <string name="archive_count">Archive · %1$d</string>

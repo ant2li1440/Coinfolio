@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import com.coinfolio.portfolio.data.wallets.Network
 import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletGroup
+import com.coinfolio.portfolio.data.wallets.renameWallet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,7 +34,7 @@ class WalletsScreenTest : WalletsTestBase() {
         assertTrue(shown.contains("ПОДКЛЮЧИТЬ КОШЕЛЁК"))
         assertFalse("None is connected", shown.contains("ПОДКЛЮЧЕНЫ"))
         val footer = shown.takeLast(2)
-        assertTrue(footer[0].startsWith("Балансы кошельков показаны для сверки и не прибавляются"))
+        assertTrue(footer[0].startsWith("В стоимость портфеля входят только кошельки, которые вы в него добавили."))
         assertTrue(footer[1].startsWith("Coinfolio читает балансы двадцати сетей — Bitcoin, Litecoin"))
         assertNull("Nothing to refresh", UiNodes.find(root, "Обновить адреса"))
         tap(root, "Trezor: Подключить. По публичному адресу")
@@ -67,7 +68,7 @@ class WalletsScreenTest : WalletsTestBase() {
         assertFalse("Its addresses are on its own page", shown.contains("Cold"))
         assertFalse("Phantom is of the other tab", shown.contains("Phantom"))
         assertTrue(UiNodes.find(root, "Обновить адреса")!!.enabled)
-        tap(root, "Trezor: $worth. обновлено ${ExchangesScreen.clock(AT)} · прочитаны не все сети")
+        tap(root, "Trezor: $worth. обновлено ${ExchangesScreen.clock(AT)} · прочитаны не все сети · не в портфеле")
         assertEquals(listOf("wallet/1"), host.opened)
 
         val apps = texts(tab(WalletGroup.APP))
@@ -90,7 +91,7 @@ class WalletsScreenTest : WalletsTestBase() {
         assertEquals(listOf("ПОДКЛЮЧЕНЫ", "Сейф"), kind.take(2))
         assertTrue(kind.toString(), kind.containsAll(listOf("ПОДКЛЮЧИТЬ КОШЕЛЁК", "Ledger")))
         assertFalse(kind.contains("Trezor"))
-        assertFalse(kind.any { it.startsWith("Выберите кошелёк") || it.startsWith("Балансы кошельков") })
+        assertFalse(kind.any { it.startsWith("Выберите кошелёк") || it.startsWith("В стоимость портфеля") })
         for (query in listOf("сей", "deep", GENESIS.lowercase().take(8))) {
             assertEquals(query, listOf("ПОДКЛЮЧЕНЫ", "Сейф"), found(WalletGroup.HARDWARE, query)!!.take(2))
             assertFalse("$query is no kind", found(WalletGroup.HARDWARE, query)!!.contains("ПОДКЛЮЧИТЬ КОШЕЛЁК"))
@@ -114,7 +115,7 @@ class WalletsScreenTest : WalletsTestBase() {
         now += 1
         val reading = texts(tab())
         assertTrue(reading.toString(), reading.contains("Обновляем кошельки…"))
-        assertTrue("The last reading stays", reading.contains("обновлено ${ExchangesScreen.clock(AT)}"))
+        assertTrue("The last reading stays", reading.contains("обновлено ${ExchangesScreen.clock(AT)} · не в портфеле"))
         assertFalse("No second refresh meanwhile", UiNodes.find(tab(), "Обновить адреса")!!.enabled)
         answer()
         assertEquals(2, read.size)
@@ -158,11 +159,12 @@ class WalletsScreenTest : WalletsTestBase() {
         answer()
         val rows = screen.homeRows()
         val lines = rows.map { it.line }
-        val read = "обновлено ${ExchangesScreen.clock(AT)}"
+        val read = "обновлено ${ExchangesScreen.clock(AT)} · не в портфеле"
+        val partly = "обновлено ${ExchangesScreen.clock(AT)} · прочитаны не все сети · не в портфеле"
         assertEquals(listOf("Сейф", "Другой кошелёк", "Phantom"), lines.map { it.title })
         val worth = listOf(Formats.money(0.5 * BTC_USD), Formats.money(1.75 * ETH_USD), Formats.money(0.0))
         assertEquals(worth, lines.map { it.amount })
-        assertEquals("Base was not read", listOf(read, "$read · прочитаны не все сети", read), lines.map { it.date })
+        assertEquals("Base was not read", listOf(read, partly, read), lines.map { it.date })
         assertEquals("Сейф: ${worth[0]}. $read", lines[0].description)
         assertEquals(kit.ink, lines[0].tone)
         rows[1].open.run()
@@ -182,7 +184,7 @@ class WalletsScreenTest : WalletsTestBase() {
      */
     @Test fun aWalletNotReadOrReadNowhereHasAHomeRowWithoutASum() {
         follow(GENESIS, "", Wallet.LEDGER)
-        assertEquals("Ledger: —. ещё не загружено", screen.homeRows().single().line.description)
+        assertEquals("Ledger: —. ещё не загружено · не в портфеле", screen.homeRows().single().line.description)
         answer()
         assertEquals("Not read for the home page", emptyList<String>(), read)
         solanaFails = true
@@ -191,7 +193,7 @@ class WalletsScreenTest : WalletsTestBase() {
         answer()
         val phantom = screen.homeRows().last().line
         assertEquals("—", phantom.amount)
-        assertEquals("обновлено ${ExchangesScreen.clock(AT)} · прочитаны не все сети", phantom.date)
+        assertEquals("обновлено ${ExchangesScreen.clock(AT)} · прочитаны не все сети · не в портфеле", phantom.date)
     }
 
     @Test fun homeRowsHideTheirSumsWithTheAmounts() {
@@ -201,7 +203,7 @@ class WalletsScreenTest : WalletsTestBase() {
         hidden = true
         val line = screen.homeRows().single().line
         assertEquals(ExchangesScreen.PRIVATE_VALUE, line.amount)
-        assertEquals("Ledger: ••••. обновлено ${ExchangesScreen.clock(AT)}", line.description)
+        assertEquals("Ledger: ••••. обновлено ${ExchangesScreen.clock(AT)} · не в портфеле", line.description)
     }
 
     /** The list of tokens the app is shipped with is where the app looks for it. */

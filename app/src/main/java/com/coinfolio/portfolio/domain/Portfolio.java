@@ -68,8 +68,14 @@ public final class Portfolio {
     /** Returns a default definition or a safe display fallback for a dynamic ID. */
     public static Asset asset(String id) {
         if (!validCoinId(id)) return null;
+        Asset listed = listed(id);
+        return listed != null ? listed : new Asset(id, id.toUpperCase(Locale.ROOT), id, "◈");
+    }
+
+    /** The coin of the app's own list under [id]; null when the list has none. */
+    public static Asset listed(String id) {
         for (Asset a : ASSETS) if (a.id.equals(id)) return a;
-        return new Asset(id, id.toUpperCase(Locale.ROOT), id, "◈");
+        return null;
     }
 
     /** Validates the metadata chosen for a custom asset. */

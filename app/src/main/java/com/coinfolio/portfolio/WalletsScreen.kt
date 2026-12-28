@@ -61,12 +61,15 @@ internal interface WalletsHost : WalletsWay {
 
     /** The open form and what is typed in it, kept across a recreation. */
     fun forms(): FormMemory
+
+    /** The open portfolio, which a wallet can be added to. */
+    fun portfolio(): OpenPortfolio
 }
 
 /**
  * The wallets' tabs of «Биржи и кошельки», «Аппаратные» and «Криптокошельки»: the wallets connected on this phone, each
  * a row that opens its page, and every kind of wallet, a row that opens the page that connects one ([pages]); and the
- * connected wallets' rows on the home page. What they are worth is shown beside the portfolio and is never added to it.
+ * connected wallets' rows on the home page. A wallet adds to a portfolio's value once its owner added it to one.
  * A refresh runs in the open account's work: signing out or opening another account stops it.
  */
 internal class WalletsScreen @JvmOverloads constructor(
@@ -75,9 +78,10 @@ internal class WalletsScreen @JvmOverloads constructor(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val blocks = WalletBlocks(activity) { host.amountsHidden() }
+    private val counting = WalletCounting(activity, host, blocks)
 
     /** The page of a connected wallet, and the page that connects one. */
-    val pages = WalletPages(activity, host, blocks, { shown }, { refresh() }, { busy })
+    val pages = WalletPages(activity, host, blocks, counting, WalletReading({ shown }, { refresh() }, { busy }))
     private var refreshing: Job? = null
 
     private val repository: WalletRepository get() = AppContainer.of(activity).walletRepository
@@ -164,7 +168,9 @@ internal class WalletsScreen @JvmOverloads constructor(
     private fun rows(wallets: List<ConnectedWallet>): List<SectionRow> {
         val state = shown
         val tone = host.look().text.ink
-        return wallets.map { wallet -> blocks.row(state, wallet, tone) { host.openWallet(wallet.id) } }
+        return wallets.map { wallet ->
+            blocks.row(state, wallet, counting.note(wallet), tone) { host.openWallet(wallet.id) }
+        }
     }
 
     /** The rows of the kinds [wallets], each opening the page that connects a wallet of it. */
@@ -179,7 +185,8 @@ internal class WalletsScreen @JvmOverloads constructor(
         }
     }
 
-    private val shown: WalletsState get() = repository.state.value
+    /** The wallets as they were last read. */
+    val shown: WalletsState get() = repository.state.value
 
     private fun said(@StringRes id: Int): String = Texts.get(activity, id)
 

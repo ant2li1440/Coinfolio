@@ -261,9 +261,9 @@ private fun HoldingsPart(holdings: Holdings, view: ExchangeView, c: ExchangesCol
 }
 
 /**
- * A balance and a rule under it; a screen reader stops on the whole row and hears [BalanceLine.spoken]. The followed
- * addresses' coins are drawn so too (WalletsPage). A balance with something to open ([BalanceLine.open]) is a row a
- * tap opens, in the colours of [touch] (kitRowTap), as large as the others.
+ * A balance and a rule under it; a screen reader stops on the whole row and hears [BalanceLine.spoken]. A balance with
+ * something to open ([BalanceLine.open]) is a row a tap opens, in the colours of [touch] (kitRowTap), as large as the
+ * others.
  */
 @Composable
 internal fun Balance(line: BalanceLine, c: ExchangesColors, touch: KitColors? = null, motion: BooleanSupplier? = null) {
@@ -274,16 +274,22 @@ internal fun Balance(line: BalanceLine, c: ExchangesColors, touch: KitColors? = 
         Modifier.kitRowTap(touch, motion?.asBoolean == true) { open.run() }
             .semantics { contentDescription = line.spoken }
     }
-    Row(Modifier.fillMaxWidth().then(row).padding(vertical = kitPixels(BALANCE_DP))) {
+    BalanceText(line, c.ink, c.muted, row)
+    KitHairline(c.line)
+}
+
+/** The four texts of a balance, in [ink] and, under them, in [muted]; [modifier] tells what the row does. */
+@Composable
+internal fun BalanceText(line: BalanceLine, ink: Int, muted: Int, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(vertical = kitPixels(BALANCE_DP))) {
         Column(Modifier.weight(1f)) {
-            KitLabel(line.asset, kitType(14.sp, bold = true), c.ink)
-            KitLabel(line.quantity, kitType(12.sp), c.muted)
+            KitLabel(line.asset, kitType(14.sp, bold = true), ink)
+            KitLabel(line.quantity, kitType(12.sp), muted)
         }
         // As wide as its widest line (a wrap_content LinearLayout), each line aligned to the end.
         Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.End) {
-            KitLabel(line.value, kitType(14.sp, bold = true), c.ink, align = TextAlign.End)
-            KitLabel(line.detail, kitType(12.sp), c.muted, align = TextAlign.End)
+            KitLabel(line.value, kitType(14.sp, bold = true), ink, align = TextAlign.End)
+            KitLabel(line.detail, kitType(12.sp), muted, align = TextAlign.End)
         }
     }
-    KitHairline(c.line)
 }

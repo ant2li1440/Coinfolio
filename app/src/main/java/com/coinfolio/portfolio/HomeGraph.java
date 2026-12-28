@@ -4,6 +4,8 @@ import com.coinfolio.portfolio.data.CloudRepository;
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.data.imports.Tickers;
 import com.coinfolio.portfolio.data.wallets.Wallet;
+import com.coinfolio.portfolio.data.wallets.WalletPlaces;
+import com.coinfolio.portfolio.domain.ExchangeBalance;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
 import com.coinfolio.portfolio.ui.kit.ButtonLook;
 import com.coinfolio.portfolio.ui.kit.FormLook;
@@ -55,7 +57,11 @@ final class HomeGraph {
             /** «Биржи и кошельки»: where exchanges and wallets are connected. */
             @Override public void openExchangeSettings(){a.nav.selectedSection="exchanges";render();}
             @Override public void refreshExchanges(){exchanges().refreshStale();}
-            @Override public void refreshCountedExchanges(){exchanges().refreshCounted();}
+            @Override public void refreshCountedExchanges(){
+                exchanges().refreshCounted();
+                if(!WalletPlaces.walletsIn(HomeGraph.this.wallets().getShown(),a.account.activeBook).isEmpty())
+                    HomeGraph.this.wallets().refreshStale();
+            }
             @Override public String otherBookNote(String exchange){
                 return ExchangesScreen.otherBookNote(a,a.account.books,exchange,a.account.activeBook);
             }
@@ -116,7 +122,7 @@ final class HomeGraph {
         return connectionsScreen;
     }
 
-    /** The wallets' tabs of «Биржи и кошельки», their pages and their rows of the home page; created with the activity. */
+    /** The wallets' tabs of «Биржи и кошельки», their pages and rows of the home page; created with the activity. */
     private WalletsScreen walletsScreen;
 
     WalletsScreen wallets(){
@@ -139,6 +145,7 @@ final class HomeGraph {
                         ||a.nav.home())a.requestRender();
             }
             @Override public FormMemory forms(){return a.formMemory;}
+            @Override public OpenPortfolio portfolio(){return new AccountPortfolio(a);}
             @Override public void openWallet(String id){
                 String page=PageRoute.wallet(id);
                 if(a.nav.wallet()!=null||a.nav.connecting()!=null)a.nav.replace(page);
@@ -272,7 +279,7 @@ final class HomeGraph {
             @Override public boolean scrollIdle(){return a.services.frame().listIdle();}
             @Override public void openAsset(String coin){a.go.openAsset(coin);}
             @Override public void openExchange(String exchange){
-                a.nav.selectedSection=PageRoute.exchange(exchange);
+                a.nav.open(Holders.page(exchange));
                 a.render();
             }
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
@@ -283,9 +290,9 @@ final class HomeGraph {
 
     /**
      * The open portfolio's assets as the home page shows them: its figures (each record at the rate of its day,
-     * with the purchases and sales worked out of its exchanges' histories) and what the exchanges counted in it
-     * held when last read, each coin once: a balance those records account for is not added to them. An exchange
-     * connected before exchanges were counted in portfolios is counted in this one from now on. Throws
+     * with the purchases and sales worked out of its exchanges' histories) and what the exchanges and the wallets
+     * counted in it held when last read, each coin once: a balance those records account for is not added to them.
+     * An exchange connected before exchanges were counted in portfolios is counted in this one from now on. Throws
      * IllegalArgumentException when the figures cannot be calculated.
      */
     AssetList assets(){
@@ -293,7 +300,9 @@ final class HomeGraph {
         String book=a.account.activeBook;
         Exchanges.adopt(a,book);
         Tickers tickers=new Tickers(a.records.ownAssets());
-        return AssetList.of(recorded,Exchanges.heldIn(a,book,a.records.held()),tickers::coin,
+        List<ExchangeBalance> held=new java.util.ArrayList<>(Exchanges.heldIn(a,book,a.records.held()));
+        held.addAll(WalletPlaces.heldIn(wallets().getShown(),book));
+        return AssetList.of(recorded,held,tickers::coin,
                 a.models.quotesModel().getRanks());
     }
 }

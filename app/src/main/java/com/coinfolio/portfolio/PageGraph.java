@@ -52,7 +52,7 @@ final class PageGraph {
         List<AnalyticsPlace> places = new ArrayList<>();
         try {
             for (Place place : Places.of(home.assets())) {
-                String name = place.exchange == null ? null : Exchanges.title(place.exchange);
+                String name = place.exchange == null ? null : Holders.title(a, place.exchange);
                 places.add(new AnalyticsPlace(name, place.value, place.share));
             }
         } catch (IllegalArgumentException ex) {
@@ -71,8 +71,8 @@ final class PageGraph {
         if (price == null) return null;
         long at = Long.MAX_VALUE;
         for (String exchange : line.getExchanges()) {
-            Exchanges.Snapshot read = Exchanges.last(a, exchange);
-            if (read != null) at = Math.min(at, read.getAt());
+            Long read = Holders.readAt(a, exchange);
+            if (read != null) at = Math.min(at, read);
         }
         return at == Long.MAX_VALUE ? null : new HistoryCharts.Held(price, at);
     }
@@ -371,7 +371,7 @@ final class PageGraph {
             @Override public boolean backToExchange(){return a.nav.overExchange();}
             @Override public AssetLine line(String coin){return PageGraph.this.line(coin);}
             @Override public void openExchange(String exchange){
-                a.nav.open(PageRoute.exchange(exchange));
+                a.nav.open(Holders.page(exchange));
                 a.render();
             }
         });

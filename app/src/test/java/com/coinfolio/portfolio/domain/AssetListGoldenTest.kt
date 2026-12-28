@@ -70,6 +70,26 @@ class AssetListGoldenTest {
         assertEquals(list.value!!, list.lines.sumOf { it.value ?: 0.0 }, 1e-9)
     }
 
+    /** A wallet knows which coin it holds: a token calling itself BTC is not bitcoin, and any coin has its line. */
+    @Test fun aBalanceThatNamesItsCoinIsOfThatCoinWhateverItsTicker() {
+        val list = list(
+            listOf(
+                ExchangeBalance("wallet/1", "BTC", 1.0, 0.5, coin = "bitcoin-fake"),
+                ExchangeBalance("wallet/1", "ETH", 1.0, 2_000.0, coin = "ethereum"),
+                ExchangeBalance("okx", "ETH", 5.0, 2_001.0),
+                ExchangeBalance("wallet/2", "LINK", 3.0, 20.0, coin = "chainlink"),
+            ),
+        )
+
+        assertEquals(emptyList<ExchangeBalance>(), list.line("bitcoin").held)
+        assertEquals(0.5, list.line("bitcoin-fake").value!!, 0.0)
+        assertEquals(listOf("wallet/1", "okx"), list.line("ethereum").held.map { it.exchange })
+        assertEquals("chainlink", list.line("chainlink").coin)
+        assertEquals(setOf("wallet/1", "okx", "wallet/2"), list.holders)
+        assertEquals(60_000.0 + 0.5 + 12_005.0 + 60.0, list.value!!, 0.0)
+        assertEquals(emptySet<String>(), list(emptyList()).holders)
+    }
+
     /** 5 ETH on one exchange and 10 ETH on another are 15 ETH; 2 BTC recorded and 1 BTC held are one line too. */
     @Test fun aCoinIsOneLineWhoeverHoldsIt() {
         val list = list()

@@ -3,6 +3,8 @@ package com.coinfolio.portfolio;
 import com.coinfolio.portfolio.ui.login.LoginHost;
 import com.coinfolio.portfolio.ui.login.Onboarding;
 import com.coinfolio.portfolio.data.UsageLog;
+import com.coinfolio.portfolio.data.wallets.WalletPlaces;
+import com.coinfolio.portfolio.data.wallets.WalletsState;
 import com.coinfolio.portfolio.ui.quotes.QuotesViewModel;
 import com.coinfolio.portfolio.domain.*;
 import android.content.Intent;
@@ -129,9 +131,16 @@ final class ServiceGraph {
                 new LedgerSync.Host(){
             @Override public String activeBook(){return a.account.activeBook;}
             @Override public void openBook(String id){a.switcher.openBook(id);}
-            /** An exchange counted in a portfolio deleted since is left without one: the open portfolio takes it. */
+            /**
+             * An exchange counted in a portfolio deleted since is left without one: the open portfolio takes it. A
+             * wallet counted in one is counted in none.
+             */
             @Override public void booksKnown(List<String> ids){
                 com.coinfolio.portfolio.data.Exchanges.keepBooks(a,ids);
+                AppContainer.of(a).getWalletRepository().change(book->{
+                    WalletPlaces.keepBooks(book,ids);
+                    return ids;
+                });
             }
             @Override public boolean onHome(){return a.nav.home();}
             @Override public void render(){a.render();}
@@ -190,8 +199,19 @@ final class ServiceGraph {
             @Override public void checkBalances(List<Portfolio.Purchase> buys,List<Portfolio.BalanceOperation> ops){
                 a.records.validateBalances(buys,ops);
             }
+            /** [coin] is one that a connected wallet alone gave the app: it is saved with its first purchase. */
+            private boolean fromWallet(String coin){
+                WalletsState wallets=AppContainer.of(a).getWalletRepository().getState().getValue();
+                return !a.records.customAssets.containsKey(coin)&&Portfolio.listed(coin)==null
+                        &&WalletPlaces.ticker(wallets,coin)!=null;
+            }
             @Override public void savePurchase(Portfolio.Purchase purchase){
-                backupStager().requestSave(purchase);a.operation(done->a.account.repository.upsert(purchase,done));
+                backupStager().requestSave(purchase);
+                if(!fromWallet(purchase.coin))a.operation(done->a.account.repository.upsert(purchase,done));
+                else a.operation(done->a.account.repository.importPortfolio(
+                        java.util.Collections.singletonList(purchase),
+                        java.util.Collections.singletonList(asset(purchase.coin)),
+                        java.util.Collections.emptyList(),done));
             }
             @Override public void deletePurchase(String id){
                 backupStager().requestDelete(id);a.operation(done->a.account.repository.delete(id,done));

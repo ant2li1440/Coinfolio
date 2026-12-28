@@ -45,6 +45,9 @@ class BooksTotalDialogTest {
 
     /** What the exchanges counted in each portfolio hold, as the app would say it. */
     private var held = emptyMap<String?, Double>()
+
+    /** What the wallets counted in each portfolio hold. */
+    private var inWallets = emptyMap<String?, Double>()
     private val total = BooksTotalDialog(activity, object : BooksTotalDialog.Host {
         override fun read(done: CloudRepository.BooksRead) {
             reads += done
@@ -56,6 +59,7 @@ class BooksTotalDialogTest {
             priced += done
         }
         override fun exchanges() = held
+        override fun wallets() = inWallets
     })
 
     /** One bitcoin bought at 30 000, half of it sold for 25 000. */
@@ -113,6 +117,28 @@ class BooksTotalDialogTest {
             ),
             UiDialogs.message(latest())?.split("\n"),
         )
+    }
+
+    /** What the wallets hold is in the values with what the exchanges do, and the line says where it lies. */
+    @Test fun whatTheWalletsHoldIsInTheValuesToo() {
+        val prices = mapOf("bitcoin" to 60_000.0, "ethereum" to 2_500.0)
+        inWallets = mapOf("b1" to 700.0, null to 0.0)
+        total.show()
+        reads.single().read(listOf(main, trading), null)
+        priced.single().accept(prices)
+        val alone = UiDialogs.message(latest())!!.split("\n")
+        assertTrue(alone.toString(), alone.contains("Трейдинг: ${money(5_700.0)} · ${signed(2_000.0)}"))
+        assertTrue(alone.toString(), alone.contains("Основной: ${money(30_000.0)} · ${signed(25_000.0)}"))
+        assertTrue(alone.toString(), alone.any { it.startsWith("В стоимости — ${money(700.0)} в кошельках. ") })
+
+        held = mapOf(null to 1_200.0, "b1" to 300.0)
+        total.show()
+        reads.last().read(listOf(main, trading), null)
+        priced.last().accept(prices)
+        val both = UiDialogs.message(latest())!!.split("\n")
+        assertTrue(both.toString(), both.contains("Трейдинг: ${money(6_000.0)} · ${signed(2_000.0)}"))
+        val where = "В стоимости — ${money(2_200.0)} на биржах и в кошельках. "
+        assertTrue(both.toString(), both.any { it.startsWith(where) })
     }
 
     /**

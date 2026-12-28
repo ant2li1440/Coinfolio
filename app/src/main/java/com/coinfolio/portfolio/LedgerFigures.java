@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.data.wallets.WalletPlaces;
 import com.coinfolio.portfolio.domain.DisplayLedger;
 
 import java.util.Map;
@@ -29,6 +30,10 @@ final class LedgerFigures implements OpenLedger.Host {
 
     @Override public String text(int id, Object... args) {
         return Texts.get(a, id, args);
+    }
+
+    @Override public String heldTicker(String id) {
+        return WalletPlaces.ticker(AppContainer.of(a).getWalletRepository().getState().getValue(), id);
     }
 
     @Override public DisplayLedger.Display display() {

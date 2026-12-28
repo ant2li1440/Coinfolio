@@ -16,6 +16,7 @@ import org.junit.Test
  */
 class OpenLedgerTest {
     private val quotes = mutableMapOf("bitcoin" to 50000.0)
+    private val tickers = mutableMapOf<String, String>()
     private val today = LocalDate.of(2025, 3, 1)
     private var display = DisplayLedger.Display("USD", null, today) { null }
     private val ledger = OpenLedger(object : OpenLedger.Host {
@@ -24,6 +25,7 @@ class OpenLedgerTest {
         override fun quantity(n: Double) = n.toString()
         override fun text(id: Int, vararg args: Any) = "text $id"
         override fun display(): DisplayLedger.Display = display
+        override fun heldTicker(id: String) = tickers[id]
     })
 
     /** [now] euros for a dollar today; 0.95 on the day of the bitcoin purchase, unknown on the ether's. */
@@ -52,6 +54,18 @@ class OpenLedgerTest {
     @Test fun aValueNeedsAPrice() {
         assertEquals(25000.0, ledger.holdingValue(ledger.holding("bitcoin")!!)!!, 1e-9)
         assertNull("No price for ether", ledger.holdingValue(ledger.holding("ethereum")!!))
+    }
+
+    /** A coin only a connected wallet holds is named by its ticker there; the app's own names come first. */
+    @Test fun aCoinOnlyAWalletHoldsIsNamedByItsTicker() {
+        assertEquals("ONDO-FINANCE", ledger.asset("ondo-finance").symbol)
+        tickers["ondo-finance"] = "ONDO"
+        tickers["bitcoin"] = "WRONG"
+        val coin = ledger.asset("ondo-finance")
+        assertEquals(listOf("ondo-finance", "ONDO", "ONDO", "O"), listOf(coin.id, coin.symbol, coin.name, coin.glyph))
+        assertEquals("BTC", ledger.asset("bitcoin").symbol)
+        ledger.customAssets["ondo-finance"] = Portfolio.Asset("ondo-finance", "ONDO", "Ondo", "◈")
+        assertEquals("Ondo", ledger.asset("ondo-finance").name)
     }
 
     @Test fun aCoinAddedByHandWinsOverTheCatalog() {

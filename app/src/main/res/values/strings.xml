@@ -146,7 +146,7 @@
     <string name="unit_price_said">Цена одной %1$s: %2$s</string>
     <string name="check_balance">Проверьте остаток</string>
     <!-- Home, what the portfolio's exchanges hold. Under the figures: their part of the value (%1$s: the amount). -->
-    <string name="held_in_value">В стоимости — %1$s на биржах. Цена покупки этих монет неизвестна, поэтому в «Инвестировано», в результат и на график они не входят.</string>
+    <string name="held_in_value">В стоимости — %1$s %2$s. Цена покупки этих монет неизвестна, поэтому в «Инвестировано», в результат и на график они не входят.</string>
     <!-- After it: the exchanges' assets without a price (%1$s: their tickers). -->
     <string name="held_unpriced">" Без цены, в стоимость не вошли: %1$s."</string>
     <!-- Under the row of an asset that only the exchanges hold: with a price, and without one. -->
@@ -161,23 +161,27 @@
     <!-- What a screen reader says of the row of an asset only the exchanges hold (%1$d: its place; %2$s: how much, «1,2 BNB»; %3$s: the exchanges; %4$s: its value; %5$s: the note under it; %6$s: what a tap does). -->
     <string name="held_row_said">Позиция %1$d. %2$s на %3$s. Стоимость %4$s. %5$s. %6$s</string>
     <string name="open_exchange_said">Открыть биржу</string>
+    <string name="open_wallet_said">Открыть кошелёк</string>
+    <!-- Where coins the records do not have lie, in the middle of a sentence and, with a capital, as a heading. -->
+    <string name="where_exchanges">на биржах</string>
+    <string name="where_wallets">в кошельках</string>
+    <string name="where_both">на биржах и в кошельках</string>
     <string name="open_asset_said">Открыть актив</string>
     <!-- The title of the list of the exchanges that hold an asset (%1$s: its ticker). -->
-    <string name="held_on_exchanges">%1$s на биржах</string>
+    <string name="held_on_exchanges">%1$s %2$s</string>
     <!-- On a coin's page: what the exchanges counted in the portfolio hold of the coin. Under an exchange's name, how much it holds (%1$s: the quantity, %2$s: the ticker). -->
-    <string name="on_exchanges">На биржах</string>
     <string name="held_quantity">%1$s %2$s</string>
     <!-- What a screen reader says of such a row (%1$s: the exchange, %2$s: how much it holds, %3$s: what that is worth, or that it has no price). -->
-    <string name="coin_held_row_said">%1$s: %2$s, %3$s. Открыть биржу</string>
+    <string name="coin_held_row_said">%1$s: %2$s, %3$s. %4$s</string>
     <!-- Under the rows: what the portfolio counts of the coin with its own records (%1$s: the quantity with the ticker, %2$s: its value), as its row in the home page's list says; the same without a value known. -->
     <string name="coin_held_total">С записанным в портфеле — %1$s на %2$s, как в списке «Активы».</string>
     <string name="coin_held_total_no_value">С записанным в портфеле — %1$s.</string>
     <!-- Then why the page's own figures do not count the exchanges (or, for a coin the portfolio has no records of, that they are the exchanges' own), and, when the portfolio records the coin too, the warning. -->
-    <string name="coin_held_note">Цена покупки монет на биржах неизвестна, поэтому стоимость позиции, результат и график на этой странице — только по записям.</string>
+    <string name="coin_held_note">Цена покупки монет %1$s неизвестна, поэтому стоимость позиции, результат и график на этой странице — только по записям.</string>
     <string name="coin_held_counted_note">Эти монеты уже посчитаны на этой странице: покупки и продажи взяты из истории биржи, а чего в истории нет — оценено по цене того дня.</string>
     <string name="coin_held_estimates">Оценки помечены на вкладке «Операции»: там их можно исправить.</string>
-    <string name="coin_held_alone_note">В портфеле нет записей об этой монете: стоимость позиции — то, что лежит на биржах, по их цене. Цена покупки неизвестна, поэтому результата нет.</string>
-    <string name="coin_held_twice">Если на бирже лежат те же монеты, что записаны покупками, в стоимости портфеля они посчитаны дважды.</string>
+    <string name="coin_held_alone_note">В портфеле нет записей об этой монете: стоимость позиции — то, что лежит %1$s, по их цене. Цена покупки неизвестна, поэтому результата нет.</string>
+    <string name="coin_held_twice">Если %1$s лежат те же монеты, что записаны покупками, в стоимости портфеля они посчитаны дважды.</string>
     <string name="value_unavailable">недоступна</string>
     <!-- What a screen reader hears for a coin's row. %1$d: its place in the list; %2$s: the coin's name, "Bitcoin";
          %3$s: its ticker, "BTC"; %4$s: its value, "$1 200" or «недоступна»; %5$s: its result, "+$200". -->
@@ -328,7 +332,7 @@
     <!-- The twelve months, January first, with «|» between them: said with a year («Январь 2025»). -->
     <string name="months_full">Январь|Февраль|Март|Апрель|Май|Июнь|Июль|Август|Сентябрь|Октябрь|Ноябрь|Декабрь</string>
     <string name="places_title">Где лежит</string>
-    <string name="places_note">Стоимость портфеля по местам хранения: ваши записи и биржи, которые считаются в этом портфеле. Балансы бирж — на момент последнего чтения, по ценам самой биржи.</string>
+    <string name="places_note">Стоимость портфеля по местам хранения: ваши записи, биржи и кошельки, которые считаются в этом портфеле. Балансы — на момент последнего чтения: бирж — по ценам самой биржи, кошельков — по последним ценам монет.</string>
     <string name="places_records">Ручные записи</string>
     <string name="places_said">%1$s: %2$s, %3$s</string>
     <string name="contribution_to_result">Вклад в результат</string>
@@ -549,6 +553,24 @@
     <!-- The page of a connected wallet. -->
     <string name="wallet_connected">Подключён · только чтение</string>
     <string name="wallet_coins">Монеты</string>
+    <string name="wallet_coins_choice">Отмеченные монеты входят в портфель вместе с кошельком. Снимите отметку с тех, которые считать не нужно.</string>
+    <!-- After «обновлено …»: how many addresses and coins of the wallet there are, and how many of its networks were read. -->
+    <string name="wallet_found">Адресов: %1$d · монет: %2$d · сетей прочитано: %3$d из %4$d</string>
+    <!-- The portfolio a wallet is counted in: on its page and, short, in its row; %1$s, %2$s: portfolios. -->
+    <string name="wallet_in_none">не в портфеле</string>
+    <string name="wallet_not_counted">Кошелёк пока не входит ни в один портфель.</string>
+    <string name="add_wallet_to_book">Добавить в портфель «%1$s»</string>
+    <string name="wallet_adding_means">Стоимость отмеченных ниже монет войдёт в стоимость портфеля. Цена их покупки неизвестна, поэтому в «Инвестировано» и в результат они не войдут.</string>
+    <string name="wallet_counted_means">Цена покупки этих монет неизвестна, поэтому в «Инвестировано» и в результат они не входят. Если те же монеты записаны и покупками, они посчитаны дважды: снимите с них отметку ниже.</string>
+    <!-- %1$s: an amount. -->
+    <string name="wallet_counted_part">Из этой суммы в портфеле — %1$s.</string>
+    <string name="wallet_counted_elsewhere">Кошелёк считается в портфеле «%1$s», а в открытый сейчас «%2$s» не входит.</string>
+    <string name="wallet_counted_in_another">Кошелёк считается в другом портфеле, а в открытый сейчас «%1$s» не входит.</string>
+    <string name="stop_counting">Не считать в портфеле</string>
+    <!-- Adding a wallet some coins of which the portfolio's records hold; %1$s: their tickers. -->
+    <string name="coins_recorded_title">%1$s: уже записаны в портфеле покупками. Это те же монеты?</string>
+    <string name="same_coins">Да, те же: не считать их ещё раз</string>
+    <string name="other_coins">Нет, другие: добавить всё</string>
     <string name="wallet_itself">Кошелёк</string>
     <string name="wallet_name">Название кошелька</string>
     <!-- %1$s: the account whose addresses this one is among. -->
@@ -582,7 +604,7 @@
     <string name="wallets_title">Адреса</string>
     <!-- The home page's list of the connected wallets. -->
     <string name="wallets_section">Кошельки</string>
-    <string name="wallets_footer">Балансы кошельков показаны для сверки и не прибавляются к стоимости портфеля.</string>
+    <string name="wallets_footer">В стоимость портфеля входят только кошельки, которые вы в него добавили.</string>
     <string name="follow_address">Добавить адрес</string>
     <string name="wallets_refreshing">Обновляем кошельки…</string>
     <string name="wallets_prices_failed">Цены не обновились: показаны прежние.</string>
@@ -663,7 +685,7 @@
     <string name="onboarding_add_title">Как добавить сделки</string>
     <string name="onboarding_add_1">Вручную: кнопка «Добавить» внизу экрана — монета, количество, цена и комиссия.</string>
     <string name="onboarding_add_2">Из файла: меню «Портфель» → «Импорт сделок (CSV)». Перед импортом видно, что добавится.</string>
-    <string name="onboarding_add_3">По адресу кошелька: «Настройки» → «Биржи» → «Адреса». Только чтение, без ключей; для сверки, в итог не входит.</string>
+    <string name="onboarding_add_3">По адресу кошелька: «Настройки» → «Биржи и кошельки». Только чтение, без секретной фразы и ключей.</string>
     <string name="onboarding_private_title">Приватно</string>
     <string name="onboarding_private_1">Портфель хранится в вашем аккаунте. Ключи бирж, адреса и настройки — только на этом телефоне.</string>
     <string name="onboarding_private_2">Подключать кошельки и биржи не обязательно. Без рекламы и продажи данных; отчёты о сбоях и статистика — только с вашего согласия.</string>
@@ -711,7 +733,7 @@
     <string name="books_total_invested">Вложено: %1$s</string>
     <string name="books_total_result">Результат: %1$s</string>
     <!-- Under the total of all portfolios when an exchange is counted. %1$s: what the exchanges hold, as money. -->
-    <string name="books_total_exchanges">В стоимости — %1$s на биржах. Цена покупки этих монет неизвестна, поэтому во «Вложено» и в результат они не входят.</string>
+    <string name="books_total_exchanges">В стоимости — %1$s %2$s. Цена покупки этих монет неизвестна, поэтому во «Вложено» и в результат они не входят.</string>
     <string name="books_total_missing">Нет цены: %1$s. Без неё стоимость и результат не считаются.</string>
     <string name="portfolios">Портфели</string>
     <!-- %1$d: how many portfolios are in the archive. -->

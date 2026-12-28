@@ -185,6 +185,12 @@ abstract class WalletsTestBase {
         compose.waitForIdleIfShown()
     }
 
+    /** Chooses the item [index] of [dialog]'s list. */
+    protected fun choose(dialog: Dialog, index: Int) {
+        assertTrue(UiDialogs.choose(dialog, index))
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
     /** Taps the button of [root] said as [said]. */
     protected fun tap(root: View, said: String) {
         val button = UiNodes.all(root, whole = true).firstOrNull { it.description == said }

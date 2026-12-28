@@ -54,6 +54,9 @@ abstract class TradeFlowTest {
     /** The currencies whose rates were asked for. */
     protected val asked = mutableListOf<String>()
 
+    /** Runs before the euro's rate is answered, off the main thread: a test may hold the reading of its file there. */
+    protected var beforeRates: () -> Unit = {}
+
     /** What the coin search finds for a term; unless a test says otherwise, it fails, as without a connection. */
     protected var finder: (String) -> List<Portfolio.Asset> = { throw IOException("Нет связи с CoinGecko.") }
 
@@ -70,6 +73,7 @@ abstract class TradeFlowTest {
         OfflineQuotes.install(app)
         val euros = FxHistory.Source { code, _, _ ->
             asked += code
+            beforeRates()
             mapOf(LocalDate.parse("2024-03-10") to 0.5)
         }
         val noCoins = CoinCloses { _, _, _ -> throw IOException("no coin prices in this test") }

@@ -7,6 +7,10 @@ import kotlin.math.max
  * What an exchange holds of one asset, as the exchange names and prices it: [ticker] is the exchange's own (ETH; read
  * in any case, kept upper-case), [price] is in USD for one and is taken only when it is one, finite and above zero.
  *
+ * A wallet connected on this phone holds coins as an exchange does: [exchange] is then the wallet
+ * (ConnectedWallet.holder), and all that is said of the exchanges here is said of the wallets too. A wallet knows
+ * which [coin] it holds, a CoinGecko id, by its network and contract; an exchange gives a ticker alone, and null here.
+ *
  * [inRecords] says the portfolio's records account for it already: they hold the purchases and sales worked out of
  * the exchange's history, which come to this balance. Such a balance tells where the coins are and adds nothing to
  * them.
@@ -17,6 +21,7 @@ class ExchangeBalance @JvmOverloads constructor(
     val quantity: Double,
     price: Double?,
     val inRecords: Boolean = false,
+    val coin: String? = null,
 ) {
     val ticker: String = ticker.trim().uppercase(Locale.ROOT)
 
@@ -162,8 +167,11 @@ class AssetList private constructor(val recorded: PortfolioAnalytics.Snapshot, v
     val unpriced: List<String> =
         lines.flatMap { line -> line.added.filter { it.value == null }.map { it.ticker } }.distinct()
 
+    /** The exchanges and the wallets that hold something over the records, each once. */
+    val holders: Set<String> = lines.flatMap { line -> line.added.map { it.exchange } }.toSet()
+
     /** An exchange holds something over the records. */
-    val held: Boolean get() = lines.any { it.added.isNotEmpty() }
+    val held: Boolean get() = holders.isNotEmpty()
 
     /**
      * What the portfolio is worth with what the exchanges hold, in USD; null while the value of what is recorded is
@@ -193,10 +201,10 @@ class AssetList private constructor(val recorded: PortfolioAnalytics.Snapshot, v
         const val TICKER_KEY = "exchange:"
 
         /**
-         * [recorded] with [balances]: a balance joins the row of the coin its ticker is ([coins]), balances of one
-         * coin or of one unknown ticker make one line, and a balance of nothing (zero, less, not a number) is left
-         * out. The recorded rows come first, in their order; then what only the exchanges hold, as first met. [ranks]
-         * are the market ranks by coin id, for the coins only held.
+         * [recorded] with [balances]: a balance joins the row of its coin, or, when it names none, of the coin its
+         * ticker is ([coins]); balances of one coin or of one unknown ticker make one line, and a balance of nothing
+         * (zero, less, not a number) is left out. The recorded rows come first, in their order; then what only the
+         * exchanges hold, as first met. [ranks] are the market ranks by coin id, for the coins only held.
          */
         @JvmStatic
         fun of(
@@ -209,7 +217,7 @@ class AssetList private constructor(val recorded: PortfolioAnalytics.Snapshot, v
             val coinOf = HashMap<String, String>()
             for (balance in balances) {
                 if (!balance.counts) continue
-                val coin = coins.of(balance.ticker)?.takeIf { Portfolio.validCoinId(it) }
+                val coin = (balance.coin ?: coins.of(balance.ticker))?.takeIf { Portfolio.validCoinId(it) }
                 val key = coin ?: (TICKER_KEY + balance.ticker)
                 held.getOrPut(key) { ArrayList() }.add(balance)
                 if (coin != null) coinOf[key] = coin

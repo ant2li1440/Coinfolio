@@ -159,7 +159,7 @@ class ConnectionsScreenTest {
         assertFalse(tab("Криптокошельки")!!.selected)
         assertTrue(texts.any { it.startsWith("Подключение только для чтения") })
         assertFalse("No wallet among the exchanges", texts.contains("Ledger") || texts.contains("MetaMask"))
-        assertFalse("Nor what the wallets say", texts.any { it.startsWith("Балансы кошельков") })
+        assertFalse("Nor what the wallets say", texts.any { it.startsWith("В стоимость портфеля") })
     }
 
     @Test fun aTabTappedShowsItsWalletsInPlaceOfTheExchanges() {
