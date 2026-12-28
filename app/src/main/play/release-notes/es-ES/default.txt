@@ -1,0 +1,5 @@
+• Bybit, Coinbase y Kraken, solo lectura
+• Billeteras por dirección pública en muchas redes
+• Staking, NFT y calendario de desbloqueos de tokens
+• 14 idiomas
+• Bloqueo de la aplicación y copia con contraseña

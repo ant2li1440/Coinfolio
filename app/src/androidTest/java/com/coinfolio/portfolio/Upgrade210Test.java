@@ -115,7 +115,7 @@ public final class Upgrade210Test {
     }
 
     @Test public void readAfterUpdate() throws Exception {
-        checkVersion("3.2.2", 35);
+        checkVersion("4.0.0", 35);
         assertEquals("dark", AuroraTheme.getMode(context));
         assertFalse(settings().getBoolean("autoMarketPrices", true));
         assertEquals(30, settings().getInt("priceMinutes", 0));

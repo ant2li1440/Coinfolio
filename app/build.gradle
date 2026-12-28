@@ -79,7 +79,7 @@ android {
         minSdk 26
         targetSdk 36
         versionCode lastHandVersionCode + (buildNumber ? buildNumber.toInteger() : 0)
-        versionName '3.2.2'
+        versionName '4.0.0'
         testInstrumentationRunner 'com.coinfolio.portfolio.RussianTestRunner'
         buildConfigField 'String', 'PRICE_PROXY_URL', "\"$priceProxyUrl\""
         buildConfigField 'String', 'WALLETCONNECT_PROJECT_ID', "\"$walletConnectProject\""

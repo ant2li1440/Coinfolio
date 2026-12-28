@@ -1,0 +1,5 @@
+• Bybit, Coinbase and Kraken, read-only
+• Wallets by public address in many networks
+• Staking, NFTs and a calendar of token unlocks
+• 14 languages
+• App lock and a password-protected backup

@@ -1,0 +1,26 @@
+Coinfolio lleva tu cartera de criptomonedas con honestidad: lo que de verdad pusiste, comisiones incluidas, y lo que de verdad ganaste. Solo mira. No es una billetera ni un exchange y nunca puede mover tus monedas.
+
+COSTE REAL
+• Cada compra guarda el importe que pagaste, en dólares o en una de otras 44 monedas al tipo de cambio de ese día.
+• Ventas, intercambios, comisiones, ingresos por staking y airdrops.
+• Precio medio, punto de equilibrio, ganancia realizada y no realizada, rentabilidad con y sin compras añadidas.
+• Ganancia realizada de un año por FIFO, LIFO o coste medio, exportada a CSV y Excel.
+
+TODO EN UN SOLO LUGAR
+• Binance, OKX, Bybit, Coinbase y Kraken, solo lectura. Se rechaza cualquier clave que pueda operar o retirar.
+• Billeteras por dirección pública: Bitcoin, Ethereum y ocho redes similares, Solana, TON, Tron, XRP Ledger, Cardano y otras.
+• Staking, NFT y un calendario de desbloqueos de tokens.
+• Importa operaciones desde un archivo CSV o anótalo todo a mano.
+
+VE LO QUE PASA
+• Valor y ganancia de un día, una semana, un mes, un año y todo el tiempo. Los precios que faltan se muestran, no se inventan.
+• Riesgo, resultados por mes y comparación con bitcoin.
+• Avisos de precio, de movimiento diario y de caída, un resumen diario y un widget.
+
+PRIVADO
+• Nunca pide la frase secreta ni las claves privadas y nunca firma nada.
+• Las claves de los exchanges y las direcciones se guardan cifradas en tu teléfono.
+• Bloqueo de la aplicación, importes ocultos y copia protegida con contraseña.
+• Sin anuncios. Estadísticas e informes de fallos solo si los activas.
+
+Coinfolio muestra información y no da consejos de inversión. Los precios vienen de fuentes públicas y pueden llegar con retraso.
