@@ -6,6 +6,8 @@ import com.coinfolio.portfolio.data.imports.Tickers;
 import com.coinfolio.portfolio.data.wallets.Wallet;
 import com.coinfolio.portfolio.data.wallets.WalletPlace;
 import com.coinfolio.portfolio.data.wallets.WalletPlaces;
+import com.coinfolio.portfolio.data.wallets.WalletRecords;
+import com.coinfolio.portfolio.data.wallets.WalletsState;
 import com.coinfolio.portfolio.domain.ExchangeBalance;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
 import com.coinfolio.portfolio.ui.kit.ButtonLook;
@@ -180,6 +182,7 @@ final class HomeGraph {
                 return WalletPlaces.walletsIn(HomeGraph.this.wallets().getShown(),book).isEmpty()
                         ?null:new WalletPlace(book);
             }
+            @Override public Map<String,Double> walletsStored(){return a.records.held().getStored();}
             @Override public int atTodaysRate(){return a.records.shownAtTodaysRate();}
             @Override public Map<String,Double> quotes(){return a.records.countedQuotes();}
             @Override public long quoteTime(){return a.models.quotesModel().getTime();}
@@ -307,8 +310,10 @@ final class HomeGraph {
         Exchanges.adopt(a,book);
         Tickers tickers=new Tickers(a.records.ownAssets());
         List<ExchangeBalance> held=new java.util.ArrayList<>(Exchanges.heldIn(a,book,a.records.held()));
-        held.addAll(WalletPlaces.heldIn(wallets().getShown(),book));
+        WalletsState wallets=wallets().getShown();
+        Map<String,Double> stored=a.records.held().getStored();
+        held.addAll(WalletRecords.heldIn(wallets,book,stored));
         return AssetList.of(recorded,held,tickers::coin,
-                a.models.quotesModel().getRanks());
+                a.models.quotesModel().getRanks(),WalletRecords.away(wallets,book,stored));
     }
 }

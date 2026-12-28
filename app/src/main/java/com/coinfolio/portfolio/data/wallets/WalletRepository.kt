@@ -56,6 +56,11 @@ data class WalletsState(
     }
 }
 
+/** The book's wallets, addresses and what each showed when last read. */
+internal fun WalletBook.shown(): WalletsState = synchronized(this) {
+    WalletsState(wallets, addresses, addresses.mapNotNull { a -> reading(a.id)?.let { a.id to it } }.toMap())
+}
+
 /**
  * The followed addresses as the screen sees them: what is in [book], and a refresh that reads every address, then
  * fetches the prices of the coins they hold. Prices are kept in [priceStore], on this phone only. Signing out
@@ -169,11 +174,7 @@ class WalletRepository(
     }
 
     private fun publish() {
-        val shown = synchronized(lock) {
-            val addresses = book.addresses
-            val readings = addresses.mapNotNull { a -> book.reading(a.id)?.let { a.id to it } }.toMap()
-            WalletsState(book.wallets, addresses, readings, prices)
-        }
+        val shown = synchronized(lock) { book.shown().copy(prices = prices) }
         mutable.update { shown.copy(refreshing = it.refreshing, priceFailure = it.priceFailure) }
     }
 }

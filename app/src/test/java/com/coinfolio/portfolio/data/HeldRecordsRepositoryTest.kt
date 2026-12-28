@@ -95,7 +95,7 @@ class HeldRecordsRepositoryTest : ExchangeBooksHeldStories() {
             check(!failing) { "What is kept cannot be read" }
             ExchangeBooks.held(c, open.book, open.own)
         }
-        val repository = HeldRecordsRepository(context, Source(), StandardTestDispatcher(testScheduler), books)
+        val repository = HeldRecordsRepository(context, Source(), StandardTestDispatcher(testScheduler), books = books)
         backgroundScope.launch { repository.held { open }.collect { told += said(it) } }
         runCurrent()
         assertEquals(listOf(emptyList<String>()), told)

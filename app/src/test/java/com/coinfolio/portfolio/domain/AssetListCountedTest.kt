@@ -100,6 +100,22 @@ class AssetListCountedTest {
         assertFalse("No exchange holds it", assets(emptyList()).line("bitcoin").twice)
     }
 
+    /** Of the bitcoin bought on Binance 0.4 were sent to a Ledger, where 0.1 has not come yet or is gone. */
+    @Test fun coinsOnTheirWayToAWalletAreNotCountedTwice() {
+        val recorded = records(purchases = fromBinance)
+        val left = ExchangeBalance("binance", "BTC", 0.6, 30_100.0, true)
+        val stored = ExchangeBalance("wallet/1", "BTC", 0.3, 30_050.0, true, "bitcoin")
+        fun line(away: Map<String, Double>) =
+            AssetList.of(recorded, listOf(left, stored), coins, emptyMap(), away).line("bitcoin")
+
+        val told = line(mapOf("bitcoin" to 0.1))
+        assertFalse("All of what is recorded is accounted for", told.twice)
+        assertEquals(30_000.0, told.value!!, CENT)
+        assertEquals("What nobody holds is beside", 3_000.0, told.besideValue, CENT)
+        assertTrue("Not told of, it may be the user's own record", line(emptyMap()).twice)
+        assertTrue("More is recorded than that", line(mapOf("bitcoin" to 0.05, "ethereum" to 5.0)).twice)
+    }
+
     @Test fun aBalanceWithNoRecordOfItsCoinIsHeldWhateverItSays() {
         val sol = ExchangeBalance("binance", "SOL", 2.0, 151.0, true)
 

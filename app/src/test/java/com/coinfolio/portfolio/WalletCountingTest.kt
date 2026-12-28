@@ -62,7 +62,7 @@ class WalletCountingTest : WalletsTestBase() {
         val counted = shown()
         assertTrue(counted.toString(), counted.contains("Считается в портфеле «Основной»."))
         assertFalse(counted.contains(ADD))
-        assertTrue(counted.any { it.startsWith("Цена покупки этих монет неизвестна, поэтому в «Инвестировано»") })
+        assertTrue(counted.any { it.startsWith("Монеты, пришедшие с Binance и OKX этого портфеля, сохраняют цену") })
         assertEquals("обновлено ${ExchangesScreen.clock(AT)} · прочитаны не все сети", note())
     }
 

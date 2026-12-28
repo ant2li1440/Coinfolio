@@ -70,6 +70,10 @@ final class HomeSummary {
         default WalletPlace walletsPlace() {
             return null;
         }
+        /** How much of each coin of those wallets is among the records already, by coin id. */
+        default Map<String, Double> walletsStored() {
+            return java.util.Collections.emptyMap();
+        }
         /** How many records [snapshot] counts at today's rate, as the rate of their day is not known. */
         default int atTodaysRate() {
             return 0;
@@ -309,7 +313,8 @@ final class HomeSummary {
         long time = host.quoteTime();
         WalletPlace place = host.walletsPlace();
         DailySummary.Wallets wallets = place == null ? null
-                : new DailySummary.Wallets(place.getBook(), assets.heldValue(ConnectedWallet.HOLDER));
+                : new DailySummary.Wallets(place.getBook(), assets.heldValue(ConnectedWallet.HOLDER),
+                        host.walletsStored());
         DailySummary.save(activity, uid,
                 new DailySummary.Counted(held, changes, assets.getHeldValue(), wallets), hidden(),
                 time > 0 ? time : System.currentTimeMillis());

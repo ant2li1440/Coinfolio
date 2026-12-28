@@ -43,13 +43,15 @@ fun interface CoinOfTicker {
  * One asset of the list: a coin the portfolio records, an asset the exchanges hold, or both when that asset is the
  * coin. [coin] is its CoinGecko id, null for an asset of an exchange that is no coin the app knows; [recorded] is what
  * the portfolio records of it (purchases, sales, operations), null when it records none; [held] is what each exchange
- * holds of it, in the order given.
+ * holds of it, in the order given. Some of what is recorded may be with none of them for now ([away]): coins on their
+ * way from an exchange to a wallet.
  */
 class AssetLine internal constructor(
     val coin: String?,
     val recorded: PortfolioAnalytics.Row?,
     val held: List<ExchangeBalance>,
     val marketRank: Int?,
+    away: Double = 0.0,
 ) {
     /** The exchanges' ticker of the asset; null for a coin they do not hold. */
     val ticker: String? = held.firstOrNull()?.ticker
@@ -93,12 +95,7 @@ class AssetLine internal constructor(
      * The part of what is recorded that the exchanges hold ([countedQuantity]): all of it at most, and all of it
      * when the two differ no more than sums of the same amounts made in another order do.
      */
-    private val countedPart: Double = when {
-        countedQuantity <= 0 -> 0.0
-        ownQuantity - countedQuantity > max(ownQuantity, countedQuantity) * SAME_QUANTITY ->
-            countedQuantity / ownQuantity
-        else -> 1.0
-    }
+    private val countedPart: Double = part(countedQuantity)
 
     /** The records account for some of what the exchanges hold of it. */
     val inRecords: Boolean get() = countedPart > 0
@@ -124,7 +121,7 @@ class AssetLine internal constructor(
      * The same coins may be counted twice: the exchanges hold the coin, and the records hold some of it that they
      * did not take from the exchanges' histories, which may be those very coins written down by hand.
      */
-    val twice: Boolean get() = held.isNotEmpty() && ownQuantity > 0 && countedPart < 1.0
+    val twice: Boolean = held.isNotEmpty() && ownQuantity > 0 && part(countedQuantity + away) < 1.0
 
     /**
      * What the exchanges price one of it at, in USD: the value of what they price over how much that is, so two
@@ -144,6 +141,13 @@ class AssetLine internal constructor(
     /** The portfolio records the coin as sold out: no quantity is left of what was bought. */
     val soldOut: Boolean
         get() = recorded?.holding?.let { it.balanceValid && it.quantity == 0.0 && it.purchasedQuantity > 0 } == true
+
+    /** What part of what is recorded [quantity] is, 1 at most. */
+    private fun part(quantity: Double): Double = when {
+        quantity <= 0 -> 0.0
+        ownQuantity - quantity > max(ownQuantity, quantity) * SAME_QUANTITY -> quantity / ownQuantity
+        else -> 1.0
+    }
 
     private companion object {
         /** Two quantities this near, as a part of the larger, are one: sums of the same amounts in another order. */
@@ -208,14 +212,16 @@ class AssetList private constructor(val recorded: PortfolioAnalytics.Snapshot, v
          * [recorded] with [balances]: a balance joins the row of its coin, or, when it names none, of the coin its
          * ticker is ([coins]); balances of one coin or of one unknown ticker make one line, and a balance of nothing
          * (zero, less, not a number) is left out. The recorded rows come first, in their order; then what only the
-         * exchanges hold, as first met. [ranks] are the market ranks by coin id, for the coins only held.
+         * exchanges hold, as first met. [ranks] are the market ranks by coin id, for the coins only held; [away] is how
+         * much of each coin the records account for that is on its way to a wallet.
          */
-        @JvmStatic
+        @JvmStatic @JvmOverloads
         fun of(
             recorded: PortfolioAnalytics.Snapshot,
             balances: List<ExchangeBalance>,
             coins: CoinOfTicker,
             ranks: Map<String, Int>,
+            away: Map<String, Double> = emptyMap(),
         ): AssetList {
             val held = LinkedHashMap<String, MutableList<ExchangeBalance>>()
             val coinOf = HashMap<String, String>()
@@ -228,7 +234,8 @@ class AssetList private constructor(val recorded: PortfolioAnalytics.Snapshot, v
             }
             val lines = ArrayList<AssetLine>()
             for (row in recorded.rows) {
-                lines.add(AssetLine(row.coin, row, held.remove(row.coin).orEmpty(), row.marketRank))
+                val holders = held.remove(row.coin).orEmpty()
+                lines.add(AssetLine(row.coin, row, holders, row.marketRank, away[row.coin] ?: 0.0))
             }
             for ((key, list) in held) {
                 val coin = coinOf[key]

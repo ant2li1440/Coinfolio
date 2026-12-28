@@ -14,6 +14,10 @@ data class WalletCoin(val network: Network, val coin: Coin, val contract: String
     val key: String get() = "${network.name}:${contract ?: coin.priceId.takeIf { coin != network.coin }.orEmpty()}"
 }
 
+/** The coins held on the network, as last known. */
+internal val NetworkReading.coins: List<WalletCoin>
+    get() = held.map { WalletCoin(network, it.coin, it.contract, it.amount) }
+
 /**
  * What a wallet holds: its [coins], more than nothing of each, in the order they were read; how many tokens the app
  * does not know ([unlisted]: they are not counted); the networks that did not answer last ([failed]: their coins are
@@ -47,8 +51,7 @@ data class WalletHoldings(
         fun of(readings: List<AddressReading?>): WalletHoldings {
             val read = readings.filterNotNull()
             val networks = read.flatMap { it.networks }
-            val coins = networks
-                .flatMap { read -> read.held.map { WalletCoin(read.network, it.coin, it.contract, it.amount) } }
+            val coins = networks.flatMap { it.coins }
                 .groupBy { it.key }.values
                 .map { same -> same.first().copy(amount = same.fold(BigDecimal.ZERO) { sum, one -> sum + one.amount }) }
                 .filter { it.amount.signum() > 0 }

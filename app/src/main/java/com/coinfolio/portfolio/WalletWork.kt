@@ -11,7 +11,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.coinfolio.portfolio.data.wallets.NetworkReading
 import com.coinfolio.portfolio.data.wallets.WalletsState
-import com.coinfolio.portfolio.data.wallets.worthByBook
+import com.coinfolio.portfolio.data.wallets.worthOver
 import java.util.concurrent.TimeUnit
 
 /**
@@ -64,7 +64,7 @@ object WalletWork {
             if (!before.staleSince(System.currentTimeMillis() - FRESH_MILLIS)) return Result.success()
             AppContainer.of(c).walletRepository.refresh()
             val read = state(c)
-            DailySummary.walletsRead(c, read.worthByBook())
+            DailySummary.walletsRead(c, read::worthOver)
             return if (read.unanswered && runAttemptCount < TRIES - 1) Result.retry() else Result.success()
         }
     }

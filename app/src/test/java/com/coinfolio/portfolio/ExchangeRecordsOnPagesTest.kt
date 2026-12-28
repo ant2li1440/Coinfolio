@@ -228,7 +228,8 @@ class ExchangeRecordsOnPagesTest {
         assertTrue("The value: $shown", shown.contains(money(VALUE + BINANCE)))
         val bitcoin = rows().single { it.contains("BTC") }
         assertTrue(bitcoin, bitcoin.contains(money(HALF_A_BITCOIN + BITCOIN_ON_BINANCE)))
-        assertTrue("Where it is, and nothing of counting twice: $bitcoin", bitcoin.endsWith("На Binance, Bybit"))
+        val note = "На Binance, Bybit · у части монет цена покупки неизвестна"
+        assertTrue("Where it is, and nothing of counting twice: $bitcoin", bitcoin.endsWith(note))
         assertFalse(bitcoin, bitcoin.contains("двойной счёт"))
 
         assertTrue(UiNodes.all(page()).first { it.description == bitcoin }.click())

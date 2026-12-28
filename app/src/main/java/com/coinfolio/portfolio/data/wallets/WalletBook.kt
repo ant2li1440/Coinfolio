@@ -1,5 +1,7 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.ExchangeChanges
+
 /**
  * A public address the user follows, under the [name] they gave it (possibly empty): one of the connected wallet
  * [owner] ([ConnectedWallet.id]).
@@ -86,7 +88,7 @@ data class AddressReading(val at: Long, val networks: List<NetworkReading>) {
  *
  * What the addresses held over time is kept beside, in [histories], as long as each is followed.
  */
-class WalletBook(private val store: Store, private val histories: WalletHistories? = null) {
+class WalletBook(private val store: Store, val histories: WalletHistories? = null) {
     /** Where the book's text is kept. */
     interface Store {
         fun read(): String?
@@ -195,7 +197,7 @@ class WalletBook(private val store: Store, private val histories: WalletHistorie
         if (!followed) return
         val now = reading.after(book.readings[address.id])
         save(book.copy(readings = book.readings + (address.id to now)))
-        histories?.saw(address.id, now)
+        if (histories?.saw(address.id, now) == true) ExchangeChanges.changed()
     }
 
     /** Forgets every followed address and what it showed: another account signs in on this phone. */
@@ -205,12 +207,14 @@ class WalletBook(private val store: Store, private val histories: WalletHistorie
     }
 
     private fun save(changed: WalletBookText.Book) {
+        val same = changed.wallets == book.wallets && changed.addresses == book.addresses
         val before = book.addresses.mapTo(HashSet()) { it.id }
         val now = changed.addresses.mapTo(HashSet()) { it.id }
         store.write(WalletBookText.encode(changed))
         loaded = changed
         // An address followed from now on may get the id of one that is gone: nothing of that one may be left to it.
         for (id in (before - now) + (now - before)) histories?.forget(id)
+        if (!same) ExchangeChanges.changed()
     }
 
     companion object {

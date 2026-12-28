@@ -64,6 +64,15 @@ abstract class ExchangeBooksHeldStories {
         }
     }
 
+    /** A reading of [exchange]'s transfers that gives [transfers] and has caught up. */
+    protected fun moves(exchange: String, vararg transfers: ExchangeTransfer) {
+        ExchangeHistories.readTransfers(context, exchange) {
+            object : TransferSource {
+                override fun transfers(cursor: String, now: Long) = TransferPage(transfers.toList(), "next", false)
+            }
+        }
+    }
+
     protected fun buy(pair: String, time: Long, quantity: Double, price: Double) =
         ExchangeTrade("$pair:$time", time, pair.substringBefore('-'), pair.substringAfter('-'),
             TradeFill(true, quantity, price), null)
