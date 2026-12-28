@@ -111,7 +111,6 @@ final class SettingsPage {
             case APPEARANCE: dialogs().showAppearance(); break;
             case DATA: host.openPrices(); break;
             case EXCHANGES: host.openExchanges(); break;
-            case EYE: dialogs().showEye(); break;
             case LANGUAGE: dialogs().showLanguage(); break;
             case NOTIFICATIONS: dialogs().showNotifications(); break;
             case BACKUP: host.openBackups(); break;

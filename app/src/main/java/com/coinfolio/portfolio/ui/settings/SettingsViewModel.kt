@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Entries of the settings list, in display order. */
 enum class SettingsItem {
-    APPEARANCE, EYE, DATA, EXCHANGES, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, CRASH_REPORTS, USAGE_STATS, ABOUT,
+    APPEARANCE, DATA, EXCHANGES, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, CRASH_REPORTS, USAGE_STATS, ABOUT,
     FEEDBACK
 }
 
@@ -55,7 +55,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     fun priceMinutes(): Int = repository.priceMinutes()
     fun setPriceMinutes(minutes: Int) = repository.setPriceMinutes(minutes)
     fun eyeKeepsPercents(): Boolean = repository.eyeKeepsPercents()
-    fun setEyeKeepsPercents(on: Boolean) { repository.setEyeKeepsPercents(on); refresh() }
+    fun setEyeKeepsPercents(on: Boolean) = repository.setEyeKeepsPercents(on)
     fun setDailySummary(on: Boolean) { repository.setDailySummary(on); refresh() }
     fun setDailySummaryTime(hour: Int, minute: Int) { repository.setDailySummaryTime(hour, minute); refresh() }
     fun crashReports(): Boolean = repository.crashReportsOn()
@@ -87,8 +87,6 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
             val usageStats = UiText.Resource(if (s.usageStats) R.string.usage_stats_on else R.string.usage_stats_off)
             return SettingsUiState(listOf(
                 SettingsRow(SettingsItem.APPEARANCE, "sun", R.string.appearance, UiText.Resource(theme)),
-                SettingsRow(SettingsItem.EYE, "eye", R.string.eye_settings,
-                    UiText.Resource(if (s.eyeKeepsPercents) R.string.eye_hides_amounts else R.string.eye_hides_all)),
                 SettingsRow(SettingsItem.DATA, "coins", R.string.data_and_sources,
                     UiText.Resource(R.string.settings_data_summary)),
                 SettingsRow(SettingsItem.EXCHANGES, "exchange", R.string.connections_title, exchanges),

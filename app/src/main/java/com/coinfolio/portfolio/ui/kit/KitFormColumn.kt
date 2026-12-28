@@ -78,7 +78,8 @@ enum class FormTone { INK, MUTED, ACCENT, POSITIVE, NEGATIVE }
  * The colours of a form drawn by Compose (ViewKit.formLook), as a dialog of the app gave its Views: its texts
  * by their [FormTone] (a gain and a loss muted while the amounts are hidden), the disc of a coin's sign [raised] and
  * its letter in the [accent], its fields' look ([field]) and a date's boxes' ([date]), its buttons', outlined
- * ([button]) and filled ([primary]), and its rows of options' colours ([options]).
+ * ([button]) and filled ([primary]), its rows of options' colours ([options]), and those of the example of a page
+ * with the eye closed ([sample]).
  */
 data class FormLook(
     val ink: Int,
@@ -92,6 +93,7 @@ data class FormLook(
     val button: ButtonLook,
     val primary: ButtonLook,
     val options: OptionColors,
+    val sample: EyeSampleLook,
 ) {
     /** The colour of a text in [tone]. */
     fun color(tone: FormTone): Int = when (tone) {

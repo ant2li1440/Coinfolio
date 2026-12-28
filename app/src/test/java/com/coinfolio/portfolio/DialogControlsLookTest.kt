@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.coinfolio.portfolio.ui.kit.KitEyeSamples
 import com.coinfolio.portfolio.ui.settings.SettingsViewModel
 import java.io.File
 import java.io.FileOutputStream
@@ -31,12 +32,14 @@ import org.robolectric.shadows.ShadowDialog
 
 /**
  * The switches, choices, check boxes and slider of the settings dialogs, pixel for pixel as the dialog shows them: in
- * «Внешний вид» the light and dark themes (the one in use chosen), the interface animation on and rounding off, the
- * display currency's button («USD — доллар США», which opens the list of currencies), the artworks on, their change
- * at launch chosen and a fixed artwork not, a category checked and one unchecked, and the artworks' strength; in
+ * «Внешний вид» the light and dark themes (the one in use chosen), the example of a page with the eye closed as each
+ * choice leaves it, the interface animation on and rounding off, the display currency's button («USD — доллар США»,
+ * which opens the list of currencies), the artworks on, their change at launch chosen and a fixed artwork not, a
+ * category checked and one unchecked, and the artworks' strength; in
  * «Уведомления» the daily summary off. In the light and dark themes, in English, with larger type and with the
  * largest type on Android 14. Each is recorded in dialog-controls/ from the platform's controls, so they can be drawn
- * another way (by Compose) and shown to look the same; the currency's button was recorded as Compose draws it.
+ * another way (by Compose) and shown to look the same; the currency's button and the eye's example were
+ * recorded as Compose draws them.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -68,7 +71,7 @@ class DialogControlsLookTest {
      * opens with the settings as they are at first, changed as [set] changes them. A control is drawn as it is when
      * the dialog opens, not as it turns over: an animation the platform draws on its own (a check box's tick) does not
      * run here. A button ([button]) says what [button] gives in the language in use, a text no resource of the app
-     * gives («USD — доллар США»).
+     * gives («USD — доллар США»), and so does a picture with words for a screen reader.
      */
     private class Scene(
         val name: String,
@@ -118,6 +121,7 @@ class DialogControlsLookTest {
         LivingArt.setMode(activity, LivingArt.MODE_LAUNCH)
         LivingArt.setCategories(activity, LivingArt.CATEGORIES.keys)
         LivingArt.setIntensity(activity, INTENSITY)
+        AppContainer.of(activity).settings.setEyeKeepsPercents(false)
         scene.set(activity)
         theme(theme)
         scene.open(settings)
@@ -132,7 +136,8 @@ class DialogControlsLookTest {
     private fun place(root: View, scene: Scene): Rect {
         val label = said(scene)
         return when {
-            scene.button != null -> UiNodes.find(root, label)!!.bounds
+            scene.button != null ->
+                UiNodes.find(root, label)?.bounds ?: UiNodes.tagged(root, KitEyeSamples.TAG).single()
             scene.slider -> UiToggles.sliders(root).single { it.description == label }.bounds
             else -> UiToggles.find(root, label).bounds
         }
@@ -259,9 +264,18 @@ class DialogControlsLookTest {
             LivingArt.setCategories(it, LivingArt.CATEGORIES.keys - "granite_black")
         }
 
+        /** The eye told to leave the percents. */
+        val LEAVES_PERCENTS: (ComponentActivity) -> Unit = {
+            AppContainer.of(it).settings.setEyeKeepsPercents(true)
+        }
+
         val SCENES = listOf(
             Scene("theme-light", "Светлая", APPEARANCE),
             Scene("theme-dark", "Тёмная", APPEARANCE),
+            Scene("eye-amounts", "Пример", APPEARANCE, set = LEAVES_PERCENTS, button = {
+                Texts.get(it, R.string.eye_sample_amounts)
+            }),
+            Scene("eye-all", "Пример", APPEARANCE, button = { Texts.get(it, R.string.eye_sample_all) }),
             Scene("motion", "Анимация интерфейса", APPEARANCE),
             Scene("rounding", "Округлять суммы", APPEARANCE),
             Scene("currency", "USD — доллар США", APPEARANCE, button = { DisplayCurrencies.row(it, "USD") }),
