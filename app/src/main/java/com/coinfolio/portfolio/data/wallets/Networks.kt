@@ -20,6 +20,10 @@ enum class Network(val title: String, val kind: AddressKind, val coin: Coin) {
     LINEA("Linea", AddressKind.EVM, Coin("ETH", "ethereum", decimals = 18)),
     ZKSYNC("zkSync", AddressKind.EVM, Coin("ETH", "ethereum", decimals = 18)),
     SOLANA("Solana", AddressKind.SOLANA, Coin("SOL", "solana", decimals = 9)),
+    LITECOIN("Litecoin", AddressKind.LITECOIN, Coin("LTC", "litecoin", decimals = 8)),
+    DOGECOIN("Dogecoin", AddressKind.DOGECOIN, Coin("DOGE", "dogecoin", decimals = 8)),
+    TRON("Tron", AddressKind.TRON, Coin("TRX", "tron", decimals = 6)),
+    XRP("XRP Ledger", AddressKind.XRP, Coin("XRP", "ripple", decimals = 6)),
     ;
 
     companion object {

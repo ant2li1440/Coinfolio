@@ -41,7 +41,7 @@ internal object WalletBookText {
     fun decode(text: String?): Book = try {
         val json = JSONObject(text.orEmpty())
         if (json.getInt("version") !in FIRST..VERSION) throw JSONException("Version ${json.get("version")}")
-        val addresses = objects(json.getJSONArray("addresses")).mapNotNull { address(it) }
+        val addresses = json.getJSONArray("addresses").objects().mapNotNull { address(it) }
         val stored = json.getJSONObject("readings")
         val readings = addresses.mapNotNull { a -> stored.optJSONObject(a.id)?.let { a.id to reading(it) } }.toMap()
         Book(addresses, readings)
@@ -78,7 +78,7 @@ internal object WalletBookText {
 
     private fun reading(json: JSONObject) = AddressReading(
         json.getLong("at"),
-        objects(json.getJSONArray("networks")).mapNotNull { n ->
+        json.getJSONArray("networks").objects().mapNotNull { n ->
             val network = Network.entries.firstOrNull { it.name == n.getString("network") } ?: return@mapNotNull null
             val holdings = n.optJSONArray("holdings")
             if (holdings == null) {
@@ -106,7 +106,7 @@ private object HoldingsText {
     )
 
     /** The holdings of [network] in [array]; a token written without its contract gets it by its ticker. */
-    fun decode(array: JSONArray, network: Network) = objects(array).map { json ->
+    fun decode(array: JSONArray, network: Network) = array.objects().map { json ->
         val ticker = json.getString("ticker")
         Holding(
             Coin(ticker, json.getString("priceId"), json.getInt("decimals")),
@@ -115,5 +115,3 @@ private object HoldingsText {
         )
     }
 }
-
-private fun objects(array: JSONArray) = (0 until array.length()).map { array.getJSONObject(it) }

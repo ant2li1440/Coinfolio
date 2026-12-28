@@ -70,6 +70,7 @@ class WalletRepositoryTest {
             ),
         )
         AddressKind.SOLANA -> AddressReading(AT, listOf(read(Network.SOLANA, Network.SOLANA.coin to "0")))
+        else -> error("No address of ${address.kind} here")
     }
 
     private fun read(network: Network, vararg holdings: Pair<Coin, String>) = NetworkReading.Read(

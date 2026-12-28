@@ -40,7 +40,12 @@ class AddressReaderTest {
             (SOLANA_NODE to WalletSamples.text("sol-jupiter-$call-request.json").trim()) to
                 WalletSamples.text("sol-jupiter-$call-reply.json")
         }
-        (listOf((MEMPOOL to "") to WalletSamples.text("mempool-address-genesis.json")) + evm + solana).toMap()
+        val xrp = listOf("info", "lines").map { call ->
+            ("https://xrplcluster.com/" to WalletSamples.text("xrpl-$call-request.json").trim()) to
+                WalletSamples.text("xrpl-$call-reply.json")
+        }
+        val asked = GETS.map { (url, recording) -> (url to "") to WalletSamples.text(recording) }
+        (asked + evm + solana + xrp).toMap()
     }
 
     private fun reader(nodes: Nodes, clock: () -> Long = { AT }) = AddressReader(nodes, WalletSamples.catalogue, clock)
@@ -87,6 +92,21 @@ class AddressReaderTest {
         assertEquals(expected, shown((reading as NetworkReading.Read).holdings))
         assertEquals(34, reading.unlisted)
         assertEquals(List(SOLANA_CALLS.size) { SOLANA_NODE }, nodes.asked)
+    }
+
+    /** Each of these networks has a reader of its own, asked of the network's own address. */
+    @Test fun theOtherAddressesAreReadOnTheirNetworks() {
+        val expected = listOf(
+            Triple(AddressKind.LITECOIN, "ltc1qg42tkwuuxefutzxezdkdel39gfstuap288mfea", "LTC 0.03217570"),
+            Triple(AddressKind.DOGECOIN, "DDogepartyxxxxxxxxxxxxxxxxxxw1dfzr", "DOGE 1854588280.15196707"),
+            Triple(AddressKind.TRON, "TWPYG19tPB7zpEfkYv7dqKhF2CKhHfDwsN", "TRX 1099283.064783"),
+            Triple(AddressKind.XRP, "rG9YkYunZjMMrdosoFCCcpZceTfjugvB9q", "XRP 3.456598"),
+        )
+        for ((kind, address, coin) in expected) {
+            val reading = reader(Nodes()).read(followed(address, kind)).networks.single()
+            assertEquals(Network.of(kind).single(), reading.network)
+            assertEquals(coin, shown((reading as NetworkReading.Read).holdings).first())
+        }
     }
 
     /** Ethereum's node answers for Arbitrum and Base's times out: what the others showed is kept. */
@@ -138,6 +158,14 @@ class AddressReaderTest {
         const val JUPITER = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"
         const val MEMPOOL = "https://mempool.space/api/address/$GENESIS"
         const val SOLANA_NODE = "https://api.mainnet-beta.solana.com"
+        val GETS = mapOf(
+            MEMPOOL to "mempool-address-genesis.json",
+            "https://litecoinspace.org/api/address/ltc1qg42tkwuuxefutzxezdkdel39gfstuap288mfea" to
+                "litecoinspace-address.json",
+            "https://api.blockcypher.com/v1/doge/main/addrs/DDogepartyxxxxxxxxxxxxxxxxxxw1dfzr/balance" to
+                "blockcypher-doge.json",
+            "https://api.trongrid.io/v1/accounts/TWPYG19tPB7zpEfkYv7dqKhF2CKhHfDwsN" to "trongrid-staked.json",
+        )
         val SOLANA_CALLS = listOf("balance", "tokens", "tokens2022")
     }
 }

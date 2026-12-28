@@ -3,8 +3,8 @@ package com.coinfolio.portfolio.data.wallets
 import java.util.Locale
 
 /**
- * Bitcoin's segwit addresses (bc1…): Bech32 for witness version 0 (BIP-173), Bech32m for versions 1 to 16, taproot
- * among them (BIP-350). The checksum catches any four mistyped characters.
+ * The segwit addresses of Bitcoin (bc1…) and Litecoin (ltc1…): Bech32 for witness version 0 (BIP-173), Bech32m for
+ * versions 1 to 16, taproot among them (BIP-350). The checksum catches any four mistyped characters.
  */
 internal class Bech32 private constructor() {
     /** A witness program: what a segwit address pays to. */
@@ -30,8 +30,8 @@ internal class Bech32 private constructor() {
         private val GENERATOR = intArrayOf(0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3)
 
         /**
-         * The witness of segwit address [text] for [hrp] («bc» on the main network), in either letter case but not
-         * both; null when its checksum, version or program is wrong.
+         * The witness of segwit address [text] for [hrp] (Bitcoin's is «bc», Litecoin's «ltc»), in either letter case
+         * but not both; null when its checksum, version or program is wrong.
          */
         fun witness(hrp: String, text: String): Witness? {
             val lower = text.lowercase(Locale.ROOT)

@@ -172,6 +172,7 @@ internal class WalletForms(
         Refusal.PRIVATE_KEY -> R.string.refused_private_key
         Refusal.EXTENDED_KEY -> R.string.refused_extended_key
         Refusal.TEST_NETWORK -> R.string.refused_test_network
+        Refusal.HIDDEN -> R.string.refused_hidden
         Refusal.CHECKSUM -> R.string.refused_checksum
         Refusal.UNKNOWN -> R.string.refused_unknown
     }
