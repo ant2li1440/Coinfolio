@@ -151,6 +151,14 @@ class LargeTypeTest {
                 keep(name)
                 wrong += faults(name)
             }
+            // «Стейкинг» and its row on the home page need coins that earn in the open portfolio.
+            StakingFixture.connect(fixture.activity, StakingFixture.binance())
+            StakingFixture.connect(fixture.activity, StakingFixture.okx())
+            for (section in listOf("staking", "portfolio")) {
+                show(section)
+                keep("$language-$section-earns")
+                wrong += faults("$language-$section-earns")
+            }
         }
         assertEquals("Texts cut or broken at the largest type", emptyList<String>(), wrong)
     }

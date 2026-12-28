@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.ui.others
 
 import android.graphics.drawable.Drawable
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -38,9 +39,16 @@ import java.util.function.BooleanSupplier
 
 /**
  * What the row «Другие активы» on the home page shows, worked out by OtherAssetsScreen: [detail] under its title
- * (how many assets) and [amount] in [tone] (their total).
+ * (how many assets) and [amount] in [tone] (their total). The row of another page under home has a [title] of its own.
  */
-class OtherEntryLook(val detail: String, val amount: String, val tone: Int, val ink: Int, val muted: Int)
+class OtherEntryLook @JvmOverloads constructor(
+    val detail: String,
+    val amount: String,
+    val tone: Int,
+    val ink: Int,
+    val muted: Int,
+    @StringRes val title: Int = R.string.other_assets,
+)
 
 /**
  * The rest of the row: its [frame] (ViewKit.lightSurface); a tap [opens] the page «Другие активы», and a screen
@@ -99,7 +107,7 @@ private fun EntryText(look: OtherEntryLook, modifier: Modifier) {
     val detail = kitType(12.sp)
     val measurer = rememberTextMeasurer()
     val arrow = with(LocalDensity.current) { ARROW_WIDTH_DP.dp.roundToPx() }
-    val name = appText(R.string.other_assets)
+    val name = appText(look.title)
     BoxWithConstraints(modifier) {
         // What the Row leaves the title and the detail beside the amount and the arrow, in pixels. With no bound to
         // the width (measured for how wide it would be) they always have room beside it.

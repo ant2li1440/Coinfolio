@@ -14,6 +14,7 @@ import com.coinfolio.portfolio.ui.kit.ButtonLook;
 import com.coinfolio.portfolio.ui.kit.FormLook;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
 import com.coinfolio.portfolio.ui.kit.KitColors;
+import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.nav.PageRoute;
 import com.coinfolio.portfolio.domain.*;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
@@ -57,6 +58,7 @@ final class HomeGraph {
             @Override public Rect padding(){return a.services.frame().padding();}
             @Override public void warmAnalytics(){a.pages.analyticsPage().scheduleWarm();}
             @Override public List<SectionRow> wallets(){return HomeGraph.this.wallets().homeRows();}
+            @Override public PagePart staking(){return HomeGraph.this.staking().entry();}
             /** «Биржи и кошельки»: where exchanges and wallets are connected. */
             @Override public void openExchangeSettings(){a.nav.selectedSection="exchanges";render();}
             @Override public void refreshExchanges(){exchanges().refreshStale();}
@@ -101,7 +103,7 @@ final class HomeGraph {
             @Override public String activeBook(){return a.account.activeBook;}
             @Override public List<CloudRepository.Book> books(){return a.account.books;}
             @Override public boolean showingExchanges(){
-                return "exchanges".equals(a.nav.selectedSection)||a.nav.exchange()!=null;
+                return "exchanges".equals(a.nav.selectedSection)||a.nav.exchange()!=null||a.nav.showing("staking");
             }
             @Override public boolean showingHome(){return a.nav.home();}
             @Override public void render(){a.render();}
@@ -110,6 +112,35 @@ final class HomeGraph {
             @Override public FormMemory forms(){return a.formMemory;}
         });
         return exchangesScreen;
+    }
+
+    /** «Стейкинг» and its row on the home page; created with the activity. */
+    private StakingScreen stakingScreen;
+
+    StakingScreen staking(){
+        if(stakingScreen==null)stakingScreen=new StakingScreen(a,a.kit,new StakingHost(){
+            @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
+            @Override public boolean ledgerReady(){return a.services.sync().ready();}
+            @Override public String book(){return a.account.activeBook;}
+            @Override public WalletsLook look(){return pageLook();}
+            @Override public com.coinfolio.portfolio.domain.CoinOfTicker coins(){
+                return new Tickers(a.records.ownAssets())::coin;
+            }
+            @Override public void openAsset(String coin){a.go.openAsset(coin);}
+            @Override public void open(String section){
+                a.nav.openOver(section);
+                a.render();
+            }
+        });
+        return stakingScreen;
+    }
+
+    /** How the pages of the wallets and «Стейкинг» look now. */
+    private WalletsLook pageLook(){
+        ViewKit kit=a.kit;
+        ExchangesColors text=new ExchangesColors(kit.ink,kit.muted,kit.line,kit.positive,
+                a.amounts.balancesHidden?kit.muted:kit.negative);
+        return new WalletsLook(text,KitColors.from(kit.palette),kit.motion());
     }
 
     /** «Биржи и кошельки»: the search and the tabs of the exchanges and the wallets; created with the activity. */
@@ -132,12 +163,7 @@ final class HomeGraph {
         if(walletsScreen!=null)return walletsScreen;
         walletsScreen=new WalletsScreen(a,new WalletsHost(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public WalletsLook look(){
-                ViewKit kit=a.kit;
-                ExchangesColors text=new ExchangesColors(kit.ink,kit.muted,kit.line,kit.positive,
-                        a.amounts.balancesHidden?kit.muted:kit.negative);
-                return new WalletsLook(text,KitColors.from(kit.palette),kit.motion());
-            }
+            @Override public WalletsLook look(){return pageLook();}
             @Override public ButtonLook buttonLook(boolean main){return a.kit.pageButtonLook(main?1:0);}
             @Override public FormLook formLook(){return a.kit.formLook();}
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
