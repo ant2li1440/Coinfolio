@@ -124,7 +124,7 @@ private fun Year(
         val month = months.firstOrNull { it.month == number }
         Cell(measures.line, p) {
             if (month != null) Amount(written(month.profit, month.approximate), month.profit, p,
-                "${names.full[number - 1]} $year")
+                appText(R.string.month_and_year, names.full[number - 1], year))
         }
     }
     Cell(measures.line, p) {

@@ -182,7 +182,7 @@ private val EqualShares = MeasurePolicy { measurables, constraints ->
     layout(constraints.maxWidth, constraints.maxHeight) {
         var x = 0
         for (placeable in placeables) {
-            placeable.place(x, 0)
+            placeable.placeRelative(x, 0)
             x += placeable.width
         }
     }

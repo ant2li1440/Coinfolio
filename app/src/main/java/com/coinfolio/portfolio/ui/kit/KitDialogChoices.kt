@@ -119,7 +119,9 @@ private fun ChoiceRows(checked: Int, scroll: ScrollState, modifier: Modifier, ro
 }
 
 /** A row's text as a TextView centres it in its height (Gravity.CENTER_VERTICAL): an odd pixel to spare goes below. */
-private val StartCentred = Alignment { size, space, _ -> IntOffset(0, (space.height - size.height) / 2) }
+private val StartCentred = Alignment { size, space, direction ->
+    IntOffset(startOf(size.width, space.width, direction), (space.height - size.height) / 2)
+}
 
 /** As a TextView centres a line and its drawable (Gravity.CENTER_VERTICAL): an odd pixel to spare goes below. */
 private val Centred = Alignment.Vertical { size, space -> (space - size) / 2 }

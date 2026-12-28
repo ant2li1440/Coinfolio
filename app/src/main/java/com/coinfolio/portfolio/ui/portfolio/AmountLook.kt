@@ -6,6 +6,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import com.coinfolio.portfolio.ui.kit.KitAmount
+import com.coinfolio.portfolio.ui.kit.startOf
 
 /**
  * The portfolio's value as HomeSummary works it out: the [amount] (or what stands for it: hidden, loading, no full
@@ -17,7 +18,9 @@ private const val FIGURE_SP = 37
 private const val PLAIN_SP = 19
 
 /** TextView's Gravity.CENTER_VERTICAL: at the start, an odd pixel of free height below. */
-private val StartCenterVertically = Alignment { size, space, _ -> IntOffset(0, (space.height - size.height) / 2) }
+private val StartCenterVertically = Alignment { size, space, direction ->
+    IntOffset(startOf(size.width, space.width, direction), (space.height - size.height) / 2)
+}
 
 /**
  * The portfolio's value at the top of the home page (HomeBalanceBlock), as the TextView was: a 37sp figure (or a 19sp

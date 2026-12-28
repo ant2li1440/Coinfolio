@@ -114,7 +114,9 @@ private class FormLayout(
         return layout(width, (under + bar.height).coerceAtMost(high)) {
             top?.place(0, 0)
             middle.place(0, above)
-            bar.buttons.forEachIndexed { i, button -> button.place(bar.places[i].x, under + bar.places[i].y) }
+            bar.buttons.forEachIndexed { i, button ->
+                button.placeRelative(bar.places[i].x, under + bar.places[i].y)
+            }
         }
     }
 

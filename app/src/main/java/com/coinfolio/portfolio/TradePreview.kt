@@ -100,7 +100,7 @@ internal class TradePreview(private val context: Context) {
 
     /** «строка 4», «строки 4, 6, 9»; past [MAX_LINES] lines, how many more there are. */
     private fun lines(lines: List<Int>): String {
-        val shown = lines.take(MAX_LINES).joinToString(", ")
+        val shown = lines.take(MAX_LINES).listed()
         val more = lines.size - MAX_LINES
         val listed = if (more > 0) text(R.string.trades_lines_more, shown, more) else shown
         return text(if (lines.size == 1) R.string.trades_line else R.string.trades_lines, listed)

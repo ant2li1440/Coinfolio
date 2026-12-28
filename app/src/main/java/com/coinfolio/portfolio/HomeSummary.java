@@ -227,7 +227,7 @@ final class HomeSummary {
         String note = Texts.get(activity, R.string.held_in_value, money(assets.getHeldValue()),
                 Holders.where(activity, assets.getHolders()));
         if (assets.getUnpriced().isEmpty()) return note;
-        return note + Texts.get(activity, R.string.held_unpriced, String.join(", ", assets.getUnpriced()));
+        return note + Texts.get(activity, R.string.held_unpriced, Texts.list(assets.getUnpriced()));
     }
 
     /** The first amount enters; a changed one later pulses, at most every 400 ms. */

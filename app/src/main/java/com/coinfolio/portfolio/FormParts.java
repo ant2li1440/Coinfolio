@@ -60,7 +60,7 @@ final class FormParts {
     }
 
     String signedQuantity(double n) {
-        return host.amountsHidden() ? PRIVATE_VALUE : (n > 0 ? "+" : "") + quantity(n);
+        return host.amountsHidden() ? PRIVATE_VALUE : Formats.signedQuantity(n);
     }
 
     double currentQuantity(String coin) {

@@ -188,7 +188,7 @@ fun KitButton(title: String, c: KitColors, press: Boolean, action: () -> Unit) {
     }
     val style = VogueType.text(14.sp, FontWeight.SemiBold).copy(
         fontFeatureSettings = null,
-        letterSpacing = 0.02.em,
+        letterSpacing = spaced(0.02.em),
         platformStyle = PlatformTextStyle(includeFontPadding = true),
     )
     Box(

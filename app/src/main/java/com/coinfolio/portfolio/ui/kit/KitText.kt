@@ -53,12 +53,15 @@ fun kitShownSp(size: Int): Int = if (size >= DISPLAY_FROM) (size * DISPLAY_SCALE
 /** ViewKit.setPalette's secondary text colour for [dark] and the palette's own [muted]. */
 fun kitMuted(dark: Boolean, muted: Int): Int = if (dark) muted else VogueTheme.LIGHT_MUTED
 
+/** The room between the letters of a heading in the figures' type, in ems: a little closer than the font sets them. */
+internal const val FIGURE_SPACING = -0.01f
+
 /** The type ViewKit.text gave a [size] (the View's sp): Cormorant from 20 up, Manrope with tabular figures below. */
 fun kitType(size: TextUnit, bold: Boolean = false): TextStyle =
     if (size.value >= DISPLAY_FROM) {
         val weight = if (bold) FontWeight.SemiBold else FontWeight.Medium
         VogueType.figure((size.value * DISPLAY_SCALE).roundToInt().sp, weight)
-            .copy(letterSpacing = (-0.01).em, lineBreak = KitTextViewBreaks)
+            .copy(letterSpacing = spaced(FIGURE_SPACING.em), lineBreak = KitTextViewBreaks)
     } else {
         VogueType.text(size, if (bold) FontWeight.SemiBold else FontWeight.Normal).copy(lineBreak = KitTextViewBreaks)
     }
@@ -94,10 +97,10 @@ private const val OVERLINE_SP = 10
 
 /** The least a fitted overline shrinks to, when even its own smallest size is too large. */
 private const val FITTED_FLOOR_SP = 3
-private val OVERLINE = kitType(OVERLINE_SP.sp, bold = true).copy(letterSpacing = 0.16.em)
+private val OVERLINE get() = kitType(OVERLINE_SP.sp, bold = true).copy(letterSpacing = spaced(0.16.em))
 
 /** The overline's type: 10sp semi-bold spaced capitals, for an overline drawn other than by KitOverline. */
-val KitOverlineType: TextStyle = OVERLINE
+val KitOverlineType: TextStyle get() = OVERLINE
 
 /**
  * Small spaced capitals above a section (as ViewKit.overline drew them), as wide as their column; or, [wrapped], only

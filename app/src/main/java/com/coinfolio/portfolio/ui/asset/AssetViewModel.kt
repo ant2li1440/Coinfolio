@@ -158,7 +158,7 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
         fun signedPercent(v: Double?) = if (percentsHidden) HIDDEN else v?.let { Formats.signedPercent(it) } ?: "—"
         fun unitPrice(v: Double?) = if (hidden) HIDDEN else Formats.unitPrice(v)
         fun quantity(v: Double) = if (hidden) HIDDEN else Formats.quantity(v)
-        fun signedQuantity(v: Double) = if (hidden) HIDDEN else (if (v > 0) "+" else "") + Formats.quantity(v)
+        fun signedQuantity(v: Double) = if (hidden) HIDDEN else Formats.signedQuantity(v)
 
         /** Gains and losses lose their colour while the percents are hidden, as everywhere in the app. */
         fun tone(v: Double?) =
@@ -225,7 +225,7 @@ class AssetViewModel(private val saved: SavedStateHandle) : ViewModel() {
             for (p in purchases) if (p.coin == coin) {
                 val title = if (p.id.startsWith("swap_")) R.string.swap else R.string.purchase
                 lines += p.date to LedgerLine("p:" + p.id, title, Portfolio.displayDate(p.date),
-                    "+" + f.quantity(p.quantity), purchaseDetail(p, bought.of(p), operations, symbols, f), Tone.TEXT,
+                    f.signedQuantity(p.quantity), purchaseDetail(p, bought.of(p), operations, symbols, f), Tone.TEXT,
                     purchase = p.takeIf { held.source(it.id) == null }, mark = mark(held, p.id),
                     estimate = estimate(held, p.id))
             }

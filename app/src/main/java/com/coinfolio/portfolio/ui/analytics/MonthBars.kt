@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -32,9 +34,11 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.AuroraTheme
+import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueType
@@ -43,7 +47,6 @@ import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.KitOneLine
 import com.coinfolio.portfolio.ui.kit.LocalPinchZoom
 import com.coinfolio.portfolio.ui.kit.PinchZoom
-import java.text.DecimalFormatSymbols
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -121,7 +124,8 @@ internal fun MonthBars(
             contentDescription = said
             customActions = steps
         }
-    Bars(months, names, p, place)
+    // Time runs from left to right in every language, as in the charts.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Bars(months, names, p, place) }
     if (all.size > MonthsWindow.LEAST)
         Text(appText(R.string.months_pinch_hint), style = VogueType.text(12.sp), color = Color(p.muted),
             modifier = Modifier.padding(top = 8.dp))
@@ -146,17 +150,15 @@ private fun monthsSpan(months: List<MonthProfit>, names: MonthNames): String {
         years == 0 -> months(count)
         over == 0 -> Texts.plural(context, R.plurals.months_span_years, years, years)
         over == MonthsWindow.HALF_YEAR ->
-            appText(R.string.months_span_half_years, String.format(Texts.locale(), "%d%s5", years, decimalMark()))
+            appText(R.string.months_span_half_years, "$years${Formats.numbers.decimal}5")
         else -> Texts.plural(context, R.plurals.months_span_years, years, years) + " " + months(over)
     }
-    fun named(month: MonthProfit) = "${names.short[month.month - 1]} ${month.year}"
+    fun named(month: MonthProfit) =
+        Texts.get(context, R.string.month_and_year, names.short[month.month - 1], month.year)
     val first = named(months.first())
     val last = named(months.last())
     return if (count == 1) "$long · $first" else "$long · $first – $last"
 }
-
-/** The mark between the whole and the tenths of a number in the app's language. */
-private fun decimalMark() = DecimalFormatSymbols.getInstance(Texts.locale()).decimalSeparator
 
 /** Over the bars: which months they show ([span]) and, at the end of the line, what those [months] made together. */
 @Composable

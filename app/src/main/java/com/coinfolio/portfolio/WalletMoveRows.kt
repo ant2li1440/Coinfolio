@@ -9,10 +9,7 @@ import com.coinfolio.portfolio.data.wallets.moves.WalletMove
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine
 import com.coinfolio.portfolio.ui.wallets.WalletMovesLook
 import java.math.BigDecimal
-import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * «Последние операции» on the page of a wallet: what came to its addresses and what left them, the newest first, with
@@ -39,7 +36,7 @@ internal class WalletMoveRows(private val context: Context, private val hidden: 
             text(R.string.wallet_moves_none).takeIf { moves.isEmpty() && silent.isEmpty() },
             text(R.string.wallet_moves_seen).takeIf { own.any { (_, last) -> !last.told && !last.failed } },
             text(R.string.wallet_moves_dust).takeIf { dust.isNotEmpty() },
-            silent.takeIf { it.isNotEmpty() }?.let { text(R.string.wallet_moves_failed, it.joinToString(", ")) },
+            silent.takeIf { it.isNotEmpty() }?.let { text(R.string.wallet_moves_failed, it.listed()) },
         )
         val shown = if (all) moves else moves.take(SHORT)
         return WalletMovesLook(shown.map(::line), notes, moves.size - shown.size)
@@ -62,12 +59,11 @@ internal class WalletMoveRows(private val context: Context, private val hidden: 
     private fun line(move: WalletMove): BalanceLine {
         val came = move.quantity.signum() > 0
         val what = text(if (came) R.string.move_came else R.string.move_left)
-        val quantity = Formats.quantity(move.quantity.abs().toDouble())
-        val amount = if (hidden()) ExchangesScreen.PRIVATE_VALUE else (if (came) "+" else "−") + quantity
-        val day = DAY.format(Instant.ofEpochMilli(move.time).atZone(ZoneId.systemDefault()))
+        val amount = if (hidden()) ExchangesScreen.PRIVATE_VALUE else Formats.signedQuantity(move.quantity.toDouble())
+        val day = Texts.date(context, R.string.date_day_clock, move.time, ZoneId.systemDefault())
         val ticker = move.coin.ticker
         val network = move.network?.title.orEmpty()
-        val spoken = listOf("$what: $amount $ticker", day, network).filter { it.isNotEmpty() }.joinToString(", ")
+        val spoken = listOf("$what: $amount $ticker", day, network).filter { it.isNotEmpty() }.listed()
         return BalanceLine(what, day, "$amount $ticker", network, spoken)
     }
 
@@ -77,6 +73,5 @@ internal class WalletMoveRows(private val context: Context, private val hidden: 
         /** How many are shown until the rest is asked for. */
         const val SHORT = 5
         const val CENT = 0.01
-        val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.ROOT)
     }
 }

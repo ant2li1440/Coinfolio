@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,15 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,9 +44,6 @@ import com.coinfolio.portfolio.ui.kit.kitLineSpaced
 import com.coinfolio.portfolio.ui.kit.kitMuted
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.kitType
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 /** Colours of the two pages: the ones ViewKit gave the View version (ViewKit.setPalette). */
 data class InsightsColors(
@@ -206,7 +197,7 @@ fun AnalysisPage(report: Insights.Report, animate: Boolean, c: InsightsColors) {
     Column(Modifier.fillMaxWidth()) {
         KitOverline(appText(R.string.built_from_your_data), c.muted)
         Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp)) {
-            KitLabel(report.score.toString() + " / 100", kitType(34.sp), c.ink)
+            KitLabel(Formats.numbers.placed(report.score.toString() + " / 100"), kitType(34.sp), c.ink)
             KitSpaced(appText(R.string.risk_profile, report.level), 13.sp, c.muted)
             RiskScale(report.score, c, Modifier.padding(top = 8.dp).fillMaxWidth().height(18.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = KitCenterVertically) {
@@ -256,46 +247,6 @@ private fun Paragraph(p: Insights.Paragraph, index: Int, animate: Boolean, c: In
         }
         val style = kitLineSpaced(kitType(if (note) 12.sp else 14.sp), 3.dp)
         KitLabel(joinSigns(p.text), style, if (note) c.muted else c.ink, Modifier.padding(top = 4.dp))
-    }
-}
-
-/** The risk scale: three zones (calm, middle, risky), a 3dp track and a 5dp marker at the score. */
-private const val MIDDLE_FROM = .3f
-private const val RISKY_FROM = .6f
-private const val TRACK_DP = 3
-private const val ZONE_GAP_DP = 2
-private const val MARKER_DP = 5
-private const val MARKER_HOLE_DP = 2
-private const val ZONE_ALPHA_DARK = 110
-private const val ZONE_ALPHA_LIGHT = 90
-private const val OPAQUE = 255f
-private const val FULL_SCORE = 100f
-
-/** A thin three-zone scale with a marker at the risk score. */
-@Composable
-private fun RiskScale(score: Int, c: InsightsColors, modifier: Modifier) {
-    val description = appText(R.string.risk_score_said, score)
-    Canvas(modifier.semantics { contentDescription = description }) {
-        fun px(dp: Int) = (dp * density).roundToInt().toFloat()
-        val w = size.width
-        val y = size.height / 2f
-        val t = max(2f, px(TRACK_DP))
-        val zones = intArrayOf(c.positive, c.gold, c.negative)
-        val bounds = floatArrayOf(0f, MIDDLE_FROM, RISKY_FROM, 1f)
-        val alpha = (if (c.dark) ZONE_ALPHA_DARK else ZONE_ALPHA_LIGHT) / OPAQUE
-        for (i in zones.indices) {
-            val from = w * bounds[i] + if (i == 0) 0f else px(ZONE_GAP_DP)
-            val to = w * bounds[i + 1]
-            drawRoundRect(
-                Color(zones[i]).copy(alpha = alpha),
-                topLeft = Offset(from, y - t / 2),
-                size = Size(to - from, t),
-                cornerRadius = CornerRadius(t / 2, t / 2),
-            )
-        }
-        val x = max(px(MARKER_DP), min(w - px(MARKER_DP), w * score / FULL_SCORE))
-        drawCircle(Color(c.ink), px(MARKER_DP), Offset(x, y))
-        drawCircle(Color(c.page), px(MARKER_HOLE_DP), Offset(x, y))
     }
 }
 

@@ -43,6 +43,7 @@ class LockActivity : ComponentActivity() {
         AuroraTheme.applyThemeResource(this)
         super.onCreate(savedInstanceState)
         AuroraTheme.applyWindow(this)
+        AppLanguage.direct(window)
         owner = AppContainer.of(this).ownerCheck(this)
         lifecycle.addObserver(ScreenWatch(this, lock))
         onBackPressedDispatcher.addCallback(this) {

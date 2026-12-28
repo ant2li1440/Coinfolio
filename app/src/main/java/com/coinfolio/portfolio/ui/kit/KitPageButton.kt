@@ -76,7 +76,7 @@ class ButtonLook @JvmOverloads constructor(
 private fun titleType(viewSized: Boolean) =
     VogueType.text(if (viewSized) kitViewSize(TITLE_SP) else TITLE_SP.sp, FontWeight.SemiBold).copy(
     fontFeatureSettings = null,
-    letterSpacing = TITLE_SPACING.em,
+    letterSpacing = spaced(TITLE_SPACING.em),
     platformStyle = PlatformTextStyle(includeFontPadding = true),
 )
 

@@ -95,7 +95,7 @@ internal class WalletCounting(
             change { it.count(wallet.id, here) }
             return
         }
-        val tickers = both.map { it.coin.ticker }.distinct().joinToString(", ")
+        val tickers = both.map { it.coin.ticker }.distinct().listed()
         val choices = arrayOf(text(R.string.same_coins), text(R.string.other_coins))
         val session = host.sessionScope()
         host.question().setTitle(text(R.string.coins_recorded_title, tickers))

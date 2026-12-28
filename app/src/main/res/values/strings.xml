@@ -68,8 +68,8 @@
     <!-- %1$s: the exchanges connected, "Binance, OKX". -->
     <string name="settings_exchanges_connected">Подключено: %1$s</string>
     <!-- A language is named in itself, whatever language the app shows. -->
-    <string name="language_russian" translatable="false">Русский</string>
-    <string name="language_english" translatable="false">English</string>
+    <!-- In «О приложении», for every language but Russian and English. -->
+    <string name="language_automatic">Перевод сделан автоматически, носитель языка его ещё не проверял.</string>
     <string name="language_system">Как в системе</string>
     <!-- %1$s: the time of the daily summary, "21:30". -->
     <string name="daily_summary_at">Ежедневная сводка в %1$s</string>
@@ -733,6 +733,8 @@
     <!-- DateTimeFormatter patterns: «16 января 2027», «январь 2027», «сб». -->
     <string name="date_long">d MMMM yyyy</string>
     <string name="date_month_year">LLLL yyyy</string>
+    <!-- A month's name (%1$s) and its year: «янв 2026»; some languages say the year first. -->
+    <string name="month_and_year">%1$s %2$d</string>
     <string name="date_weekday">EE</string>
 
     <!-- Coins of the portfolio the user marks as staked where the app does not see it. -->
@@ -1808,6 +1810,8 @@
     <string name="date_utc_time">dd.MM.yyyy HH:mm \'UTC\'</string>
     <!-- A DateTimeFormatter pattern: the day a point of the history chart stands for («01.03.2025»). -->
     <string name="date_day">dd.MM.yyyy</string>
+    <!-- A day of any year with its time. -->
+    <string name="date_day_clock">dd.MM.yyyy HH:mm</string>
     <!-- A DateTimeFormatter pattern: a day with its time, as the time of prices and an hourly chart point («01.03 23:30»). -->
     <string name="date_day_time">dd.MM HH:mm</string>
     <!-- Importing a trades file (CSV from an exchange): the question shown before anything is written (TradePreview). -->

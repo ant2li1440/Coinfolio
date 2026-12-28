@@ -62,8 +62,8 @@ internal fun Ends(left: @Composable () -> Unit, right: @Composable () -> Unit, m
         val second = end.measure(Constraints(maxWidth = endRoom))
         val height = max(first.height, second.height)
         layout(constraints.maxWidth, height) {
-            first.place(0, (height - first.height) / 2)
-            second.place(constraints.maxWidth - second.width, (height - second.height) / 2)
+            first.placeRelative(0, (height - first.height) / 2)
+            second.placeRelative(constraints.maxWidth - second.width, (height - second.height) / 2)
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.coinfolio.portfolio.ui.kit.spaced
 
 /** Vogue typography for Compose screens. */
 object VogueType {
@@ -20,5 +21,5 @@ object VogueType {
     fun text(size: TextUnit, weight: FontWeight = FontWeight.Normal) =
         TextStyle(fontFamily = body, fontWeight = weight, fontSize = size, fontFeatureSettings = "tnum")
     fun overline() =
-        TextStyle(fontFamily = body, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = 1.6.sp)
+        TextStyle(fontFamily = body, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = spaced(1.6.sp))
 }

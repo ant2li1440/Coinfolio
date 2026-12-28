@@ -102,8 +102,7 @@ class SettingsListsTest {
         dialogs.showLanguage()
 
         // Each language is named in its own language, so it can be found in either.
-        assertEquals(listOf("Язык интерфейса", listOf("Русский", "English", "Как в системе"), 2, "Отмена"),
-            offered(shown()))
+        assertEquals(listOf("Язык интерфейса", listOf("Как в системе") + LANGUAGES, 0, "Отмена"), offered(shown()))
     }
 
     @Test fun choosingAnotherLanguageSavesItAndOpensTheScreensAnew() {
@@ -112,21 +111,21 @@ class SettingsListsTest {
 
         choose(list, 1)
         assertFalse("The list closed", list.isShowing)
-        assertEquals(AppLanguage.EN, AppLanguage.mode(activity))
+        assertEquals(Language.EN.code, AppLanguage.mode(activity))
         assertEquals(listOf("recreate"), calls)
     }
 
     @Test fun choosingTheLanguageInUseOrClosingTheListChangesNothing() {
-        model.setLanguage(AppLanguage.RU)
+        model.setLanguage(Language.RU.code)
         dialogs.showLanguage()
         val list = shown()
-        assertEquals("Русский is checked", 0, UiDialogs.chosen(list))
+        assertEquals("Русский is checked", 2, UiDialogs.chosen(list))
 
-        choose(list, 0)
+        choose(list, 2)
         assertFalse("The list closed", list.isShowing)
         dialogs.showLanguage()
         close(shown())
-        assertEquals(AppLanguage.RU, AppLanguage.mode(activity))
+        assertEquals(Language.RU.code, AppLanguage.mode(activity))
         assertEquals(emptyList<String>(), calls)
     }
 
@@ -134,7 +133,7 @@ class SettingsListsTest {
         AppLanguage.use(true)
         dialogs.showLanguage()
 
-        assertEquals(listOf("Interface language", listOf("Русский", "English", "As on the phone"), 2, "Cancel"),
+        assertEquals(listOf("Interface language", listOf("As on the phone") + LANGUAGES, 0, "Cancel"),
             offered(shown()))
     }
 
@@ -171,6 +170,12 @@ class SettingsListsTest {
     }
 
     private companion object {
+        /** Each named in its own language, whatever language the app shows. */
+        val LANGUAGES = listOf(
+            "English", "Русский", "Deutsch", "Español", "Français", "Português", "Türkçe", "Українська", "العربية",
+            "עברית", "हिन्दी", "中文", "日本語", "한국어",
+        )
+
         /** Every artwork, by its kind and its place among all of them (LivingArt.all). */
         val ARTWORKS = listOf("Чёрный гранит · 1", "Бордовый мрамор · 2", "Изумрудный мрамор · 3", "Белый мрамор · 4",
             "Белый мрамор · 5")

@@ -57,7 +57,7 @@ fun KitLinearRow(shares: List<LinearShare>, modifier: Modifier, least: Int = 0, 
             var x = 0
             placed.forEachIndexed { at, child ->
                 x += shares[at].gap
-                child.place(x, (height - child.height) / 2)
+                child.placeRelative(x, (height - child.height) / 2)
                 x += child.width
             }
         }

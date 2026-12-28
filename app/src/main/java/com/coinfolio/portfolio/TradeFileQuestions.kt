@@ -9,7 +9,6 @@ import com.coinfolio.portfolio.data.imports.TradeFile
 import com.coinfolio.portfolio.data.imports.TradeRows
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
  * What a trades file leaves unclear, asked of the user one question after another: what separates the fraction in its
@@ -47,7 +46,7 @@ internal class TradeFileQuestions(
 
     /** The day [date] is in [order], as the app writes a day in words; or that it is no day. */
     private fun dayOf(date: String, order: Order): String = FileDates(zone, order).dayOf(date)
-        ?.let { LocalDate.parse(it).format(DAY.withLocale(Texts.locale())) }
+        ?.let { LocalDate.parse(it).format(Texts.dates(context, R.string.date_long)) }
         ?: text(R.string.trades_no_such_date)
 
     private fun titled(example: String?, question: String): String =
@@ -69,8 +68,5 @@ internal class TradeFileQuestions(
 
         /** The orders the answers about dates stand for, in their order. */
         val ORDERS = listOf(Order.DAY_FIRST, Order.MONTH_FIRST)
-
-        /** A day in words: 3 апреля 2024, 3 April 2024. */
-        val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy")
     }
 }

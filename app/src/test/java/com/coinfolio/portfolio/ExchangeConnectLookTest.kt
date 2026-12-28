@@ -75,7 +75,7 @@ class ExchangeConnectLookTest {
      */
     private class Gateway : ExchangeGateway {
         override fun connect(context: Context, exchange: String, credentials: Exchanges.Credentials): Unit =
-            throw Exchanges.ExchangeException(if (AppLanguage.english) REFUSED_EN else REFUSED)
+            throw Exchanges.ExchangeException(if (AppLanguage.current == Language.EN) REFUSED_EN else REFUSED)
 
         override fun refresh(context: Context, exchange: String) = Unit
     }

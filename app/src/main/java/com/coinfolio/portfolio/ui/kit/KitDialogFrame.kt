@@ -28,7 +28,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueType
 import java.util.function.BooleanSupplier
 import kotlin.math.floor
@@ -207,7 +207,7 @@ internal fun DialogButton(button: KitDialogButton, look: KitDialogLook, motion: 
     val scale = pressScale(motion.asBoolean && button.usable, pressed)
     val inset = Modifier.padding(horizontal = kitPixels(RIPPLE_SIDE_DP), vertical = kitPixels(RIPPLE_TOP_DP))
     val corner = with(LocalDensity.current) { RoundedCornerShape(kitPixels(RIPPLE_CORNER_DP).toPx()) }
-    val label = button.label.uppercase(LocalConfiguration.current.locales[0])
+    val label = button.label.uppercase(Texts.locale())
     val type = platformType(BUTTON_SP).copy(color = Color(if (button.usable) look.accent else look.muted))
     Box(
         Modifier.widthIn(min = kitPixels(BUTTON_MIN_WIDTH_DP)).heightIn(min = kitPixels(BUTTON_MIN_HEIGHT_DP))

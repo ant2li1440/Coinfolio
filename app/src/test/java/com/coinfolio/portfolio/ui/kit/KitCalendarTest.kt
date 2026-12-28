@@ -2,6 +2,7 @@ package com.coinfolio.portfolio.ui.kit
 
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,7 +13,7 @@ import org.junit.Test
 class KitCalendarTest {
     private val picked = mutableListOf<LocalDate>()
     private val words = CalendarWords(
-        List(12) { "m${it + 1}" }, List(7) { "d$it" }, "<" to ">", "Month" to "Year", "today", Locale.ENGLISH,
+        List(12) { "m${it + 1}" }, List(7) { "d$it" }, "<" to ">", "Month" to "Year", "today", said(Locale.ENGLISH),
     )
 
     private fun calendar(chosen: String?, latest: String = LATEST) =
@@ -83,11 +84,13 @@ class KitCalendarTest {
 
     @Test fun aDayIsSaidWhole() {
         assertEquals("20 May 2026", words.say(LocalDate.parse("2026-05-20")))
-        val russian = with(words) { CalendarWords(months, weekdays, arrows, heading, today, Locale("ru")) }
+        val russian = with(words) { CalendarWords(months, weekdays, arrows, heading, today, said(Locale("ru"))) }
         assertEquals("20 мая 2026", russian.say(LocalDate.parse("2026-05-20")))
     }
 
     private companion object {
+        fun said(locale: Locale): DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
+
         const val LATEST = "2026-12-27"
         val MAY: YearMonth = YearMonth.of(2026, 5)
     }

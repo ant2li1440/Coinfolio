@@ -1,7 +1,5 @@
 package com.coinfolio.portfolio
 
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToLong
@@ -67,24 +65,15 @@ object Formats {
     /** From this price in a coin (bitcoin, ether) [price]'s eight decimals still give four significant digits. */
     private const val COIN_FOUR_DIGITS = .0001
 
-    /** English interface: `$12,835.50`; Russian: `$12 835,50` (narrow no-break space never wraps). */
+    /** How the app's language writes numbers: `$12,835.50` in English, `$12 835,50` in Russian. */
     @JvmStatic
     @Volatile
-    var english: Boolean = false
-    private val GROUP get() = if (english) ',' else '\u202F'
-    private val DECIMAL get() = if (english) '.' else ','
+    var numbers: NumberStyle = Language.RU.numbers
 
-    private fun pattern(decimals: Int): DecimalFormat {
-        val symbols = DecimalFormatSymbols().apply {
-            groupingSeparator = GROUP
-            decimalSeparator = DECIMAL
-            minusSign = '-'
-        }
+    private fun digits(value: Double, decimals: Int): String {
         val fraction = if (decimals > 0) "." + "0".repeat(decimals) else ""
-        return DecimalFormat("#,##0$fraction", symbols).apply { isGroupingUsed = true }
+        return numbers.grouped(numbers.format("0$fraction", '-').format(abs(value)))
     }
-
-    private fun digits(value: Double, decimals: Int): String = pattern(decimals).format(abs(value))
 
     private fun moneyDecimals(value: Double): Int = when {
         value != 0.0 && abs(value) < 0.01 -> 8
@@ -95,11 +84,16 @@ object Formats {
     @JvmStatic
     fun money(value: Double): String {
         if (!value.isFinite()) return "—"
+        val text = moneyText(value)
+        return numbers.placed(if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text)
+    }
+
+    /** The size of [value] in the currency shown, without its sign. */
+    private fun moneyText(value: Double): String {
         val code = active()
         val shown = value * (rate() ?: 1.0)
         val decimals = if (coin(code)) (if (abs(shown) >= 1) 4 else 6) else moneyDecimals(shown)
-        val text = wrap(code, digits(shown, decimals))
-        return if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text
+        return wrap(code, digits(shown, decimals))
     }
 
     /**
@@ -110,13 +104,17 @@ object Formats {
     fun moneyIn(value: Double, code: String): String {
         if (!value.isFinite()) return "—"
         val text = wrap(code, digits(value, if (coin(code)) 6 else moneyDecimals(value)))
-        return if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text
+        return numbers.placed(if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text)
     }
 
     @JvmStatic
     fun signedMoney(value: Double): String {
         if (!value.isFinite()) return "—"
-        val text = money(abs(value))
+        return numbers.placed(signed(value, moneyText(value)))
+    }
+
+    /** [text], the size of [value], with its plus or minus; without one when it shows nothing but zeros. */
+    private fun signed(value: Double, text: String): String {
         val visible = text.any { it in '1'..'9' }
         return when {
             value > 0 && visible -> "+$text"
@@ -135,26 +133,20 @@ object Formats {
     @JvmStatic
     fun percent(value: Double): String {
         if (!value.isFinite()) return "—"
-        val text = digits(value, percentDecimals(value)) + "%"
-        return if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text
+        val text = numbers.percent(digits(value, percentDecimals(value)))
+        return numbers.placed(if (value < 0 && text.any { it in '1'..'9' }) "$MINUS$text" else text)
     }
 
     @JvmStatic
     fun signedPercent(value: Double): String {
         if (!value.isFinite()) return "—"
-        val text = digits(value, percentDecimals(value)) + "%"
-        val visible = text.any { it in '1'..'9' }
-        return when {
-            value > 0 && visible -> "+$text"
-            value < 0 && visible -> "$MINUS$text"
-            else -> text
-        }
+        return numbers.placed(signed(value, numbers.percent(digits(value, percentDecimals(value)))))
     }
 
     /** Coin prices keep their precision; rounding only drops cents from $1 000. */
     @JvmStatic
     fun price(value: Double): String =
-        if (!value.isFinite() || value <= 0) "—" else priceIn(value * (rate() ?: 1.0), active())
+        if (!value.isFinite() || value <= 0) "—" else numbers.placed(priceIn(value * (rate() ?: 1.0), active()))
 
     /** A coin's price [shown] in [code], as [price] shows it. */
     private fun priceIn(shown: Double, code: String): String {
@@ -178,33 +170,36 @@ object Formats {
     @JvmStatic
     fun unitPriceIn(price: Double, code: String): String = when {
         !price.isFinite() || price <= 0 -> "—"
-        price >= if (coin(code)) COIN_FOUR_DIGITS else .01 -> priceIn(price, code)
-        else -> wrap(code, fourDigits(price))
+        price >= if (coin(code)) COIN_FOUR_DIGITS else .01 -> numbers.placed(priceIn(price, code))
+        else -> numbers.placed(wrap(code, fourDigits(price)))
     }
 
     /** [value] to four significant digits with the decimal mark; in engineering notation past twelve characters. */
     private fun fourDigits(value: Double): String {
         val precise = java.math.BigDecimal.valueOf(value).round(java.math.MathContext(4)).stripTrailingZeros()
         val text = precise.toPlainString().takeIf { it.length <= 12 } ?: precise.toEngineeringString()
-        return text.replace('.', DECIMAL)
+        return text.replace('.', numbers.decimal)
     }
 
     /** Coin quantities keep every significant digit (up to 12 decimals), with a comma. */
     @JvmStatic
-    fun quantity(value: Double): String {
-        if (!value.isFinite()) return "—"
-        if (value != 0.0 && abs(value) < 1e-12)
-            return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString().replace('.', DECIMAL)
-        val symbols = DecimalFormatSymbols().apply {
-            groupingSeparator = GROUP
-            decimalSeparator = DECIMAL
-            minusSign = MINUS
+    fun quantity(value: Double): String = if (value.isFinite()) numbers.placed(coins(value)) else "—"
+
+    /** [quantity] with a plus before it above zero. */
+    @JvmStatic
+    fun signedQuantity(value: Double): String =
+        if (value.isFinite()) numbers.placed((if (value > 0) "+" else "") + coins(value)) else "—"
+
+    private fun coins(value: Double): String {
+        if (value != 0.0 && abs(value) < 1e-12) {
+            val precise = java.math.BigDecimal.valueOf(value).stripTrailingZeros()
+            return precise.toPlainString().replace('.', numbers.decimal)
         }
-        return DecimalFormat("#,##0.############", symbols).apply { isGroupingUsed = true }.format(value)
+        return numbers.grouped(numbers.format("0.############", MINUS).format(value))
     }
 
     /** One decimal, dropped when it is zero: 75 → "75", 12.8 → "12,8". */
-    private fun short(value: Double): String = digits(value, 1).removeSuffix(DECIMAL + "0")
+    private fun short(value: Double): String = digits(value, 1).removeSuffix("${numbers.decimal}0")
 
     /** At most this many decimals in an axis mark. */
     private const val MARK_DECIMALS = 8
@@ -223,6 +218,11 @@ object Formats {
         abs(shifted - shifted.roundToLong()) <= MARK_SLACK * shifted
     } ?: MARK_DECIMALS
 
+    /** The mark [value] of an axis in percent, with the decimals the axis' [step] needs: `+5%`, `−2,5%`. */
+    @JvmStatic
+    fun percentMark(value: Double, step: Double): String =
+        numbers.placed(signed(value, numbers.percent(digits(value, markDecimals(step)))))
+
     /**
      * The axis mark [raw] (USD) shortened as [compact] shortens an amount, with the decimals the axis' [step] (USD)
      * needs: marks a quarter of a thousand apart read `$1K`, `$1,25K`, `$1,5K`, not two of them `$1,2K`; marks $5
@@ -239,8 +239,9 @@ object Formats {
             a >= unit && markDecimals(step * rate / unit) <= MARK_UNIT_DECIMALS
         } ?: (1.0 to "")
         val text = digits(a / unit, markDecimals(step * rate / unit))
-        val body = (if (DECIMAL in text) text.trimEnd('0').trimEnd(DECIMAL) else text) + suffix
-        return (if (value < 0) "$MINUS" else "") + wrap(code, body)
+        val mark = numbers.decimal
+        val body = (if (mark in text) text.trimEnd('0').trimEnd(mark) else text) + suffix
+        return numbers.placed((if (value < 0) "$MINUS" else "") + wrap(code, body))
     }
 
     /** How many of something there are, short: `92,6M`, `10B`, `950`; always with K, M and B, as [compact] is. */
@@ -257,7 +258,8 @@ object Formats {
         val code = active()
         val value = raw * (rate() ?: 1.0)
         if (coin(code)) {
-            return (if (value < 0) "$MINUS" else "") + wrap(code, digits(abs(value), if (abs(value) >= 1) 2 else 4))
+            val text = wrap(code, digits(value, if (abs(value) >= 1) 2 else 4))
+            return numbers.placed(if (value < 0) "$MINUS$text" else text)
         }
         val a = abs(value)
         val body = when {
@@ -267,6 +269,6 @@ object Formats {
             a >= 1e3 -> short(a / 1e3) + "K"
             else -> digits(a, 0)
         }
-        return (if (value < 0) "$MINUS" else "") + wrap(code, body)
+        return numbers.placed((if (value < 0) "$MINUS" else "") + wrap(code, body))
     }
 }

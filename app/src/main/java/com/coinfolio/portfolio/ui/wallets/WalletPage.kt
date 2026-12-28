@@ -28,6 +28,7 @@ import com.coinfolio.portfolio.ui.kit.PageAction
 import com.coinfolio.portfolio.ui.kit.PagePart
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.kitType
+import com.coinfolio.portfolio.ui.kit.nameCapitals
 
 /*
  * The page of one connected wallet, drawn as the page of an exchange is: the same type, spacing, rules and buttons. It
@@ -166,7 +167,7 @@ private fun Address(block: AddressBlock, look: WalletsLook) {
     Column(Modifier.fillMaxWidth().padding(top = kitPixels(ADDRESS_DP))) {
         // The name has the whole line: beside the networks a long one broke in the middle of a word.
         KitLabel(block.head.title, kitType(17.sp, bold = true), c.ink)
-        KitOverline(block.head.networks, c.muted, wrapped = true)
+        KitOverline(nameCapitals(block.head.networks), c.muted, wrapped = true)
         KitSpaced(block.head.address, 12.sp, c.muted)
         block.note?.let { KitSpaced(it, 13.sp, c.ink) }
         Halves(block.actions.rename, block.actions.forget, look)

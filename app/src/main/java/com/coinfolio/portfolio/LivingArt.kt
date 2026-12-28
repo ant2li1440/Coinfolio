@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import com.coinfolio.portfolio.ui.kit.PagePart
+import com.coinfolio.portfolio.ui.kit.fromStart
 import java.time.LocalDate
 import kotlin.random.Random
 
@@ -394,7 +395,8 @@ private const val HERO_FADE_MS = 420
 private val Decelerate = Easing { 1f - (1f - it) * (1f - it) }
 
 /**
- * A picture filling its place ([modifier]), made by [picture] for its size in pixels (null: nothing to show).
+ * A picture filling its place ([modifier]), made by [picture] for its size in pixels (null: nothing to show); turned
+ * over in a language read from the right, where the text over its calm side begins at the right.
  * When [fresh] (new to the screen) and animations are on, it fades in over [fadeMillis]; otherwise
  * it is there at once.
  */
@@ -413,7 +415,7 @@ private fun FadingPicture(
             val w = size.width.toInt()
             val h = size.height.toInt()
             val image = if (w <= 0 || h <= 0) null else picture(w, h)?.asImageBitmap()
-            onDrawBehind { if (image != null) drawImage(image, alpha = shown.value) }
+            onDrawBehind { if (image != null) fromStart { drawImage(image, alpha = shown.value) } }
         },
     )
 }

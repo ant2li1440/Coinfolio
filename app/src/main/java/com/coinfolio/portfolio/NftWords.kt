@@ -31,7 +31,7 @@ internal class NftWords(private val context: Context) {
     }
 
     /** The networks of [addresses], those of an Ethereum-like address by one name. */
-    fun networks(addresses: List<FollowedAddress>): String = addresses.map { it.kind }.distinct().joinToString(", ") {
+    fun networks(addresses: List<FollowedAddress>): String = addresses.map { it.kind }.distinct().listed {
         if (it == AddressKind.EVM) text(R.string.nfts_evm) else Network.of(it).first().title
     }
 

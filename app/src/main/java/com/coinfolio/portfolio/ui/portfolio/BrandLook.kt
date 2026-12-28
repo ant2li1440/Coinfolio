@@ -34,6 +34,7 @@ import com.coinfolio.portfolio.ui.kit.KitCenterVertically
 import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.KitIconButton
 import com.coinfolio.portfolio.ui.kit.KitOverlineType
+import com.coinfolio.portfolio.ui.kit.endOf
 import com.coinfolio.portfolio.ui.kit.kitPixels
 import com.coinfolio.portfolio.ui.kit.pressScale
 import java.util.function.BooleanSupplier
@@ -66,8 +67,8 @@ private const val ARROW = " ▾"
  * FrameLayout's Gravity.END | CENTER_VERTICAL: at the end, an odd pixel of free height below (Compose's
  * CenterEnd would put it above).
  */
-private val EndCenterVertically = Alignment { size, space, _ ->
-    IntOffset(space.width - size.width, (space.height - size.height) / 2)
+private val EndCenterVertically = Alignment { size, space, direction ->
+    IntOffset(endOf(size.width, space.width, direction), (space.height - size.height) / 2)
 }
 
 /**

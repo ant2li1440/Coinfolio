@@ -41,7 +41,7 @@ class WalletMovesOnPageTest : WalletsTestBase() {
     private fun move(id: String, quantity: String, minutes: Int) =
         WalletMove(Network.BITCOIN, id, AT + minutes * MINUTE, Network.BITCOIN.coin, BigDecimal(quantity))
 
-    private fun day(minutes: Int): String = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
+    private fun day(minutes: Int): String = DateTimeFormatter.ofPattern("dd.MM.yyyy\u00A0HH:mm")
         .format(Instant.ofEpochMilli(AT + minutes * MINUTE).atZone(ZoneId.systemDefault()))
 
     /** The page's texts under «Последние операции», up to the next heading. */

@@ -4,10 +4,11 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.coinfolio.portfolio.AppLanguage
+import com.coinfolio.portfolio.Language
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.SettingsRepository
 import com.coinfolio.portfolio.data.SettingsSnapshot
+import com.coinfolio.portfolio.listed
 import com.coinfolio.portfolio.ui.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -71,12 +72,9 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                 "dark" -> R.string.theme_dark
                 else -> R.string.theme_system
             }
-            val language = when (s.language) {
-                AppLanguage.EN -> R.string.language_english
-                AppLanguage.RU -> R.string.language_russian
-                else -> R.string.language_system
-            }
-            val connected = s.connectedExchanges.joinToString(", ")
+            val language = Language.of(s.language)?.let { UiText.Made(it.title) }
+                ?: UiText.Resource(R.string.language_system)
+            val connected = s.connectedExchanges.listed()
             val exchanges = if (s.connectedExchanges.isEmpty()) UiText.Resource(R.string.settings_exchanges_none)
                 else UiText.Resource(R.string.settings_exchanges_connected, listOf(connected))
             val notifications =
@@ -92,7 +90,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                 SettingsRow(SettingsItem.EXCHANGES, "exchange", R.string.connections_title, exchanges),
                 SettingsRow(SettingsItem.SECURITY, "shield", R.string.security,
                     UiText.Resource(if (s.appLock) R.string.settings_lock_on else R.string.settings_lock_off)),
-                SettingsRow(SettingsItem.LANGUAGE, "globe", R.string.language, UiText.Resource(language)),
+                SettingsRow(SettingsItem.LANGUAGE, "globe", R.string.language, language),
                 SettingsRow(SettingsItem.NOTIFICATIONS, "bell", R.string.notifications, notifications),
                 SettingsRow(SettingsItem.BACKUP, "cloud", R.string.backup,
                     UiText.Resource(R.string.settings_backup_summary)),

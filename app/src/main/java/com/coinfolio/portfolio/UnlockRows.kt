@@ -39,7 +39,7 @@ internal class UnlockRows(
         val figures = shelf.figures(coin)
         val parts = listOfNotNull(amounts.share(unlock.amount, figures), amounts.worth(unlock.amount, figures))
         val amount = listOf(amounts.many(unlock))
-        val spoken = (listOf(coin.name, say.day(unlock.on)) + words.drop(1) + amount + parts).joinToString(", ")
+        val spoken = (listOf(coin.name, say.day(unlock.on)) + words.drop(1) + amount + parts).listed()
         return UnlockRow(date, words, amount + line(parts), spoken) { open(coin) }
     }
 
@@ -47,7 +47,7 @@ internal class UnlockRows(
         val words = listOf(drip.coin.name, say.text(R.string.unlock_until, say.day(drip.until)))
         val parts = listOfNotNull(amounts.worth(drip.perDay, shelf.figures(drip.coin)))
         val amount = listOf(amounts.daily(drip))
-        val spoken = (words + amount + parts).joinToString(", ")
+        val spoken = (words + amount + parts).listed()
         return UnlockRow(null, words, amount + line(parts), spoken) { open(drip.coin) }
     }
 

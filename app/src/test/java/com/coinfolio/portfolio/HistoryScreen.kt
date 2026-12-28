@@ -47,12 +47,15 @@ internal class HistoryScreen(private val frame: () -> Unit = {}) {
     enum class Page { HISTORY, COIN, ANALYTICS, HOME }
 
     /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio at fixed prices. */
-    fun start(theme: String, english: Boolean) {
+    fun start(theme: String, english: Boolean) = start(theme, if (english) Language.EN else Language.RU)
+
+    /** The same in [language]. */
+    fun start(theme: String, language: Language) {
         controller?.pause()?.stop()?.destroy()
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         val app = RuntimeEnvironment.getApplication()
         if (FirebaseApp.getApps(app).isEmpty()) FirebaseApp.initializeApp(app)
-        AppLanguage.use(english)
+        AppLanguage.use(language)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()

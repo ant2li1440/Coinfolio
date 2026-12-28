@@ -96,7 +96,7 @@ private fun Labels(c: KitColors) {
                 KitOverlineType,
                 c.muted,
                 Modifier.padding(horizontal = kitPixels(LABEL_SIDE_DP), vertical = kitPixels(LABEL_DP)),
-                if (index == 0) TextAlign.Left else TextAlign.Right,
+                if (index == 0) TextAlign.Start else TextAlign.End,
             )
         }
     }
@@ -111,7 +111,7 @@ private fun StackedLabels(c: KitColors) {
     val priceQty = appText(R.string.price_usd).uppercase(locale) + " × " + appText(R.string.qty).uppercase(locale)
     val room = Modifier.padding(horizontal = kitPixels(LABEL_SIDE_DP), vertical = kitPixels(LABEL_DP))
     Column(Modifier.fillMaxWidth().padding(horizontal = kitPixels(LABELS_SIDE_DP), vertical = kitPixels(LABELS_DP))) {
-        KitOneLine(putIn, KitOverlineType, c.muted, room.fillMaxWidth(), TextAlign.Right)
+        KitOneLine(putIn, KitOverlineType, c.muted, room.fillMaxWidth(), TextAlign.End)
         Ends(
             { KitOneLine(date, KitOverlineType, c.muted) },
             { KitOneLine(priceQty, KitOverlineType, c.muted) },
@@ -143,7 +143,7 @@ private fun LinearRow(weights: List<Float>, modifier: Modifier, content: @Compos
         layout(constraints.maxWidth, height) {
             var x = 0
             for (child in placed) {
-                child.place(x, (height - child.height) / 2)
+                child.placeRelative(x, (height - child.height) / 2)
                 x += child.width
             }
         }

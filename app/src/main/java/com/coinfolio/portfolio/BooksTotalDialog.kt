@@ -94,7 +94,7 @@ internal class BooksTotalDialog(private val context: Context, private val host: 
         }
         if (total.missing.isNotEmpty()) {
             lines += ""
-            lines += Texts.get(context, R.string.books_total_missing, total.missing.joinToString(", "))
+            lines += Texts.get(context, R.string.books_total_missing, total.missing.listed())
         }
         return lines.joinToString("\n")
     }

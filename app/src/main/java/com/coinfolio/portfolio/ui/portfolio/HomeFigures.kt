@@ -145,10 +145,10 @@ private fun FigureRow(modifier: Modifier, content: @Composable () -> Unit) = Lay
     layout(room.maxWidth, height) {
         var x = 0
         figures.forEachIndexed { index, figure ->
-            figure.place(x, 0)
+            figure.placeRelative(x, 0)
             x += figure.width
             rules.getOrNull(index)?.let { rule ->
-                rule.place(x, (height - rule.height) / 2)
+                rule.placeRelative(x, (height - rule.height) / 2)
                 x += rule.width
             }
         }

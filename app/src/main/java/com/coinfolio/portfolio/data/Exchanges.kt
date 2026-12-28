@@ -3,6 +3,7 @@ package com.coinfolio.portfolio.data
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.domain.ExchangeBalance
 import com.coinfolio.portfolio.domain.UserTexts
 import java.io.ByteArrayOutputStream
@@ -204,11 +205,11 @@ object Exchanges {
                 exchange == BYBIT && code == "10002" ->
                 ExchangeException(UserTexts.get(R.string.exchange_clock))
             else -> ExchangeException(
-                (if (code.isEmpty()) {
+                Texts.sentence((if (code.isEmpty()) {
                     UserTexts.get(R.string.exchange_http_error, title(exchange), status)
                 } else {
                     UserTexts.get(R.string.exchange_http_error_code, title(exchange), status, code)
-                }) + (text?.let { ": $it" } ?: "") + ".",
+                }) + (text?.let { ": $it" } ?: "")),
                 code,
             )
         }

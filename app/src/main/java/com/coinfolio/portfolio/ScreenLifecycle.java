@@ -40,6 +40,7 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         a.motion = new AuroraMotion(a, a.getPreferences(MainActivity.MODE_PRIVATE));
         a.look.updatePalette();
         AuroraTheme.applyWindow(a);
+        AppLanguage.direct(a.getWindow());
         a.saved.restore(state);
         a.logos = new CoinLogoLoader(a.getApplicationContext());
         a.kit = new ViewKit(a, a.motion, a.logos, a.amounts::percentsHidden);

@@ -29,7 +29,7 @@ internal class UnlockWords(private val context: Context) {
         }
     }
 
-    fun people(parties: List<UnlockParty>): String = parties.joinToString(", ") { text(PEOPLE.getValue(it)) }
+    fun people(parties: List<UnlockParty>): String = parties.listed { text(PEOPLE.getValue(it)) }
 
     fun note(note: UnlockNote): String = text(NOTES.getValue(note))
 

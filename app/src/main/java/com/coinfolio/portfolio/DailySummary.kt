@@ -468,6 +468,7 @@ object DailySummary {
         val v = RemoteViews(c.packageName, R.layout.widget_portfolio)
         val background = if (dark) R.drawable.widget_background_dark else R.drawable.widget_background_light
         v.setInt(R.id.widget_root, "setBackgroundResource", background)
+        v.setInt(R.id.widget_root, "setLayoutDirection", AppLanguage.direction())
         v.setTextColor(R.id.widget_brand, t.textPrimary)
         v.setTextColor(R.id.widget_label, t.textSecondary)
         v.setTextColor(R.id.widget_value, t.textPrimary)
