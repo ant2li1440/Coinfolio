@@ -64,6 +64,8 @@ public class AuroraScreenshotTest {
             activity = (MainActivity) instrumentation.startActivitySync(launch);
             instrumentation.waitForIdleSync();
             try {
+                // The first page an emulator just started draws may take it many frames.
+                awaitText("Войти через Google");
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
                     // The sign-in page is one Compose view; its card's button is on it (LoginScreenTest taps it).
@@ -935,9 +937,9 @@ public class AuroraScreenshotTest {
     private static void write(File file, String content) throws Exception {
         try (FileOutputStream out = new FileOutputStream(file)) { out.write(content.getBytes(StandardCharsets.UTF_8)); }
     }
-    /** Waits up to five seconds for [text] (in any case) on screen, from a TextView or a Compose text alike. */
+    /** Waits up to twenty seconds for [text] (in any case) on screen, from a TextView or a Compose text alike. */
     private void awaitText(String text) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 5_000;
+        long deadline = SystemClock.uptimeMillis() + 20_000;
         java.util.concurrent.atomic.AtomicBoolean found = new java.util.concurrent.atomic.AtomicBoolean();
         while (true) {
             onMain(() -> found.set(UiNodes.texts(activity.getWindow().getDecorView()).stream()
