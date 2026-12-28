@@ -19,6 +19,9 @@ interface WalletTransport {
     fun post(url: String, json: String): String
 }
 
+/** An answer of more than [bytes] bytes, which is not read any further. */
+class AnswerTooLarge(bytes: Int) : IOException("The answer is larger than $bytes bytes")
+
 /**
  * [WalletTransport] over plain HTTP connections, waiting at most [timeoutMillis] to connect and as long again for
  * each read, and reading at most [maxBytes] of an answer: the largest answer, every token account of a Solana address
@@ -62,7 +65,7 @@ class HttpWalletTransport(
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
-            if (out.size() + count > maxBytes) throw IOException("The answer is larger than $maxBytes bytes")
+            if (out.size() + count > maxBytes) throw AnswerTooLarge(maxBytes)
             out.write(buffer, 0, count)
         }
         return out.toString(Charsets.UTF_8.name())

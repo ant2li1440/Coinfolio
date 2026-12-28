@@ -49,7 +49,7 @@ class PatientTransport(
     /** Whether [failure] may be over after [wait]: a node that is busy for no longer, or a connection that broke. */
     private fun passing(failure: IOException, wait: Long): Boolean = when (failure) {
         is NodeRefusal -> failure.busy && failure.restMillis <= wait
-        is SocketTimeoutException, is UnknownHostException -> false
+        is SocketTimeoutException, is UnknownHostException, is AnswerTooLarge -> false
         else -> true
     }
 

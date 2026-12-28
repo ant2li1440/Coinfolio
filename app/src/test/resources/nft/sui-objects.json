@@ -1,0 +1,141 @@
+{
+ "data": {
+  "address": {
+   "address": "0x7b2b3d0354c04e126a9faedd8becc8d02853b491060bd145b8964951dc99c4fc",
+   "caps": {
+    "nodes": [
+     {
+      "contents": {
+       "json": {
+        "id": "0x5f873ed297a6c955708d278986c91449155e72e1b0677e02549f682985f1a27d",
+        "for": "0x993ca6e7e5dba21b613f7e5df86ab65d75552150a59dd29e181e7ce87a9074d9"
+       }
+      }
+     },
+     {
+      "contents": {
+       "json": {
+        "id": "0xee99a5a5ae7ca214aae54663da798c01a70ab746557f6d0b8b8635a0345493e0",
+        "for": "0x0408a4adaec4f161fb9e4d392aa3b8cb7d5b767d1c5a38a9fa8c2ba17147301f"
+       }
+      }
+     },
+     {
+      "contents": {
+       "json": {
+        "id": "0xffffb55e6cec111b1d1956366c1a490580f18c2613d813cc889a871ce5b5573c",
+        "for": "0x82d8863abaf4cd23c8a88ce6ade5edd445c55d0d1b7b978ba9f3069aa4b5e940"
+       }
+      }
+     }
+    ]
+   },
+   "personal": {
+    "nodes": []
+   },
+   "page": {
+    "pageInfo": {
+     "hasPreviousPage": false,
+     "startCursor": "/cqDFQAAAADQAQB7Kz0DVMBOEmqfrt2L7MjQKFO0kQYL0UW4lklR3JnE/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAARjb2luAAAAAAAAAARDb2luAAAAAAAAAAEAAAAHBoZKb5IYBIYJMNtt2+Lhas34UESV6nSBY3oci5qP5UsAAAAAAAAABWNldHVzAAAAAAAAAAVDRVRVUwAAAAAAAAAAAf//////8XIvdefrcgBvxdnXPqbamXHh7nX/iLY4RSMTXcVt7leHrf4="
+    },
+    "nodes": [
+     {
+      "address": "0x75e7eb72006fc5d9d73ea6da9971e1ee75ff88b6384523135dc56dee5787adfe",
+      "contents": {
+       "type": {
+        "repr": "0x0000000000000000000000000000000000000000000000000000000000000002::coin::Coin<0x06864a6f921804860930db6ddbe2e16acdf8504495ea7481637a1c8b9a8fe54b::cetus::CETUS>"
+       },
+       "display": null
+      },
+      "previousTransaction": {
+       "effects": {
+        "timestamp": "2023-08-09T17:56:41.329Z"
+       }
+      }
+     },
+     {
+      "address": "0x5f873ed297a6c955708d278986c91449155e72e1b0677e02549f682985f1a27d",
+      "contents": {
+       "type": {
+        "repr": "0x0000000000000000000000000000000000000000000000000000000000000002::kiosk::KioskOwnerCap"
+       },
+       "display": null
+      },
+      "previousTransaction": {
+       "effects": {
+        "timestamp": "2023-10-17T16:55:00.720Z"
+       }
+      }
+     },
+     {
+      "address": "0x49a94eb8b95b51b8ab6ca9289183685b07f37eb1b6026793c0e175e4df6c5bd7",
+      "contents": {
+       "type": {
+        "repr": "0x301f846bb7db679ffbc8e825400bcc5cdf456351967e2f198ef2be6b70dbb017::my_hero::Hero"
+       },
+       "display": {
+        "output": {
+         "name": "$Sui TICKET",
+         "creator": "FREE SUI",
+         "project_url": "https://get-sui.pages.dev",
+         "description": "Win your $SUI ticket now!. here : https://get-sui.pages.dev",
+         "image_url": "https://get-sui.pages.dev/image/win.gif"
+        }
+       }
+      },
+      "previousTransaction": {
+       "effects": {
+        "timestamp": "2023-10-13T03:55:30.359Z"
+       }
+      }
+     },
+     {
+      "address": "0x2a8a4b417c38595f2f749bfe5ad23a29898ef31255e8218ef62d4c2c84f1c46f",
+      "contents": {
+       "type": {
+        "repr": "0x8ecf9e9d652b929bf570dab6c63645cd32e948d329c17e35696e795cac21db32::KRIYA_REWARD_W::KRIYA_REWARD_TICKET"
+       },
+       "display": {
+        "output": {
+         "name": "Kriya Reward Ticket",
+         "image_url": "https://suicamp.b-cdn.net/kriyafi/kriya_item.jpg",
+         "description": "$10,000 Exclusive Rewards are ready at kriyafi.com. Verify your Kriya activity and claim your reward.",
+         "project_url": "https://kriyafi.com",
+         "creator": "Efficacy Labs",
+         "Reward": "$10,000"
+        }
+       }
+      },
+      "previousTransaction": {
+       "effects": {
+        "timestamp": "2024-06-03T15:35:58.251Z"
+       }
+      }
+     },
+     {
+      "address": "0x6bb4af7e32d2ecac24629c826498c10ea87e1cb94d327a0a139bf8e5264805a6",
+      "contents": {
+       "type": {
+        "repr": "0xefe8b36d5b2e43728cc323298626b83177803521d195cfb11e15b910e892fddf::obligation::ObligationKey"
+       },
+       "display": {
+        "output": {
+         "name": "Scallop Obligation Key",
+         "description": "Access key for managing a Scallop lending obligation",
+         "image_url": "https://nft.apis.scallop.io/render-obligation?obligationKey=0x6bb4af7e32d2ecac24629c826498c10ea87e1cb94d327a0a139bf8e5264805a6",
+         "project_url": "https://app.scallop.io",
+         "creator": "Scallop Labs"
+        }
+       }
+      },
+      "previousTransaction": {
+       "effects": {
+        "timestamp": "2023-09-08T08:09:38.219Z"
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

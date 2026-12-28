@@ -1,0 +1,362 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "total": 10,
+  "limit": 10,
+  "page": 1,
+  "items": [
+   {
+    "interface": "MplCoreAsset",
+    "id": "J34NUrkuDTxa1C6E9MrT9VH26xdpr8jqVUhDJPxRnrwN",
+    "content": {
+     "$schema": "https://schema.metaplex.com/nft1.0.json",
+     "json_uri": "https://content.honey.land/assets/bees/honeyland generations/272163.json",
+     "files": [
+      {
+       "uri": "https://content.honey.land/images/bees/Honeyland Generations/272163.png",
+       "mime": "image/png"
+      },
+      {
+       "uri": "",
+       "mime": "image/png"
+      }
+     ],
+     "metadata": {
+      "attributes": [
+       {
+        "value": "272163",
+        "trait_type": "ID"
+       },
+       {
+        "value": "Bee",
+        "trait_type": "Type"
+       },
+       {
+        "value": "Gen 3",
+        "trait_type": "Generation"
+       },
+       {
+        "value": "Earth",
+        "trait_type": "Universe"
+       },
+       {
+        "value": "Online dating",
+        "trait_type": "Like"
+       },
+       {
+        "value": "Getting rekt",
+        "trait_type": "Dislike"
+       },
+       {
+        "value": "Satisfied",
+        "trait_type": "Mood"
+       },
+       {
+        "value": "118",
+        "trait_type": "Health"
+       },
+       {
+        "value": "115",
+        "trait_type": "Attack"
+       },
+       {
+        "value": "132",
+        "trait_type": "Defense"
+       },
+       {
+        "value": "145",
+        "trait_type": "Agility"
+       },
+       {
+        "value": "111",
+        "trait_type": "Luck"
+       },
+       {
+        "value": "142",
+        "trait_type": "Capacity"
+       },
+       {
+        "value": "129",
+        "trait_type": "Recovery"
+       },
+       {
+        "value": "133",
+        "trait_type": "Endurance"
+       },
+       {
+        "value": "0",
+        "trait_type": "Level"
+       },
+       {
+        "value": "10",
+        "trait_type": "Level Cap"
+       },
+       {
+        "value": "0",
+        "trait_type": "Mate Count"
+       },
+       {
+        "value": "99",
+        "trait_type": "Mate Cap"
+       },
+       {
+        "value": "Meadow",
+        "trait_type": "Specialty"
+       },
+       {
+        "value": "Bully",
+        "trait_type": "Normal Attack 1"
+       },
+       {
+        "value": "Damp",
+        "trait_type": "Normal Attack 2"
+       },
+       {
+        "value": "One for All",
+        "trait_type": "Special Attack"
+       },
+       {
+        "value": "2024/05/12",
+        "trait_type": "Date of Birth"
+       },
+       {
+        "value": "None",
+        "trait_type": "Mother Token"
+       },
+       {
+        "value": "None",
+        "trait_type": "Father Token"
+       },
+       {
+        "value": "Grey",
+        "trait_type": "Background"
+       },
+       {
+        "value": "Zissou Hat",
+        "trait_type": "Head"
+       },
+       {
+        "value": "La Forge VISOR",
+        "trait_type": "Eyes"
+       },
+       {
+        "value": "Smiling",
+        "trait_type": "Mouth"
+       },
+       {
+        "value": "Soldier",
+        "trait_type": "Clothes"
+       },
+       {
+        "value": "Standard",
+        "trait_type": "Wings"
+       },
+       {
+        "value": "None",
+        "trait_type": "Accessory"
+       },
+       {
+        "value": "5",
+        "trait_type": "Attribute Count"
+       }
+      ],
+      "description": "Send your Bees on missions in the play + own game Honeyland to earn Honey tokens and in-game items. For rarity of each NFT, download our mobile app 'Honeyland NFT Explorer' in iOS App Store and Google Play store.",
+      "name": "Generations #272163",
+      "symbol": ""
+     },
+     "links": {
+      "external_url": "https://honey.land",
+      "animation_url": "",
+      "image": "https://content.honey.land/images/bees/Honeyland Generations/272163.png"
+     },
+     "category": "image"
+    },
+    "compression": {
+     "eligible": false,
+     "compressed": false,
+     "data_hash": "",
+     "creator_hash": "",
+     "asset_hash": "",
+     "tree": "",
+     "seq": 0,
+     "leaf_id": 0
+    },
+    "grouping": [
+     {
+      "group_key": "collection",
+      "group_value": "3KZvEg2VpCXL2PK3tWcfyjxczDumXMwP6Qxj9rRZqBfX",
+      "verified": true,
+      "collection_metadata": {}
+     }
+    ],
+    "ownership": {
+     "frozen": false,
+     "delegated": false,
+     "delegate": null,
+     "ownership_model": "single",
+     "owner": "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY"
+    },
+    "mutable": true,
+    "burnt": false
+   },
+   {
+    "interface": "MplCoreAsset",
+    "id": "H7rLwErkpmQapjBKggibcUfnwEyVSXQNiKRnNJ4BXC7e",
+    "content": {
+     "$schema": "https://schema.metaplex.com/nft1.0.json",
+     "json_uri": "https://gateway.pinit.io/ipfs/QmUiGdFrQ6ZMxB1U7duZMNP4srFhMeQQbLSenaoENxn2an/2016.json",
+     "files": [
+      {
+       "uri": "https://we-assets.pinit.io/4fZAp18ZDkq6YqJWE4qGzUyX8bnm6xCxEvXHC6bWbmYL/975a187c-a37c-44b2-ad01-b1ae8fdd5040/2016",
+       "mime": "image/jpeg"
+      }
+     ],
+     "metadata": {
+      "attributes": [
+       {
+        "value": "Yellow",
+        "trait_type": "Background"
+       },
+       {
+        "value": "Skeleton",
+        "trait_type": "Body"
+       },
+       {
+        "value": "Suit",
+        "trait_type": "Clothes"
+       },
+       {
+        "value": "Viking Hat",
+        "trait_type": "Head"
+       },
+       {
+        "value": "Modern Glasses",
+        "trait_type": "Eyes"
+       },
+       {
+        "value": "Fangs",
+        "trait_type": "Mouth"
+       }
+      ],
+      "description": "Fellas is a collection of 2,300 unique characters on Solana, each brought to life by 8_kylo. Our mission is to build a strong community and bring the fun back to NFTs. Owning a Fellas NFT is your ticket to join this exciting adventure!",
+      "name": "Fellas #2232",
+      "symbol": ""
+     },
+     "links": {
+      "external_url": "",
+      "image": "https://we-assets.pinit.io/4fZAp18ZDkq6YqJWE4qGzUyX8bnm6xCxEvXHC6bWbmYL/975a187c-a37c-44b2-ad01-b1ae8fdd5040/2016"
+     },
+     "category": "image"
+    },
+    "compression": {
+     "eligible": false,
+     "compressed": false,
+     "data_hash": "",
+     "creator_hash": "",
+     "asset_hash": "",
+     "tree": "",
+     "seq": 0,
+     "leaf_id": 0
+    },
+    "grouping": [
+     {
+      "group_key": "collection",
+      "group_value": "2CHVZ6qiJLiH8XSdVhDXwn8RVGjnc3EFqXM6Nb8emGqH",
+      "verified": true,
+      "collection_metadata": {
+       "description": "Fellas is a collection of 2,300 unique characters on Solana, each brought to life by 8_kylo. Our mission is to build a strong community and bring the fun back to NFTs. Owning a Fellas NFT is your ticket to join this exciting adventure!",
+       "image": "https://we-assets.pinit.io/4fZAp18ZDkq6YqJWE4qGzUyX8bnm6xCxEvXHC6bWbmYL/975a187c-a37c-44b2-ad01-b1ae8fdd5040/0",
+       "name": "Fellas",
+       "symbol": "Fellas"
+      }
+     }
+    ],
+    "ownership": {
+     "frozen": false,
+     "delegated": false,
+     "delegate": null,
+     "ownership_model": "single",
+     "owner": "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY"
+    },
+    "mutable": true,
+    "burnt": false
+   },
+   {
+    "interface": "MplCoreAsset",
+    "id": "EtoJPS2Ui2s3iRpwBw2bd29uYpiaW2LPbUVm9feK16Qu",
+    "content": {
+     "$schema": "https://schema.metaplex.com/nft1.0.json",
+     "json_uri": "https://arweave.net/zlKOxLNCUyJZXtHd-cd2dbUBkK_oziFSQUbayVVhU00",
+     "files": [
+      {
+       "uri": "https://arweave.net/jXXT6HAbVFU56i9a5xPwkwSUd-znbFhwTz4Tkt2jhqo",
+       "mime": "image/png"
+      }
+     ],
+     "metadata": {
+      "attributes": [
+       {
+        "value": true,
+        "trait_type": "1/1"
+       },
+       {
+        "value": "Toly",
+        "trait_type": "Name"
+       },
+       {
+        "value": "Co-founder",
+        "trait_type": "Role"
+       },
+       {
+        "value": "Solana Labs",
+        "trait_type": "Organization"
+       }
+      ],
+      "description": "The dragonslayer, the wise father of speed and chain: Toly of House Yakovenko ⚔️",
+      "name": "<Player> #1",
+      "symbol": ""
+     },
+     "links": {
+      "external_url": "https://playsolana.com",
+      "image": "https://arweave.net/jXXT6HAbVFU56i9a5xPwkwSUd-znbFhwTz4Tkt2jhqo"
+     },
+     "category": "image"
+    },
+    "compression": {
+     "eligible": false,
+     "compressed": false,
+     "data_hash": "",
+     "creator_hash": "",
+     "asset_hash": "",
+     "tree": "",
+     "seq": 0,
+     "leaf_id": 0
+    },
+    "grouping": [
+     {
+      "group_key": "collection",
+      "group_value": "PS4yj5YukFoa9sVHHb1TnQX9HBVm4purb5Wz664xz7E",
+      "verified": true,
+      "collection_metadata": {
+       "description": "A collection honoring emblematic figures of the Solana ecosystem, crystallized in retro-futuristic pixel art and immortalized on-chain. From founders and builders to investors and KOLs, each NFT is an in-game character in PlaySolana: Origins, bridging community legacy, utility, and game lore.",
+       "external_url": "https://www.playsolana.com",
+       "image": "https://arweave.net/rCWnCyA7kspTR92OgfU46lYzRhptkk7HvgtmEZhlaWQ",
+       "name": "Play Solana",
+       "symbol": "PSO"
+      }
+     }
+    ],
+    "ownership": {
+     "frozen": false,
+     "delegated": false,
+     "delegate": null,
+     "ownership_model": "single",
+     "owner": "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY"
+    },
+    "mutable": true,
+    "burnt": false
+   }
+  ]
+ },
+ "id": 1
+}

@@ -1,0 +1,343 @@
+[
+ {
+  "policy_id": "6262bf5e4444415eb579212d67c071db9449f0059251019d06be25d0",
+  "asset_name": "43617264616e6f4669676874657232323137",
+  "asset_name_ascii": "CardanoFighter2217",
+  "total_supply": "1",
+  "creation_time": 1633437560,
+  "minting_tx_metadata": {
+   "721": {
+    "6262bf5e4444415eb579212d67c071db9449f0059251019d06be25d0": {
+     "CardanoFighter2217": {
+      "Race": "Human",
+      "name": "Cardano Fighters #2217",
+      "Class": "Student",
+      "image": "ipfs://QmRRrfr4p9VHjv9Bqns8YuH7ZM7aTCufwKvXZSVCqaaZDp",
+      "Gender": "Female",
+      "Rarity": "1 Star",
+      "Attributes": {
+       "Item 1": "DarkFlame Fist",
+       "Item 2": "",
+       "Item 3": "",
+       "Item 4": "",
+       "Item 5": "Eye of Truth",
+       "Item 6": "",
+       "Item 7": "Cat Ears",
+       "Item 8": "",
+       "Item 9": ""
+      }
+     }
+    }
+   }
+  },
+  "cip68_metadata": null
+ },
+ {
+  "policy_id": "95ab9a125c900c14cf7d39093e3577b0c8e39c9f7548a8301a28ee2d",
+  "asset_name": "4164614964696f74363936",
+  "asset_name_ascii": "AdaIdiot696",
+  "total_supply": "1",
+  "creation_time": 1645691301,
+  "minting_tx_metadata": {
+   "721": {
+    "95ab9a125c900c14cf7d39093e3577b0c8e39c9f7548a8301a28ee2d": {
+     "AdaIdiot688": {
+      "Eyes": "Winking",
+      "Type": "Green",
+      "name": "AdaIdiot #688",
+      "Mouth": "Cigar",
+      "image": [
+       "data:image/webp;base64,UklGRmoBAABXRUJQVlA4TF0BAAAvg8PgAG+gJgAIx",
+       "qeEcOqJ4dq/FD6/GgYiybhv8KQQRQzdPwg1AUBIArwprKKoILvRzD3b/AcAH5M8z",
+       "XPfXG7mwxobYBvISlOkEV8ChNq2rVRUoIIVrGCFW8EKVrCCFahABSsQaI8Dft7nz",
+       "Ij+T8Dgf/7nf/7nf/7nf/7nf/7nf/7n/9/X9/CzNP/xH//xH//xXxfkHr7u+DPMf",
+       "/zHf/zHf/zXIxnhOcx//Md//Md//NfJmErXqn1cW5j/+I//+I//+K9nUPscng+71",
+       "hYebyj/8R//8R//8d9/dlO41lQ6ld7C/Md//Md//Md/3Yj5sEfpLTzeUP7jP/7jP"
+      ],
+      "Bodywear": "Green Shirt",
+      "Headwear": "Snapback",
+      "mediaType": "image/webp"
+     },
+     "AdaIdiot689": {
+      "Eyes": "Metaverse",
+      "Type": "Yellow",
+      "name": "AdaIdiot #689",
+      "Mouth": "Missing Tooth",
+      "image": [
+       "data:image/webp;base64,UklGRsgBAABXRUJQVlA4TLsBAAAvg8PgAIWj2rbd5",
+       "AthHmTEAnM0dB1xgJLuAiExEAE3jboVtW0D+bmTP5XBGCSCQJAIdpppwdH6PwG18",
+       "z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8",
+       "z//8z//8z//8/8/xE0serge1Wj+4z/+4z/+4z/+4z/+4z/+4z/+eyNpN9FZ7Sb6U",
+       "Y3mP/7jP/7jP/7jP/7jP/7jP/7jvxf0iugNk5v/+I//+I//+I//+I//+I//+I//X",
+       "tBLotdEn5jc/Md//Md//Md//Md//Md//Md//PeibGLRWUdGOf/xH//xH//xH//xH"
+      ],
+      "Bodywear": "Suit",
+      "Headwear": "Headband",
+      "mediaType": "image/webp"
+     }
+    }
+   }
+  },
+  "cip68_metadata": null
+ },
+ {
+  "policy_id": "f0ff48bbb7bbe9d59a40f1ce90e9e9d0ff5002ec48f232b49ca0fb9a",
+  "asset_name": "000de1402d2d2d626974636f696e2d2d2d",
+  "asset_name_ascii": "---bitcoin---",
+  "total_supply": "1",
+  "creation_time": 1740223169,
+  "minting_tx_metadata": {
+   "721": {
+    "f0ff48bbb7bbe9d59a40f1ce90e9e9d0ff5002ec48f232b49ca0fb9a": {
+     "000de1402d2d2d626974636f696e2d2d2d": {
+      "og": 0,
+      "name": "$---bitcoin---",
+      "image": "ipfs://zb2rhoFZe3ddUNUHdBzzL7eZJVT879p1ekLLsQ6AVQi1i2i2E",
+      "length": 13,
+      "rarity": "basic",
+      "version": 1,
+      "mediaType": "image/jpeg",
+      "og_number": 0,
+      "characters": "letters,special",
+      "handle_type": "handle",
+      "numeric_modifiers": ""
+     }
+    }
+   }
+  },
+  "cip68_metadata": {
+   "222": {
+    "fields": [
+     {
+      "map": [
+       {
+        "k": {
+         "bytes": "6e616d65"
+        },
+        "v": {
+         "bytes": "242d2d2d626974636f696e2d2d2d"
+        }
+       },
+       {
+        "k": {
+         "bytes": "696d616765"
+        },
+        "v": {
+         "bytes": "697066733a2f2f7a623272686f465a65336464554e554864427a7a4c37655a4a56543837397031656b4c4c73513641565169316932693245"
+        }
+       },
+       {
+        "k": {
+         "bytes": "6d6564696154797065"
+        },
+        "v": {
+         "bytes": "696d6167652f6a706567"
+        }
+       },
+       {
+        "k": {
+         "bytes": "6f67"
+        },
+        "v": {
+         "int": 0
+        }
+       },
+       {
+        "k": {
+         "bytes": "6f675f6e756d626572"
+        },
+        "v": {
+         "int": 0
+        }
+       },
+       {
+        "k": {
+         "bytes": "726172697479"
+        },
+        "v": {
+         "bytes": "6261736963"
+        }
+       },
+       {
+        "k": {
+         "bytes": "6c656e677468"
+        },
+        "v": {
+         "int": 13
+        }
+       },
+       {
+        "k": {
+         "bytes": "63686172616374657273"
+        },
+        "v": {
+         "bytes": "6c6574746572732c7370656369616c"
+        }
+       },
+       {
+        "k": {
+         "bytes": "6e756d657269635f6d6f64696669657273"
+        },
+        "v": {
+         "bytes": ""
+        }
+       },
+       {
+        "k": {
+         "bytes": "68616e646c655f74797065"
+        },
+        "v": {
+         "bytes": "68616e646c65"
+        }
+       },
+       {
+        "k": {
+         "bytes": "76657273696f6e"
+        },
+        "v": {
+         "int": 1
+        }
+       }
+      ]
+     },
+     {
+      "int": 1
+     },
+     {
+      "map": [
+       {
+        "k": {
+         "bytes": "7374616e646172645f696d616765"
+        },
+        "v": {
+         "bytes": "697066733a2f2f7a623272686f465a65336464554e554864427a7a4c37655a4a56543837397031656b4c4c73513641565169316932693245"
+        }
+       },
+       {
+        "k": {
+         "bytes": "706f7274616c"
+        },
+        "v": {
+         "bytes": ""
+        }
+       },
+       {
+        "k": {
+         "bytes": "64657369676e6572"
+        },
+        "v": {
+         "bytes": ""
+        }
+       },
+       {
+        "k": {
+         "bytes": "736f6369616c73"
+        },
+        "v": {
+         "bytes": ""
+        }
+       },
+       {
+        "k": {
+         "bytes": "76656e646f72"
+        },
+        "v": {
+         "bytes": ""
+        }
+       },
+       {
+        "k": {
+         "bytes": "64656661756c74"
+        },
+        "v": {
+         "int": 0
+        }
+       },
+       {
+        "k": {
+         "bytes": "6c6173745f7570646174655f61646472657373"
+        },
+        "v": {
+         "bytes": "012834d09142e6df300ebbdfec8938f53eedbfe42a2306636d0a637681e725bf0e2512d7bebf82b6543510e8e25c1ddcd84cfb3a18cd2f9c01"
+        }
+       },
+       {
+        "k": {
+         "bytes": "76616c6964617465645f6279"
+        },
+        "v": {
+         "bytes": "4da965a049dfd15ed1ee19fba6e2974a0b79fc416dd1796a1f97f5e1"
+        }
+       },
+       {
+        "k": {
+         "bytes": "696d6167655f68617368"
+        },
+        "v": {
+         "bytes": "f6c4ea3dd9e3cb8a5caa63d7e8553e8050ff7d96fc54062075dbd59476143083"
+        }
+       },
+       {
+        "k": {
+         "bytes": "7374616e646172645f696d6167655f68617368"
+        },
+        "v": {
+         "bytes": "f6c4ea3dd9e3cb8a5caa63d7e8553e8050ff7d96fc54062075dbd59476143083"
+        }
+       },
+       {
+        "k": {
+         "bytes": "7376675f76657273696f6e"
+        },
+        "v": {
+         "bytes": "332e302e3133"
+        }
+       },
+       {
+        "k": {
+         "bytes": "6167726565645f7465726d73"
+        },
+        "v": {
+         "bytes": "68747470733a2f2f68616e646c652e6d652f242f746f75"
+        }
+       },
+       {
+        "k": {
+         "bytes": "6d6967726174655f7369675f7265717569726564"
+        },
+        "v": {
+         "int": 0
+        }
+       },
+       {
+        "k": {
+         "bytes": "747269616c"
+        },
+        "v": {
+         "int": 0
+        }
+       },
+       {
+        "k": {
+         "bytes": "6e736677"
+        },
+        "v": {
+         "int": 0
+        }
+       },
+       {
+        "k": {
+         "bytes": "707a5f656e61626c6564"
+        },
+        "v": {
+         "int": 1
+        }
+       }
+      ]
+     }
+    ],
+    "constructor": 0
+   }
+  }
+ }
+]

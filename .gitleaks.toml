@@ -16,3 +16,8 @@ condition = "AND"
 paths = ['''^app/src/main/java/com/coinfolio/portfolio/data/CoinbaseClient\.kt$''']
 regexes = ['''KEY-----\(\.\*\?\)-----END''']
 regexTarget = "match"
+
+[[allowlists]]
+description = "Public identifiers of collectibles, as the networks answer them: anybody can read them on the chain"
+targetRules = ["generic-api-key"]
+paths = ['''^app/src/test/resources/nft/[a-z-]+\.json$''']

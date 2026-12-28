@@ -34,6 +34,7 @@ final class AccountSwitch {
             Exchanges.clearAll(a);
             AppContainer.of(a).getWalletRepository().forgetAll();
             AppContainer.of(a).getWalletMoves().forgetAll();
+            AppContainer.of(a).getNfts().forgetAll();
             AppContainer.of(a).getWalletConnector().cancel();
             AppContainer.of(a).forgetWalletsKey();
             AppContainer.of(a).forgetOwnStakes();

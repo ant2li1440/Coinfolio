@@ -70,7 +70,7 @@ class PatientTransportTest {
     /** What another question would not change is told at once: a wrong question, a phone without a network. */
     @Test fun aFailureThatWouldOnlyRepeatIsToldAtOnce() {
         val silent = SocketTimeoutException("Read timed out")
-        for (failure in listOf(busy(400), busy(404), UnknownHostException("node.org"), silent)) {
+        for (failure in listOf(busy(400), busy(404), UnknownHostException("node.org"), silent, AnswerTooLarge(9))) {
             asked.clear()
             failures += failure
             assertSame(failure, assertThrows(IOException::class.java) { patient.get(NODE) })
