@@ -26,19 +26,20 @@ class WalletHistories(private val directory: File) {
     /**
      * Keeps what [reading] showed at the address [id]: when it is not what was there when last seen, and otherwise once
      * a day, which tells that what was missing then is missing still. A reading without the answer of some network says
-     * nothing: the coins may be there.
+     * nothing: the coins may be there. True when something more is kept.
      */
-    fun saw(id: String, reading: AddressReading) {
-        val held = held(reading) ?: return
+    fun saw(id: String, reading: AddressReading): Boolean {
+        val held = held(reading) ?: return false
         synchronized(lock) {
             val history = of(id)
             val last = history.sightings.lastOrNull()?.at
             val next = history.saw(reading.at, held)
-            if (next.sightings.size > history.sightings.size) {
-                write(id, next)
-            } else if (last == null || reading.at - last >= DAILY_MILLIS) {
-                val still = Sighting(reading.at, emptyMap())
-                write(id, ExchangeHistory(sightings = next.sightings + still, seenAt = reading.at))
+            val still = last == null || reading.at - last >= DAILY_MILLIS
+            return when {
+                next.sightings.size > history.sightings.size -> write(id, next)
+                still -> write(id, ExchangeHistory(sightings = next.sightings + Sighting(reading.at, emptyMap()),
+                    seenAt = reading.at))
+                else -> false
             }
         }
     }
@@ -51,12 +52,12 @@ class WalletHistories(private val directory: File) {
         synchronized(lock) { directory.listFiles().orEmpty().forEach { it.delete() } }
     }
 
-    private fun write(id: String, history: ExchangeHistory) {
-        try {
-            store(id).write(history)
-        } catch (ignored: IOException) {
-            // No room on the phone: what was kept stays, and the next reading is kept when there is.
-        }
+    /** False with no room on the phone: what was kept stays then, and the next reading is kept when there is. */
+    private fun write(id: String, history: ExchangeHistory): Boolean = try {
+        store(id).write(history)
+        true
+    } catch (ignored: IOException) {
+        false
     }
 
     /** How much of each coin [reading] shows, or null when some network has not answered for long, or ever. */

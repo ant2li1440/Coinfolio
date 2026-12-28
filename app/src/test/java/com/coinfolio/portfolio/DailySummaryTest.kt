@@ -129,24 +129,38 @@ class DailySummaryTest {
             DailySummary.save(app, "uid-1", counted, false, 1_000L)
             assertEquals("Counted once", Formats.money(31_500.0), widgetValue())
             for (worth in listOf(700.0, 0.0, 300.0)) {
-                DailySummary.walletsRead(app, mapOf(book to worth, "other" to 9_000.0))
+                DailySummary.walletsRead(app) { place, _ -> if (place == book) worth else 9_000.0 }
                 assertEquals(1_000.0 + worth, DailySummary.exchanges(app), 1e-9)
                 assertEquals(Formats.money(31_000.0 + worth), widgetValue())
             }
-            DailySummary.walletsRead(app, mapOf("other" to 9_000.0))
+            DailySummary.walletsRead(app) { place, _ -> if (place == book) 0.0 else 9_000.0 }
             assertEquals("No wallet is counted there any more", 1_000.0, DailySummary.exchanges(app), 1e-9)
+        }
+    }
+
+    /** Coins of the wallets that are among the records are in the coins' value: the wallets are asked for the rest. */
+    @Test fun theWalletsAreAskedForWhatIsNotAmongTheRecords() {
+        val asked = ArrayList<Pair<String?, Map<String, Double>>>()
+        for (stored in listOf(mapOf("bitcoin" to 0.4, "ethereum" to 2.0), emptyMap())) {
+            val wallets = DailySummary.Wallets("trips", 500.0, stored)
+            DailySummary.save(app, "uid-1", DailySummary.Counted(bitcoin, up, 1_500.0, wallets), false, 1_000L)
+            repeat(2) {
+                DailySummary.walletsRead(app) { book, among -> 600.0.also { asked += book to among } }
+            }
+            assertEquals(1_600.0, DailySummary.exchanges(app), 1e-9)
+            assertEquals(List(2) { "trips" to stored }, asked.takeLast(2))
         }
     }
 
     /** Saved with no wallet counted, or before wallets were, or signed out: there is nothing to replace. */
     @Test fun aSnapshotWithoutWalletsStaysAsItIs() {
-        DailySummary.walletsRead(app, mapOf(null to 700.0))
+        DailySummary.walletsRead(app) { _, _ -> 700.0 }
         assertNull(stored().getString("snapshot", null))
 
         DailySummary.save(app, "uid-1", DailySummary.Counted(bitcoin, up, 1_500.0), false, 1_000L)
         val before = stored().getString("snapshot", null)!!
         assertFalse(before, before.contains("wallets"))
-        DailySummary.walletsRead(app, mapOf(null to 700.0))
+        DailySummary.walletsRead(app) { _, _ -> 700.0 }
         assertEquals(before, stored().getString("snapshot", null))
     }
 

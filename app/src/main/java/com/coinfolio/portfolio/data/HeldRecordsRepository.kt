@@ -26,11 +26,19 @@ class HeldRecordsRepository(
     context: Context,
     private val finder: ExchangeDayPrices.Finder = ExchangeDayPrices.live,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val books: Books = Books { c, open -> ExchangeBooks.held(c, open.book, open.own) },
+    private val wallets: Wallets = Wallets { emptyList() },
+    private val books: Books = Books { c, open ->
+        ExchangeBooks.held(c, open.book, open.own, wallets = wallets.countedIn(open.book))
+    },
 ) {
     /** Works out what the exchanges add to a portfolio: [ExchangeBooks.held], but in tests of what follows it. */
     fun interface Books {
         fun held(c: Context, open: Open): HeldReading
+    }
+
+    /** Tells the followed addresses of the wallets counted in a portfolio (its id; null is the main one). */
+    fun interface Wallets {
+        fun countedIn(book: String?): List<OwnAddress>
     }
 
     /** The portfolio that is open ([book]; null is the main one) and the coins its user keeps ([own]). */

@@ -68,7 +68,9 @@ abstract class ExchangeLedgerStories {
         }
         val sold = records.operations.map {
             Portfolio.validate(it)
-            val text = "${it.date} sold ${coins(it.soldQuantity())} ${it.coin} for ${money(it.proceeds)} (${it.note})"
+            val sale = "sold ${coins(it.soldQuantity())} ${it.coin} for ${money(it.proceeds)}"
+            val fee = "paid the network ${coins(-it.quantity)} ${it.coin}"
+            val text = "${it.date} ${if (it.type == Portfolio.FEE) fee else sale} (${it.note})"
             Triple(it.date, 1, text) to it.id
         }
         return (bought + sold).sortedWith(compareBy({ it.first.first }, { it.first.second }, { it.first.third }))

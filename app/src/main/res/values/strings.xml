@@ -157,6 +157,8 @@
     <!-- Under a coin whose exchange balance is already in its figures: where it is. %1$s: the exchanges. -->
     <string name="held_on_note">На %1$s</string>
     <!-- Under a coin's row: its records are worked out of the exchanges' histories, some of them estimates. -->
+    <!-- Under a coin's row: %1$s hold more of it than its records account for, and what was paid for that is not known. -->
+    <string name="held_on_part_note">На %1$s · у части монет цена покупки неизвестна</string>
     <string name="held_on_estimate_note">На %1$s · цена покупки — оценка</string>
     <!-- What a screen reader says of the row of an asset only the exchanges hold (%1$d: its place; %2$s: how much, «1,2 BNB»; %3$s: the exchanges; %4$s: its value; %5$s: the note under it; %6$s: what a tap does). -->
     <string name="held_row_said">Позиция %1$d. %2$s на %3$s. Стоимость %4$s. %5$s. %6$s</string>
@@ -178,6 +180,7 @@
     <string name="coin_held_total_no_value">С записанным в портфеле — %1$s.</string>
     <!-- Then why the page's own figures do not count the exchanges (or, for a coin the portfolio has no records of, that they are the exchanges' own), and, when the portfolio records the coin too, the warning. -->
     <string name="coin_held_note">Цена покупки монет %1$s неизвестна, поэтому стоимость позиции, результат и график на этой странице — только по записям.</string>
+    <string name="coin_held_part_note">У части монет %1$s цена покупки неизвестна, поэтому стоимость позиции, результат и график на этой странице — только по записям.</string>
     <string name="coin_held_counted_note">Эти монеты уже посчитаны на этой странице: покупки и продажи взяты из истории биржи, а чего в истории нет — оценено по цене того дня.</string>
     <string name="coin_held_estimates">Оценки помечены на вкладке «Операции»: там их можно исправить.</string>
     <string name="coin_held_alone_note">В портфеле нет записей об этой монете: стоимость позиции — то, что лежит %1$s, по их цене. Цена покупки неизвестна, поэтому результата нет.</string>
@@ -593,8 +596,8 @@
     <string name="wallet_in_none">не в портфеле</string>
     <string name="wallet_not_counted">Кошелёк пока не входит ни в один портфель.</string>
     <string name="add_wallet_to_book">Добавить в портфель «%1$s»</string>
-    <string name="wallet_adding_means">Стоимость отмеченных ниже монет войдёт в стоимость портфеля. Цена их покупки неизвестна, поэтому в «Инвестировано» и в результат они не войдут.</string>
-    <string name="wallet_counted_means">Цена покупки этих монет неизвестна, поэтому в «Инвестировано» и в результат они не входят. Если те же монеты записаны и покупками, они посчитаны дважды: снимите с них отметку ниже.</string>
+    <string name="wallet_adding_means">Стоимость отмеченных ниже монет войдёт в стоимость портфеля. Цена покупки известна только у монет, пришедших в кошелёк с Binance и OKX этого портфеля. Остальные в «Инвестировано» и в результат не войдут.</string>
+    <string name="wallet_counted_means">Монеты, пришедшие с Binance и OKX этого портфеля, сохраняют цену покупки. У остальных она неизвестна, поэтому в «Инвестировано» и в результат они не входят. Если вы записали эти остальные монеты и покупками, они посчитаны дважды: снимите с них отметку ниже.</string>
     <!-- %1$s: an amount. -->
     <string name="wallet_counted_part">Из этой суммы в портфеле — %1$s.</string>
     <string name="wallet_counted_elsewhere">Кошелёк считается в портфеле «%1$s», а в открытый сейчас «%2$s» не входит.</string>

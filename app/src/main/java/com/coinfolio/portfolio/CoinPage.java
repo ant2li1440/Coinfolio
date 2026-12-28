@@ -305,7 +305,7 @@ final class CoinPage {
      * counted twice; and, always, why the page's own figures leave the exchanges out, or, for a coin the portfolio
      * has no records of, that they are the exchanges' own. When the records account for all the exchanges hold
      * (the purchases and sales worked out of their histories): that the page counts those coins already, and, with
-     * other records of the coin beside, that it may be counted twice.
+     * other records of the coin beside, that it may be counted twice. When they account for some of it, so of the rest.
      */
     private String heldNote(AssetLine line, String where) {
         Portfolio.Holding own = line.getRecorded() == null ? null : line.getRecorded().holding;
@@ -319,7 +319,8 @@ final class CoinPage {
         }
         // Without a record of the coin the page's figures are the exchanges' own, and say so.
         note.append(Texts.get(activity, line.getRecorded() == null ? R.string.coin_held_alone_note
-                : counted ? R.string.coin_held_counted_note : R.string.coin_held_note, where));
+                : counted ? R.string.coin_held_counted_note
+                : line.getInRecords() ? R.string.coin_held_part_note : R.string.coin_held_note, where));
         if (counted && line.getCoin() != null && host.held().estimates(line.getCoin()))
             note.append(' ').append(text(R.string.coin_held_estimates));
         if (line.getTwice()) note.append(' ').append(Texts.get(activity, R.string.coin_held_twice, where));

@@ -10,7 +10,7 @@ import java.time.ZoneId
 
 /**
  * What the exchanges counted in a portfolio add to its records: the [purchases] and [operations] (sales) their
- * histories come to ([ExchangeLedger]), one exchange after another, with the estimates among them as the user has
+ * histories come to ([PortfolioLedger]), one exchange after another, with the estimates among them as the user has
  * corrected them ([ExchangeCorrections]). They are worked out, never stored: no part of the portfolio's records in
  * the cloud, of a backup or of an export.
  */
@@ -35,6 +35,11 @@ class HeldRecords(
     val sources: Map<String, String> = emptyMap(),
     /** What the app's estimate was of each record that the user has corrected, by the record's id. */
     val corrected: Map<String, Estimate> = emptyMap(),
+    /**
+     * How much of each coin that the records account for is in the portfolio's wallets, by coin id: it was sent there
+     * from the exchanges.
+     */
+    val stored: Map<String, Double> = emptyMap(),
 ) {
     /** The coins with an estimate among their records. */
     private val guessed: Set<String> by lazy {
@@ -46,7 +51,7 @@ class HeldRecords(
     private val said: List<Any> by lazy {
         purchases.map { listOf(it.id, it.coin, it.quantity, it.price, it.invested, it.date) } +
             operations.map { listOf(it.id, it.coin, it.type, it.quantity, it.price, it.proceeds, it.date, it.note) } +
-            listOf(estimated, covered, quotes)
+            listOf(estimated, covered, quotes, stored)
     }
 
     /** Whether these are the records [other] is: a portfolio counted with either comes to the same. */
@@ -81,9 +86,10 @@ object ExchangeBooks {
     /**
      * What the exchanges counted in the portfolio [book] (null is the main one) add to its records, where the
      * user keeps the coins [own] (an exchange's ticker is such a coin before any other of the symbol), with days
-     * told in [zone]. An exchange whose trades the app reads adds nothing until they have been read through once:
-     * a history read half-way would count as come from elsewhere what a trade yet to be read bought. Reads files:
-     * not for the main thread.
+     * told in [zone]. What went to an address of [wallets], those counted in the portfolio, is there still. An
+     * exchange whose trades the app reads adds nothing until they have been read through once: a history read
+     * half-way would count as come from elsewhere what a trade yet to be read bought. Reads files: not for the main
+     * thread.
      */
     @JvmStatic @JvmOverloads
     fun held(
@@ -91,24 +97,20 @@ object ExchangeBooks {
         book: String?,
         own: List<Portfolio.Asset>,
         zone: ZoneId = ZoneId.systemDefault(),
+        wallets: List<OwnAddress> = emptyList(),
     ): HeldReading {
         val tickers = Tickers(own)
-        val prices = ExchangeDayPrices.book(c)
+        val sources = counted(c, book).mapNotNull { source(c, it) }
+        val told = PortfolioLedger(tickers::coin, ExchangeDayPrices.book(c), zone).of(sources, wallets)
         val quotes = LinkedHashMap<String, Double>()
-        val worked = counted(c, book).mapNotNull { exchange ->
-            val history = ExchangeHistories.of(c, exchange)
-            if (readsTrades(exchange) && history.reading.caughtUp == 0L) return@mapNotNull null
-            val title = Exchanges.title(exchange)
-            val notes = ExchangeLedger.Notes(title, Texts.get(c, R.string.exchange_left, title))
-            val latest = latest(c, exchange)
-            val records = ExchangeLedger(exchange, tickers::coin, prices, zone, notes).of(history, latest)
-                .with(ExchangeCorrections.of(c, exchange))
+        val worked = sources.map { source ->
+            val records = told.records.getValue(source.exchange).with(ExchangeCorrections.of(c, source.exchange))
             for (ticker in records.covered) {
                 val coin = tickers.coin(ticker)
-                val price = latest[ticker]?.takeIf(::told)
+                val price = source.latest[ticker]?.takeIf(::told)
                 if (coin != null && price != null) quotes.putIfAbsent(coin, price)
             }
-            exchange to records
+            source.exchange to records
         }
         val records = HeldRecords(
             worked.flatMap { it.second.purchases },
@@ -118,8 +120,18 @@ object ExchangeBooks {
             quotes,
             sources(worked),
             worked.fold(emptyMap()) { all, (_, records) -> all + records.corrected },
+            told.stored,
         )
         return HeldReading(records, worked.flatMapTo(LinkedHashSet()) { it.second.unpriced })
+    }
+
+    /** What the phone keeps of [exchange], for the ledger; null until its trades have been read through once. */
+    private fun source(c: Context, exchange: String): PortfolioLedger.Source? {
+        val history = ExchangeHistories.of(c, exchange)
+        if (readsTrades(exchange) && history.reading.caughtUp == 0L) return null
+        val title = Exchanges.title(exchange)
+        val notes = ExchangeLedger.Notes(title, Texts.get(c, R.string.exchange_left, title))
+        return PortfolioLedger.Source(exchange, history, latest(c, exchange), notes)
     }
 
     /** The exchange of each record of [worked], by the record's id. */

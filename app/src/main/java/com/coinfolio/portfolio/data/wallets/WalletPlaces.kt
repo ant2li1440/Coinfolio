@@ -2,12 +2,11 @@
 
 package com.coinfolio.portfolio.data.wallets
 
-import com.coinfolio.portfolio.domain.ExchangeBalance
-
 /*
  * The connected wallets in the portfolios. A wallet is counted in one portfolio at most, from the moment its owner adds
  * it there, as an exchange is: what it holds adds to the portfolio's value alone, since what was paid for it is not
- * known. Its owner may leave some of its coins out.
+ * known, but for coins that came there from the portfolio's exchanges, whose histories tell it. Its owner may leave
+ * some of its coins out.
  */
 
 /** Names the connected wallet [id] [name]; false if it is not connected or the name is too long. */
@@ -40,15 +39,6 @@ fun WalletsState.counted(wallet: ConnectedWallet): WalletHoldings {
 
 /** The wallets counted in the portfolio [book] (null is the main one). */
 fun WalletsState.walletsIn(book: String?): List<ConnectedWallet> = wallets.filter { it.place == WalletPlace(book) }
-
-/** What the wallets counted in the portfolio [book] (null is the main one) hold, at the prices fetched last. */
-fun WalletsState.heldIn(book: String?): List<ExchangeBalance> = walletsIn(book).flatMap { wallet ->
-    counted(wallet).coins.map { held ->
-        val coin = held.coin
-        val price = prices?.usd?.get(coin.priceId)
-        ExchangeBalance(wallet.holder, coin.ticker, held.amount.toDouble(), price, coin = coin.priceId)
-    }
-}
 
 /** What the wallets are worth, in USD, by the portfolio each is counted in (its id; null for the main one). */
 fun WalletsState.worthByBook(): Map<String?, Double> = wallets.filter { it.place != null }

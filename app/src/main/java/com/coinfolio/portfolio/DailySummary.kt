@@ -56,9 +56,10 @@ object DailySummary {
     /** In the snapshot: what the portfolio's exchanges were worth, in USD; absent when they hold nothing. */
     private const val EXCHANGES = "exchanges"
 
-    /** In the snapshot: the part of [EXCHANGES] that is wallets, and their portfolio's id; see [Wallets]. */
+    /** In the snapshot: the part of [EXCHANGES] that is wallets, their portfolio's id and [Wallets.stored]. */
     private const val WALLETS = "wallets"
     private const val WALLETS_BOOK = "walletsBook"
+    private const val WALLETS_STORED = "walletsStored"
 
     class Coin(
         val id: String,
@@ -83,8 +84,15 @@ object DailySummary {
         val wallets: Wallets? = null,
     )
 
-    /** The wallets counted in the portfolio [book] (null: the main one) were [worth] so much, in USD. */
-    class Wallets(val book: String?, val worth: Double)
+    /**
+     * The wallets counted in the portfolio [book] (null: the main one) were [worth] so much, in USD, over the coins of
+     * theirs that are among the portfolio's records ([stored]: how much of each, by coin id).
+     */
+    class Wallets @JvmOverloads constructor(
+        val book: String?,
+        val worth: Double,
+        val stored: Map<String, Double> = emptyMap(),
+    )
 
     class State(val value: Double?, val profit: Double?, val today: Insights.Today?)
 
@@ -131,7 +139,10 @@ object DailySummary {
             .put("rounded", Formats.rounded).put("rates", JSONObject(Formats.rates as Map<*, *>))
         json.put("coins", coinsJson(counted.coins))
         if (counted.exchanges > 0) json.put(EXCHANGES, counted.exchanges)
-        counted.wallets?.let { json.put(WALLETS, it.worth).putOpt(WALLETS_BOOK, it.book) }
+        counted.wallets?.let {
+            json.put(WALLETS, it.worth).putOpt(WALLETS_BOOK, it.book)
+            if (it.stored.isNotEmpty()) json.put(WALLETS_STORED, JSONObject(it.stored as Map<*, *>))
+        }
         val text = json.toString()
         val moves = JSONObject(counted.changes as Map<*, *>).toString()
         val p = prefs(c)
@@ -244,14 +255,16 @@ object DailySummary {
     @JvmStatic fun exchanges(c: Context): Double = load(c)?.exchanges ?: 0.0
 
     /**
-     * The wallets were read in the background and are [worth] so much now, in USD, by the portfolio each is counted in
-     * (null: the main one): the widget and the daily summary count that in place of what they were worth before. A
-     * snapshot without wallets stays as it is.
+     * The wallets were read in the background: [worth] tells what those counted in a portfolio (null: the main one)
+     * are worth now, in USD, over how much of each coin of theirs its records account for. The widget and the daily
+     * summary count that in place of what they were worth before. A snapshot without wallets stays as it is.
      */
-    fun walletsRead(c: Context, worth: Map<String?, Double>) {
+    fun walletsRead(c: Context, worth: (String?, Map<String, Double>) -> Double) {
         val snap = load(c) ?: return
         val before = snap.json.optDouble(WALLETS).takeIf { it.isFinite() } ?: return
-        val now = worth[snap.json.optString(WALLETS_BOOK).ifEmpty { null }] ?: 0.0
+        val stored = snap.json.optJSONObject(WALLETS_STORED)
+            ?.let { all -> all.keys().asSequence().associateWith { all.optDouble(it, 0.0) } }
+        val now = worth(snap.json.optString(WALLETS_BOOK).ifEmpty { null }, stored.orEmpty())
         val json = snap.json.put(WALLETS, now).put(EXCHANGES, snap.exchanges - before + now)
         prefs(c).edit().putString("snapshot", json.toString()).apply()
         PortfolioWidget.updateAll(c)

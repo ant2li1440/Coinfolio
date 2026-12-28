@@ -48,6 +48,7 @@ import com.coinfolio.portfolio.data.wallets.connect.TonBridge
 import com.coinfolio.portfolio.data.wallets.connect.WalletConnector
 import com.coinfolio.portfolio.data.wallets.connect.WalletRelay
 import com.coinfolio.portfolio.data.wallets.connect.WalletServers
+import com.coinfolio.portfolio.data.wallets.ownIn
 import com.google.firebase.auth.FirebaseAuth
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
@@ -114,7 +115,7 @@ class AppContainer(context: Context) {
     /** Tests that must not reach the exchanges put a fake here before the screen asks for it. */
     @VisibleForTesting fun replaceExchanges(repository: ExchangeRepository) { exchangesOverride = repository }
 
-    private val liveHeldRecords: HeldRecordsRepository by lazy { HeldRecordsRepository(app) }
+    private val liveHeldRecords: HeldRecordsRepository by lazy { HeldRecordsRepository(app, wallets = wallets::ownIn) }
     private var heldRecordsOverride: HeldRecordsRepository? = null
 
     /** What the exchanges counted in the open portfolio add to its records, worked out of their histories. */

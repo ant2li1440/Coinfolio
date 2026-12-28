@@ -98,6 +98,29 @@ class WalletPlacesTest {
 
     private fun said(b: ExchangeBalance) = listOf(b.exchange, b.ticker, b.quantity, b.price, b.coin, b.inRecords)
 
+    /** The records account for 1.2 ether and 120 dollars of the wallet's, the first there is of each. */
+    @Test fun whatTheRecordsAccountForIsToldApart() {
+        val state = connectBoth()
+        book.count("1", WalletPlace(null))
+        val stored = mapOf("ethereum" to 1.2, "usd-coin" to 120.0, "bitcoin" to 3.0)
+        val now = state.now()
+        fun held(stored: Map<String, Double>) =
+            now.heldIn(null, stored).map { "${it.ticker} ${it.quantity} ${if (it.inRecords) "recorded" else "over"}" }
+
+        assertEquals(listOf("ETH 1.0 recorded", "USDC 100.0 recorded", "USDC 20.0 recorded", "USDC 30.0 over"),
+            held(stored))
+        assertEquals("Some of the first is over", listOf("ETH 0.25 recorded", "ETH 0.75 over", "USDC 100.0 over",
+            "USDC 50.0 over"), held(mapOf("ethereum" to 0.25)))
+        assertEquals("A hair's breadth is none", listOf("ETH 1.0 recorded", "USDC 100.0 over", "USDC 50.0 over"),
+            held(mapOf("ethereum" to 0.9999999999999999)))
+        assertEquals("What is not there is on its way", listOf("bitcoin 3.0", "ethereum 0.2"),
+            now.away(null, stored).map { (coin, amount) -> "$coin ${Math.round(amount * 10) / 10.0}" }.sorted())
+        assertEquals(30.0, now.worthOver(null, stored), 1e-9)
+        assertEquals(3_150.0, now.worthOver(null, emptyMap()), 1e-9)
+        assertEquals("Nothing is counted there", 0.0, now.worthOver("b1", stored), 0.0)
+        assertEquals("Nor without a price", 0.0, now.copy(prices = null).worthOver(null, emptyMap()), 0.0)
+    }
+
     /** A coin is left out by its network and contract: the same one on another network stays. */
     @Test fun aCoinLeftOutIsNotCountedWithTheWallet() {
         val state = connectBoth()
