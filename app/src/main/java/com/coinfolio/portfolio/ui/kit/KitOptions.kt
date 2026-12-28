@@ -173,7 +173,7 @@ private fun SharedRow(modifier: Modifier, content: @Composable () -> Unit) = Lay
     layout(width, height) {
         var x = 0
         for (option in placed) {
-            option.place(x, (height - option.height) / 2)
+            option.placeRelative(x, (height - option.height) / 2)
             x += option.width
         }
     }

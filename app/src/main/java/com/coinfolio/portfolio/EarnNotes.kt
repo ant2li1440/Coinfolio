@@ -39,7 +39,7 @@ object EarnNotes {
         val (denied, silent) = failed.partition { bybit && it.failure == BybitClient.NO_PERMISSION }
         val kept = failed.filter { it.positions.isNotEmpty() }
         val lost = silent.filter { it.at == 0L }
-        fun names(of: List<EarnReading>) = of.joinToString(", ") { product(exchange, it.source) }
+        fun names(of: List<EarnReading>) = of.listed { product(exchange, it.source) }
         val codes = lost.mapNotNull { it.failure?.ifEmpty { null } }.distinct()
         val lines = listOfNotNull(
             if (denied.isEmpty()) null else Texts.get(context, R.string.earn_needs_permission),
@@ -59,7 +59,7 @@ object EarnNotes {
     @JvmStatic
     fun saidOfPositions(context: Context, exchange: String, readings: List<EarnReading>): String? {
         val (adding, telling) = readings.partition { it.adds }
-        val failed = telling.filter { it.failure != null }.joinToString(", ") { product(exchange, it.source) }
+        val failed = telling.filter { it.failure != null }.listed { product(exchange, it.source) }
         val lines = listOfNotNull(
             said(context, exchange, adding),
             if (failed.isEmpty()) null else Texts.get(context, R.string.staking_not_read, failed),
@@ -69,5 +69,5 @@ object EarnNotes {
 
     private fun notRead(context: Context, names: String, codes: List<String>): String =
         if (codes.isEmpty()) Texts.get(context, R.string.earn_not_read, names)
-        else Texts.get(context, R.string.earn_not_read_code, names, codes.joinToString(", "))
+        else Texts.get(context, R.string.earn_not_read_code, names, codes.listed())
 }

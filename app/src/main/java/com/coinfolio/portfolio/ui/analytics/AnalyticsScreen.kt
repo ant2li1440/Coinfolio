@@ -44,6 +44,7 @@ import com.coinfolio.portfolio.Formats
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.VogueType
+import com.coinfolio.portfolio.listed
 import com.coinfolio.portfolio.ui.appText
 import com.coinfolio.portfolio.ui.kit.CoinfolioTheme
 import com.coinfolio.portfolio.ui.kit.KitOneLine
@@ -224,9 +225,9 @@ internal fun Summary(s: AnalyticsState, p: AuroraTheme.Palette, m: AnalyticsView
         if (s.missing.isNotEmpty())
             Text(
                 if (s.missing.size > 5) {
-                    appText(R.string.no_quotes_and_more, s.missing.take(5).joinToString(", "), s.missing.size - 5)
+                    appText(R.string.no_quotes_and_more, s.missing.take(5).listed(), s.missing.size - 5)
                 } else {
-                    appText(R.string.no_quotes, s.missing.joinToString(", "))
+                    appText(R.string.no_quotes, s.missing.listed())
                 },
                 style = VogueType.text(12.sp), color = Color(p.muted), modifier = Modifier.padding(top = 8.dp))
         if (s.atTodaysRate > 0)

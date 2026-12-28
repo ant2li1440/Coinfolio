@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -40,6 +41,12 @@ fun KitIcon(name: String?, color: Int, modifier: Modifier = Modifier) = Canvas(m
 
 /** Draws icon [name] in [color] in the middle of the drawing. */
 fun DrawScope.drawKitIcon(name: String?, color: Int) {
+    // An arrow points the way the language is read: back is to the right in Hebrew.
+    val turned = layoutDirection == LayoutDirection.Rtl && name in ARROWS
+    if (turned) scale(-1f, 1f) { drawIcon(name, color) } else drawIcon(name, color)
+}
+
+private fun DrawScope.drawIcon(name: String?, color: Int) {
     val glyph = GLYPH.roundToPx().toFloat()
     val unit = glyph / GRID
     translate((size.width - glyph) / 2f, (size.height - glyph) / 2f) {
@@ -49,6 +56,9 @@ fun DrawScope.drawKitIcon(name: String?, color: Int) {
         }
     }
 }
+
+/** The icons that point back or forward. */
+private val ARROWS = setOf("back", "chevron", "chevronLeft")
 
 /** Outlines in the icon's colour; points are on the 24-unit grid. */
 private class IconPen(private val scope: DrawScope, private val color: Color) {

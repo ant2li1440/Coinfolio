@@ -496,7 +496,7 @@ private class FieldSize(
             typed <= width || focused -> width - placeable.width
             else -> ceil(typed).toInt() - placeable.width
         }
-        layout(width, placeable.height) { placeable.place(x, -lower) }
+        layout(width, placeable.height) { placeable.placeRelative(x, -lower) }
     }
 }
 
@@ -529,7 +529,9 @@ private fun fieldSize(typed: String, hint: String, type: TextStyle, fit: KitFiel
  * free space going below ([KitCenterVertically]).
  */
 private fun startMiddle(line: Int?) =
-    Alignment { size, space, _ -> IntOffset(0, (space.height - (line ?: size.height)) / 2) }
+    Alignment { size, space, direction ->
+        IntOffset(startOf(size.width, space.width, direction), (space.height - (line ?: size.height)) / 2)
+    }
 
 /**
  * The system keyboard's connection to a field, with delete at the very start ([KitFieldState.atStart]) deleting what

@@ -73,7 +73,7 @@ final class SettingsDialogs {
     void showAbout() {
         host.question().setTitle("Coinfolio")
                 .setMessage("Coinfolio 3.2 — Vogue Edition\n" + text(R.string.about_version, host.versionName())
-                        + "\n\n" + text(R.string.about_text) + "\n\nFinance meets Art.")
+                        + "\n\n" + text(R.string.about_text) + translated() + "\n\nFinance meets Art.")
                 .setNeutralButton(text(R.string.privacy_policy), (d, w) -> openPrivacyPolicy())
                 .setPositiveButton(text(R.string.close), null).show();
     }
@@ -96,6 +96,11 @@ final class SettingsDialogs {
         }
     }
 
+    /** That the texts were translated by a machine, where they were. */
+    private String translated() {
+        return AppLanguage.getCurrent().getAutomatic() ? "\n\n" + text(R.string.language_automatic) : "";
+    }
+
     /**
      * «Отзыв и предложения»: a letter to the developer in the phone's mail app (FeedbackLetter). With no mail app on
      * the phone, the address is shown instead.
@@ -110,12 +115,17 @@ final class SettingsDialogs {
         }
     }
 
-    /** «Язык»: Russian, English or the phone's language. Applies at once to every screen. */
+    /** «Язык»: the phone's language or one of the app's ([Language]). Applies at once to every screen. */
     void showLanguage() {
-        String[] modes = {AppLanguage.RU, AppLanguage.EN, AppLanguage.SYSTEM};
-        // Language names stay in their own language, so they can be found in either: «Русский» is not translated.
-        CharSequence[] labels = {text(R.string.language_russian), text(R.string.language_english),
-            text(R.string.language_system)};
+        Language[] languages = Language.values();
+        String[] modes = new String[languages.length + 1];
+        CharSequence[] labels = new CharSequence[modes.length];
+        modes[0] = AppLanguage.SYSTEM;
+        labels[0] = text(R.string.language_system);
+        for (int i = 0; i < languages.length; i++) {
+            modes[i + 1] = languages[i].getCode();
+            labels[i + 1] = languages[i].getTitle();   // in its own language, so that everyone finds theirs
+        }
         int selected = Arrays.asList(modes).indexOf(AppLanguage.mode(activity));
         host.question().setTitle(text(R.string.interface_language))
                 .setSingleChoiceItems(labels, selected, (d, index) -> {

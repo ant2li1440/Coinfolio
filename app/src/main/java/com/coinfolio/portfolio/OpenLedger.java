@@ -333,6 +333,6 @@ final class OpenLedger {
     String symbols(List<String> ids) {
         List<String> names = new ArrayList<>();
         for (String id : ids) names.add(asset(id).symbol);
-        return String.join(", ", names);
+        return Texts.list(names);
     }
 }

@@ -18,10 +18,7 @@ import com.coinfolio.portfolio.ui.portfolio.SectionRow
 import com.coinfolio.portfolio.ui.wallets.CoinChoice
 import com.coinfolio.portfolio.ui.wallets.WalletWorth
 import java.math.BigDecimal
-import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * What a connected wallet shows, worked out from what its addresses showed when last read and the last prices: its row
@@ -107,10 +104,10 @@ internal class WalletBlocks(private val context: Context, private val hidden: ()
         val never = unknown.map { it.network.title }.distinct()
         val before = kept.map { "${it.network.title} (${day(it.last?.at)})" }.distinct()
         val lines = listOfNotNull(
-            never.takeIf { it.isNotEmpty() }?.let { text(R.string.networks_not_read, it.joinToString(", ")) },
-            before.takeIf { it.isNotEmpty() }?.let { text(R.string.networks_kept, it.joinToString(", ")) },
+            never.takeIf { it.isNotEmpty() }?.let { text(R.string.networks_not_read, it.listed()) },
+            before.takeIf { it.isNotEmpty() }?.let { text(R.string.networks_kept, it.listed()) },
             (stakes - failed.map { it.network }.toSet()).takeIf { it.isNotEmpty() }?.let { silent ->
-                text(R.string.stakes_not_read, silent.distinct().joinToString(", ") { it.title })
+                text(R.string.stakes_not_read, silent.distinct().listed { it.title })
             },
         )
         return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
@@ -118,7 +115,7 @@ internal class WalletBlocks(private val context: Context, private val hidden: ()
 
     /** The day and time of [at] in this phone's zone: «26.12 09:05». */
     private fun day(at: Long?): String =
-        DAY.format(Instant.ofEpochMilli(at ?: 0).atZone(ZoneId.systemDefault()))
+        Texts.date(context, R.string.date_day_time, at ?: 0, ZoneId.systemDefault())
 
     /**
      * When the wallet was read, that an address of it was not yet, the coins it holds without a price and how many
@@ -132,7 +129,7 @@ internal class WalletBlocks(private val context: Context, private val hidden: ()
         return (if (busy) text(R.string.refreshing_then) else "") +
             text(R.string.updated_at, ExchangesScreen.clock(holdings.readAt)) +
             (if (holdings.unread) text(R.string.then_addresses_unread) else "") +
-            (if (unpriced.isEmpty()) "" else text(R.string.then_no_price, unpriced.joinToString(", "))) +
+            (if (unpriced.isEmpty()) "" else text(R.string.then_no_price, unpriced.listed())) +
             (if (unlisted == 0) "" else Texts.plural(context, R.plurals.then_unlisted, unlisted, unlisted)) +
             (if (empty) text(R.string.then_empty) else "")
     }
@@ -168,8 +165,6 @@ internal class WalletBlocks(private val context: Context, private val hidden: ()
 
         /** Where a coin without a price stands among the others: after all of them. */
         const val NO_PRICE = -1.0
-
-        val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM HH:mm", Locale.ROOT)
     }
 }
 

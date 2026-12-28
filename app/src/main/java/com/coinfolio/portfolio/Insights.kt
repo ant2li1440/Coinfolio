@@ -45,7 +45,8 @@ object Insights {
     private fun pct(v: Double): String {
         val a = abs(v)
         val s = String.format(java.util.Locale.ROOT, if (a >= 9.95) "%.0f" else "%.1f", a)
-        return s.removeSuffix(".0").replace('.', if (Formats.english) '.' else ',') + "%"
+        val style = Formats.numbers
+        return style.placed(style.percent(s.removeSuffix(".0").replace('.', style.decimal)))
     }
     private fun spct(v: Double) = (if (pct(v) == "0%") "" else if (v < 0) "\u2212" else "+") + pct(v)
 
@@ -106,7 +107,7 @@ object Insights {
         }
         out += Paragraph(c.text(R.string.what_drives_risk),
             if (reasons.isEmpty()) c.text(R.string.no_imbalances)
-            else reasons.joinToString(", ").replaceFirstChar { it.uppercase(Texts.locale()) } + ".",
+            else Texts.sentence(reasons.listed().replaceFirstChar { it.uppercase(Texts.locale()) }),
             if (s >= 60) -1 else if (s < 30) 1 else 0)
         out += Paragraph(c.text(R.string.structure),
             c.text(R.string.structure_text, pct(major), pct(alt), pct(stable), pct(meme), meaningful))
@@ -140,8 +141,8 @@ object Insights {
         }
         if (std != null) {
             out += Paragraph(c.text(R.string.volatility),
-                c.text(R.string.typical_daily_move, pct(std)) +
-                    (f.maxDrawdown?.let { c.text(R.string.deepest_drawdown, pct(it)) } ?: "") + ".",
+                Texts.sentence(c.text(R.string.typical_daily_move, pct(std)) +
+                    (f.maxDrawdown?.let { c.text(R.string.deepest_drawdown, pct(it)) } ?: "")),
                 if ((annual ?: 0.0) > 70) -1 else 0)
         }
         val balanceTitle = c.text(if (balanced) R.string.portfolio_balanced else R.string.portfolio_not_balanced)
@@ -151,7 +152,7 @@ object Insights {
                 if (topShare > limit) add(c.text(R.string.largest_position_above, pct(limit)))
                 if (alt > 50) add(c.text(R.string.altcoins_over_half))
                 if (meme > 10) add(c.text(R.string.memecoins_over_10))
-            }.joinToString(", ")),
+            }.listed()),
             if (balanced) 1 else -1)
         out += Paragraph("", c.text(R.string.not_investment_advice))
         return Report(s, level, balanced, out)

@@ -277,7 +277,7 @@ final class ExchangesScreen {
             note = (loading ? text(R.string.refreshing_then) : "")
                     + Texts.get(activity, R.string.updated_at, clock(snap.getAt()))
                     + (snap.getUnpriced().isEmpty() ? ""
-                    : Texts.get(activity, R.string.then_no_price, String.join(", ", snap.getUnpriced())));
+                    : Texts.get(activity, R.string.then_no_price, Texts.list(snap.getUnpriced())));
             String earn = EarnNotes.said(activity, exchange, snap.getEarn());
             if (earn != null) note += "\n" + earn;
         } else if (loading) note = text(R.string.loading_balances);

@@ -137,7 +137,8 @@ final class AccountDeletionDialogs {
 
     /** [typed] is the confirming [word], whatever its case and the spaces around it. */
     static boolean matches(String typed, String word) {
-        return typed.trim().toUpperCase(Locale.ROOT).equals(word.toUpperCase(Locale.ROOT));
+        Locale locale = Texts.locale();   // a Turkish «i» is «İ» in capitals
+        return typed.trim().toUpperCase(locale).equals(word.toUpperCase(locale));
     }
 
     /** The app's text [id] in the language it shows ([Texts]), with [args] in its places. */

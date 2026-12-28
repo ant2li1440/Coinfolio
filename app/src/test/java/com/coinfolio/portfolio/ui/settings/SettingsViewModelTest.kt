@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.ui.settings
 
 import com.coinfolio.portfolio.AppLanguage
+import com.coinfolio.portfolio.Language
 import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.data.SaidCrashReports
 import com.coinfolio.portfolio.data.SaidUsageStats
@@ -25,7 +26,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class SettingsViewModelTest {
-    private val base = SettingsSnapshot("light", AppLanguage.RU, false, "09:00", emptyList(), "3.2.2")
+    private val base = SettingsSnapshot("light", Language.RU.code, false, "09:00", emptyList(), "3.2.2")
 
     private class FakeRepository(var next: SettingsSnapshot) :
         SettingsRepository(android.app.Application(), ::SaidCrashReports, ::SaidUsageStats) {
@@ -58,7 +59,7 @@ class SettingsViewModelTest {
     }
 
     @Test fun subtitlesFollowTheSettings() {
-        val settings = base.copy(theme = "system", language = AppLanguage.EN, dailySummary = true,
+        val settings = base.copy(theme = "system", language = Language.EN.code, dailySummary = true,
             dailySummaryTime = "21:30", connectedExchanges = listOf("Binance", "OKX"), crashReports = true,
             usageStats = true, appLock = true)
         val s = subtitles(SettingsViewModel.rows(settings, CloudStatus("", Tone.MUTED)))
@@ -93,7 +94,7 @@ class SettingsViewModelTest {
     /** Rows built while the app was in Russian say their texts in English once it is in English, as rows built then. */
     @Test fun inEnglishTheRowsSayTheirTextsInEnglish() {
         val sync = CloudStatus("✓ Синхронизировано", Tone.POSITIVE)
-        val snapshots = listOf(base, base.copy(theme = "dark", language = AppLanguage.EN, dailySummary = true,
+        val snapshots = listOf(base, base.copy(theme = "dark", language = Language.EN.code, dailySummary = true,
             dailySummaryTime = "21:30", connectedExchanges = listOf("Binance", "OKX"), crashReports = true,
             usageStats = true),
             base.copy(theme = "system", language = AppLanguage.SYSTEM))

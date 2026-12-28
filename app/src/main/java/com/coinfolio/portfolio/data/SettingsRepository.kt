@@ -13,7 +13,7 @@ import com.coinfolio.portfolio.domain.QuoteRefreshPolicy
 data class SettingsSnapshot(
     /** "light", "dark" or "system". */
     val theme: String,
-    /** [AppLanguage.RU], [AppLanguage.EN] or [AppLanguage.SYSTEM]. */
+    /** The code of a [Language] or [AppLanguage.SYSTEM]. */
     val language: String,
     val dailySummary: Boolean,
     /** "HH:mm". */

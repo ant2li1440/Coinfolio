@@ -183,7 +183,7 @@ class WalletPageTest : WalletsTestBase() {
         answer()
 
         val shown = shown()
-        val day = SimpleDateFormat("dd.MM HH:mm", Locale.ROOT).format(Date(AT))
+        val day = SimpleDateFormat("dd.MM\u00A0HH:mm", Locale.ROOT).format(Date(AT))
         assertTrue(shown.toString(), shown.contains("Сейчас не отвечают, показаны прежние балансы: Solana ($day)"))
         assertTrue(shown.contains(Formats.money(3 * SOL_USD)))
         assertTrue("The coins stay on the list", shown.contains(Formats.quantity(3.0)))

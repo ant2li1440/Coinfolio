@@ -21,7 +21,9 @@ import com.coinfolio.portfolio.AuroraTheme
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.appText
+import com.coinfolio.portfolio.ui.kit.FIGURE_SPACING
 import com.coinfolio.portfolio.ui.kit.KitCheck
+import com.coinfolio.portfolio.ui.kit.spaced
 
 /**
  * Whether usage statistics are sent, as the settings keep it ([read], [write]): the last card's check box. Read once,
@@ -106,7 +108,8 @@ fun OnboardingCard(onboarding: Onboarding, p: AuroraTheme.Palette, privacy: () -
     LoginCardFrame(p) {
         Text(appText(R.string.onboarding_card_of, card + 1, Onboarding.CARDS), style = VogueType.text(13.sp),
             color = Color(muted), modifier = Modifier.padding(vertical = 2.dp))
-        Text(appText(title), style = VogueType.figure(29.sp, FontWeight.SemiBold).copy(letterSpacing = (-0.01).em),
+        Text(appText(title),
+            style = VogueType.figure(29.sp, FontWeight.SemiBold).copy(letterSpacing = spaced(FIGURE_SPACING.em)),
             color = Color(p.text), modifier = Modifier.padding(vertical = 5.dp))
         Column(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (line in lines) Text(appText(line), style = VogueType.text(14.sp), color = Color(muted))

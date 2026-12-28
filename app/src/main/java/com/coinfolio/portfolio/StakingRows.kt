@@ -60,7 +60,7 @@ internal class StakingRows(
 
     /** The networks of a wallet whose stakes could not be read now; null when all could. */
     private fun silent(readings: List<EarnReading>): String? = readings.filter { it.failure != null }.map { it.source }
-        .distinct().takeIf { it.isNotEmpty() }?.let { say.text(R.string.staking_not_read, it.joinToString(", ")) }
+        .distinct().takeIf { it.isNotEmpty() }?.let { say.text(R.string.staking_not_read, it.listed()) }
 
     /** The row of a [stake] on a network: with the address of its validator or pool, cut to its ends. */
     private fun onNetwork(stake: Stake): StakeRow {
@@ -95,7 +95,7 @@ internal class StakingRows(
     private fun row(stake: Stake, where: String, note: String?, opens: Int, open: (() -> Unit)?): StakeRow {
         val position = stake.position
         val conditions = listOfNotNull(position.terms.rate?.let(say::yearly), say.term(position.kind, position.terms))
-        val rewards = position.rewards.joinToString(", ") { say.quantity(it.amount) + " " + it.asset }
+        val rewards = position.rewards.listed { say.quantity(it.amount) + " " + it.asset }
         val lines = listOfNotNull(
             where.ifEmpty { null },
             conditions.joinToString(DOT).ifEmpty { null },

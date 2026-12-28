@@ -56,6 +56,7 @@
     <string name="settings_data_summary">Current quotes, history</string>
     <string name="settings_exchanges_none">Binance, OKX · read-only</string>
     <string name="settings_exchanges_connected">Connected: %1$s</string>
+    <string name="language_automatic">This translation is automatic. A native speaker has not checked it yet.</string>
     <string name="language_system">As on the phone</string>
     <string name="daily_summary_at">Daily summary at %1$s</string>
     <string name="notifications_off">Off</string>
@@ -519,6 +520,7 @@
     <string name="unlock_note_others">There are other releases too, on days the project does not name.</string>
     <string name="date_long">d MMMM yyyy</string>
     <string name="date_month_year">LLLL yyyy</string>
+    <string name="month_and_year">%1$s %2$d</string>
     <string name="date_weekday">EE</string>
     <string name="own_stakes">Marked by you</string>
     <string name="own_stake_add">Mark as staked</string>
@@ -1475,6 +1477,8 @@
     <string name="date_chart_day">d MMM yy</string>
     <string name="date_utc_time">d MMM yyyy HH:mm \'UTC\'</string>
     <string name="date_day">d MMM yyyy</string>
+    <!-- A day of any year with its time. -->
+    <string name="date_day_clock">d MMM yyyy HH:mm</string>
     <string name="date_day_time">d MMM HH:mm</string>
     <!-- Importing a trades file (CSV from an exchange): the question shown before anything is written (TradePreview). -->
     <string name="trades_question">Import the trades?</string>

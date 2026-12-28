@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.data
 
 import com.coinfolio.portfolio.R
+import com.coinfolio.portfolio.Texts
 import com.coinfolio.portfolio.data.Exchanges.Credentials
 import com.coinfolio.portfolio.data.Exchanges.ExchangeException
 import com.coinfolio.portfolio.data.Exchanges.KRAKEN
@@ -196,7 +197,9 @@ internal class KrakenClient(private val c: Credentials) : Exchanges.Client {
                 in REFUSED -> UserTexts.get(R.string.exchange_kraken_key_refused)
                 in BUSY -> UserTexts.get(R.string.exchange_rate_limited, Exchanges.title(KRAKEN))
                 "EAPI:Invalid nonce" -> UserTexts.get(R.string.exchange_kraken_nonce)
-                else -> UserTexts.get(R.string.exchange_http_error_code, Exchanges.title(KRAKEN), HTTP_OK, code) + "."
+                else -> Texts.sentence(
+                    UserTexts.get(R.string.exchange_http_error_code, Exchanges.title(KRAKEN), HTTP_OK, code),
+                )
             },
             code,
         )

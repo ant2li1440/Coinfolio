@@ -7,7 +7,6 @@ import java.time.LocalDate
 import java.time.Year
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** The first year the calendar shows: the first bitcoin was made in January 2009. */
 internal const val FIRST_YEAR = 2009
@@ -26,10 +25,8 @@ class CalendarWords(
     val arrows: Pair<String, String>,
     val heading: Pair<String, String>,
     val today: String,
-    locale: Locale,
+    private val spoken: DateTimeFormatter,
 ) {
-    private val spoken = DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
-
     /** [day] as a screen reader says it: «20 мая 2026». */
     fun say(day: LocalDate): String = spoken.format(day)
 }

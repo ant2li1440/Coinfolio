@@ -26,6 +26,7 @@ import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitOverline
 import com.coinfolio.portfolio.ui.kit.kitType
 import com.coinfolio.portfolio.ui.kit.kitViewSize
+import com.coinfolio.portfolio.ui.kit.nameCapitals
 import kotlin.math.roundToInt
 
 /**
@@ -55,7 +56,7 @@ internal fun Hero(look: CoinHeroLook, colors: KitColors, modifier: Modifier = Mo
     Row(modifier.fillMaxWidth().testTag(COIN_HERO_TAG), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             // The coin's page has no title in its heading row: its name is the heading TalkBack goes to.
-            KitOverline(look.name, colors.muted, Modifier.semantics { heading() })
+            KitOverline(nameCapitals(look.name), colors.muted, Modifier.semantics { heading() })
             Text(
                 look.ticker,
                 Modifier.clipToBounds().fillMaxWidth(),

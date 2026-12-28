@@ -60,7 +60,7 @@ internal object DateFields {
             list(R.array.calendar_months), list(R.array.calendar_weekdays),
             text(R.string.calendar_earlier) to text(R.string.calendar_later),
             text(R.string.date_box_month) to text(R.string.date_box_year),
-            text(R.string.calendar_today), Texts.locale(),
+            text(R.string.calendar_today), Texts.dates(context, R.string.date_long),
         )
     }
 }

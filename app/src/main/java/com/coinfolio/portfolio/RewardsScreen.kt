@@ -51,7 +51,7 @@ internal class RewardsScreen(private val activity: Activity, private val kit: Vi
                 listOfNotNull(say.text(R.string.rewards_counted, RewardBook.DAYS), unpriced(missing)).joinToString("\n")
             }
         }
-        val untold = silent.joinToString(", ") { Exchanges.title(it) }
+        val untold = silent.listed { Exchanges.title(it) }
         val footer = listOfNotNull(
             if (untold.isEmpty()) null else say.text(R.string.rewards_untold, untold),
             say.text(R.string.rewards_footer),
@@ -102,7 +102,7 @@ internal class RewardsScreen(private val activity: Activity, private val kit: Vi
     }
 
     private fun unpriced(assets: List<String>): String? =
-        assets.distinct().joinToString(", ").ifEmpty { null }?.let { say.text(R.string.rewards_unpriced, it) }
+        assets.distinct().listed().ifEmpty { null }?.let { say.text(R.string.rewards_unpriced, it) }
 
     /** How much of each coin came in all, the dearest first. */
     private fun figures(paid: List<Priced>): List<StakeFigure> {
@@ -118,7 +118,7 @@ internal class RewardsScreen(private val activity: Activity, private val kit: Vi
     private fun group(of: Priced): StakeGroup {
         val exchange = of.exchange
         val late = of.told.from > of.told.at - RewardBook.DAYS * DAY_MILLIS
-        val silent = of.told.silent.joinToString(", ") { EarnNotes.product(exchange, it) }
+        val silent = of.told.silent.listed { EarnNotes.product(exchange, it) }
         val notes = listOfNotNull(
             if (silent.isEmpty()) null else say.text(R.string.rewards_silent, silent),
             if (late) say.text(R.string.rewards_from, say.day(of.told.from)) else null,
@@ -134,7 +134,7 @@ internal class RewardsScreen(private val activity: Activity, private val kit: Vi
     private fun day(of: Priced, paid: List<PaidReward>): StakeRow {
         val day = say.day(paid.first().at)
         val coins = paid.groupBy { it.asset }
-            .map { (asset, all) -> say.quantity(all.sumOf { it.amount }) + " " + asset }.joinToString(", ")
+            .map { (asset, all) -> say.quantity(all.sumOf { it.amount }) + " " + asset }.listed()
         val worth = of.value(paid)
         val value = worth?.let(say::money) ?: say.text(R.string.no_price)
         val lines = listOfNotNull(coins, if (worth == null) null else of.unpriced(paid))

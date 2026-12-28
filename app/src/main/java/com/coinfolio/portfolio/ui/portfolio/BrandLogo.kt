@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -110,7 +111,8 @@ private fun wordWidth(px: Float, spacing: Float): Float =
 /**
  * «Coinfolio» in [color] at the type size [size], with [spacing] ems more after each letter, from the start of a
  * box as tall as the text's line was (its ascent and descent each rounded to whole pixels, as Android rounds a
- * font's metrics); [modifier] gives its width. A screen reader reads it as the text it was.
+ * font's metrics), which is at its right in a language read from the right; [modifier] gives its width. A screen
+ * reader reads it as the text it was.
  */
 @Composable
 internal fun BrandLogo(color: Color, size: TextUnit, spacing: Float, modifier: Modifier = Modifier) {
@@ -124,7 +126,8 @@ internal fun BrandLogo(color: Color, size: TextUnit, spacing: Float, modifier: M
             val scale = px / UNITS_PER_EM
             val gap = spacing * px
             // As Android spaces letters: half the room before each letter and half after it.
-            var x = gap / 2
+            val before = if (layoutDirection == LayoutDirection.Rtl) this.size.width - wordWidth(px, spacing) else 0f
+            var x = before + gap / 2
             for (letter in letters) {
                 translate(x, baseline) {
                     scale(scale, scale, Offset.Zero) { drawPath(letter.path, color) }

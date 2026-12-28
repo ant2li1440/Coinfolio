@@ -36,7 +36,9 @@ import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.VogueTheme
 import com.coinfolio.portfolio.VogueType
 import com.coinfolio.portfolio.ui.appText
+import com.coinfolio.portfolio.ui.kit.FIGURE_SPACING
 import com.coinfolio.portfolio.ui.kit.PagePart
+import com.coinfolio.portfolio.ui.kit.spaced
 
 /**
  * The signed-out card: what the app is for, the Google sign-in button and sign-in by a link sent by email, as a part
@@ -80,7 +82,8 @@ fun LoginCard(state: LoginUiState, p: AuroraTheme.Palette, signIn: () -> Unit, e
     val muted = loginMuted(p)
     LoginCardFrame(p) {
         Text(appText(R.string.all_assets_in_one_place), style = VogueType.figure(29.sp, FontWeight.SemiBold)
-            .copy(letterSpacing = (-0.01).em), color = Color(p.text), modifier = Modifier.padding(vertical = 5.dp))
+            .copy(letterSpacing = spaced(FIGURE_SPACING.em)),
+            color = Color(p.text), modifier = Modifier.padding(vertical = 5.dp))
         Text(appText(R.string.sign_in_to_open_portfolio),
             style = VogueType.text(14.sp), color = Color(muted), modifier = Modifier.padding(vertical = 5.dp))
         PrimaryLoginButton(appText(R.string.sign_in_with_google), !state.busy, p, "login.google", signIn)
@@ -124,7 +127,7 @@ internal fun PrimaryLoginButton(label: String, enabled: Boolean, p: AuroraTheme.
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = VogueType.text(14.sp, FontWeight.SemiBold)
-            .copy(letterSpacing = 0.02.em), color = Color(if (enabled) p.primaryText else muted))
+            .copy(letterSpacing = spaced(0.02.em)), color = Color(if (enabled) p.primaryText else muted))
     }
 }
 
@@ -146,6 +149,6 @@ internal fun OutlinedLoginButton(label: String, enabled: Boolean, p: AuroraTheme
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = VogueType.text(14.sp, FontWeight.SemiBold)
-            .copy(letterSpacing = 0.02.em), color = Color(if (enabled) p.text else muted))
+            .copy(letterSpacing = spaced(0.02.em)), color = Color(if (enabled) p.text else muted))
     }
 }

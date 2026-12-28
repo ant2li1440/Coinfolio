@@ -432,7 +432,7 @@ final class PerformanceChartPainter {
     private String dateLabel(long at) { return dateFormat.format(Instant.ofEpochMilli(at)); }
 
     private String axis(double v) {
-        if (type == ChartType.RETURN) return String.format(Locale.US, "%+." + Formats.markDecimals(step) + "f%%", v);
+        if (type == ChartType.RETURN) return Formats.percentMark(v, step);
         String text = Formats.compactMark(v, step);
         return type == ChartType.PROFIT && v > 0 ? "+" + text : text;
     }

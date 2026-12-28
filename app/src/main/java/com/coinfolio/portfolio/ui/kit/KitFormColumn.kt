@@ -489,7 +489,7 @@ private class ColumnLayout(
             var y = ends.first
             placed.forEachIndexed { i, part ->
                 y += above[i]
-                part.place(side, y)
+                part.placeRelative(side, y)
                 y += part.height + below[i]
             }
         }

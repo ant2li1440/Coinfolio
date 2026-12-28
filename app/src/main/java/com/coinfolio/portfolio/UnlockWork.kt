@@ -91,7 +91,7 @@ internal object UnlockWork {
             val who = say.people(unlock.parts.flatMap { it.parties }.distinct())
             val left = say.left(unlock.on, today)
             val told = say.text(R.string.unlock_told, unlock.coin.name, left, amounts.many(unlock), who)
-            if (unlock.relocked) "$told. ${say.note(UnlockNote.RELOCKED)}" else told
+            if (unlock.relocked) "${Texts.sentence(told)} ${say.note(UnlockNote.RELOCKED)}" else told
         }
         val app = Intent(c, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

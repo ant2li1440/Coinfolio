@@ -14,7 +14,7 @@ internal class StakingWords(private val context: Context, private val hidden: ()
         val over = until != null && until < System.currentTimeMillis()
         val stands = stands(kind, over)
         return when {
-            stands != null -> listOfNotNull(text(stands), until?.takeIf { !over }?.let(::back)).joinToString(", ")
+            stands != null -> listOfNotNull(text(stands), until?.takeIf { !over }?.let(::back)).listed()
             until == null -> if (kind == EarnKind.FLEXIBLE) text(R.string.stake_open) else null
             terms.renews == true -> text(R.string.stake_renews, day(until))
             over -> text(R.string.stake_ended, day(until))

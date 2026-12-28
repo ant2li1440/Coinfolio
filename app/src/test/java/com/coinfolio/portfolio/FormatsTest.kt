@@ -32,10 +32,10 @@ class FormatsTest {
         assertEquals("−€6,50", Formats.moneyIn(-6.5, "EUR"))
         assertEquals("0,00 JPY", Formats.moneyIn(-0.0, "JPY"))
         assertEquals("—", Formats.moneyIn(Double.NaN, "ILS"))
-        Formats.english = true
+        Formats.numbers = Language.EN.numbers
         try {
             assertEquals("12,000.00 JPY", Formats.moneyIn(12000.0, "JPY"))
-        } finally { Formats.english = false }
+        } finally { Formats.numbers = Language.RU.numbers }
     }
 
     @Test fun roundingDropsCentsAndDecimalsOnlyWhereTheyDoNotMatter() {
@@ -55,11 +55,11 @@ class FormatsTest {
         assertEquals("—", Formats.unitPrice(null))
         assertEquals("—", Formats.unitPrice(Double.NaN))
         assertEquals("—", Formats.unitPrice(0.0))
-        Formats.english = true
+        Formats.numbers = Language.EN.numbers
         try {
             assertEquals("$0.00001234", Formats.unitPrice(0.000012344))
             assertEquals("$1.2E-15", Formats.unitPrice(1.2e-15))
-        } finally { Formats.english = false }
+        } finally { Formats.numbers = Language.RU.numbers }
     }
 
     @Test fun pricesBelowACentAreInTheDisplayCurrencyWithItsDecimalMark() {
@@ -76,10 +76,10 @@ class FormatsTest {
             assertEquals("₿0,00012345", Formats.unitPrice(6.1725))
             assertEquals("₿0,00002469", Formats.unitPrice(1.2345))
             assertEquals("₿246,9E-12", Formats.unitPrice(0.000012344))
-            Formats.english = true
+            Formats.numbers = Language.EN.numbers
             Formats.currency = "RUB"
             assertEquals("0.001111 ₽", Formats.unitPrice(0.000012344))
-        } finally { Formats.currency = "USD"; Formats.rates = emptyMap(); Formats.english = false }
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap(); Formats.numbers = Language.RU.numbers }
     }
 
     /** The sign of the currency amounts are shown in, or its code; dollars while the chosen one has no rate yet. */
@@ -136,9 +136,9 @@ class FormatsTest {
             assertEquals("€2,50", Formats.unitPriceIn(2.5, "EUR"))
             Formats.rounded = true
             assertEquals("€59\u202F613", Formats.unitPriceIn(59612.76, "EUR"))
-            Formats.english = true
+            Formats.numbers = Language.EN.numbers
             assertEquals("0.1234 GBP", Formats.unitPriceIn(.1234, "GBP"))
-        } finally { Formats.currency = "USD"; Formats.rates = emptyMap(); Formats.english = false }
+        } finally { Formats.currency = "USD"; Formats.rates = emptyMap(); Formats.numbers = Language.RU.numbers }
     }
 
     @Test fun compactAmounts() {

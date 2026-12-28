@@ -150,6 +150,7 @@ class KitDialog(context: Context, private val motion: BooleanSupplier) : Dialog(
             window.setFlags(keyboard, keyboard)
         }
         ownWindowByActivity(window.decorView)
+        AppLanguage.direct(window)
         val narrowest = narrowest(context)
         val frame = ComposeView(context).apply {
             setContent {
