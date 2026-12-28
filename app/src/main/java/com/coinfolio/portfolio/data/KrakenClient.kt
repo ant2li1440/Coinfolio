@@ -4,6 +4,7 @@ import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.Exchanges.Credentials
 import com.coinfolio.portfolio.data.Exchanges.ExchangeException
 import com.coinfolio.portfolio.data.Exchanges.KRAKEN
+import com.coinfolio.portfolio.data.Exchanges.KeyNotReadOnly
 import com.coinfolio.portfolio.data.Exchanges.STABLE
 import com.coinfolio.portfolio.data.Exchanges.request
 import com.coinfolio.portfolio.domain.UserTexts
@@ -38,8 +39,8 @@ private val WITHDRAWAL_CHECK = listOf("asset" to "XBT", "key" to "coinfolio-read
 
 /**
  * Kraken with a key that may only query funds: the spot balances (with those staked or earning), at USD prices of the
- * public pairs. Kraken does not tell a key its permissions, so [verify] asks for two things a read-only key may not
- * do, neither of which changes anything (see [ORDER_CHECK] and [WITHDRAWAL_CHECK]); each must be refused with
+ * public pairs. [verify] reads the permissions Kraken names (GetApiKeyInfo), and asks for two things a read-only key
+ * may not do, neither of which changes anything (see [ORDER_CHECK] and [WITHDRAWAL_CHECK]); each must be refused with
  * "EGeneral:Permission denied". Every answer comes with HTTP 200 and names what went wrong in "error".
  */
 internal class KrakenClient(private val c: Credentials) : Exchanges.Client {
@@ -67,8 +68,11 @@ internal class KrakenClient(private val c: Credentials) : Exchanges.Client {
 
     override fun verify() {
         result(post("Balance", emptyList()))
-        if (allowed("AddOrder", ORDER_CHECK) || allowed("WithdrawInfo", WITHDRAWAL_CHECK)) {
-            throw ExchangeException(UserTexts.get(R.string.exchange_kraken_not_read_only))
+        // What Kraken names tells also of a key that may deposit or lock coins in Earn. The two checks stay besides: a
+        // name the app does not know, or no names at all, must not let a key that trades or withdraws through.
+        val more = KrakenPermissions.more(post("GetApiKeyInfo", emptyList()))
+        if (more || allowed("AddOrder", ORDER_CHECK) || allowed("WithdrawInfo", WITHDRAWAL_CHECK)) {
+            throw KeyNotReadOnly(UserTexts.get(R.string.exchange_kraken_not_read_only))
         }
     }
 
@@ -191,4 +195,21 @@ internal class KrakenClient(private val c: Credentials) : Exchanges.Client {
 
         private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
     }
+}
+
+/** The permissions of a key as Kraken names them ("query-funds", "withdraw-funds", "modify-trades"). */
+internal object KrakenPermissions {
+    /** Words in the names of those that do more than read. */
+    private val DOES =
+        listOf("withdraw", "add", "deposit", "earn", "modify", "create", "close", "cancel", "transfer")
+
+    /** Whether one of the permissions named in [answer] about the key does more than read; no when none is named. */
+    fun more(answer: JSONObject): Boolean {
+        val named = answer.optJSONObject("result")?.optJSONArray("permissions") ?: JSONArray()
+        return (0 until named.length()).any { doesMore(named.optString(it)) }
+    }
+
+    /** Those that read begin with "query"; a name the app does not know is left to the two trials. */
+    private fun doesMore(name: String): Boolean =
+        !name.startsWith("query") && name.split('-', '_').any { word -> DOES.any { word.startsWith(it) } }
 }

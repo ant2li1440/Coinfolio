@@ -46,7 +46,10 @@ object Exchanges {
     class Credentials(val key: String, val secret: String, val passphrase: String = "")
 
     /** A problem the user can act on; [message] is a Russian interface text. */
-    class ExchangeException(message: String) : IOException(message)
+    open class ExchangeException(message: String) : IOException(message)
+
+    /** The key may do more than read: it is not used. */
+    class KeyNotReadOnly(message: String) : ExchangeException(message)
 
     class Balance(val asset: String, val quantity: Double, val price: Double?) {
         val value: Double? get() = price?.let { it * quantity }
@@ -76,13 +79,13 @@ object Exchanges {
     /** Binance key permissions: only reading may be on. */
     @JvmStatic fun binanceReadOnly(restrictions: JSONObject): Boolean {
         if (!restrictions.optBoolean("enableReading")) return false
-        val forbidden = listOf(
-            "enableWithdrawals", "enableSpotAndMarginTrading", "enableInternalTransfer", "enableMargin",
-            "enableFutures", "permitsUniversalTransfer", "enableVanillaOptions", "enablePortfolioMarginTrading",
-            "enableFixApiTrade",
-        )
-        return forbidden.none { restrictions.optBoolean(it) }
+        // By what they are called, so a permission Binance adds one day is refused too until it is known to read.
+        val granted = restrictions.keys().asSequence().filter { it.startsWith("enable") || it.startsWith("permits") }
+        return granted.none { it !in BINANCE_READS && restrictions.optBoolean(it) }
     }
+
+    /** Binance's permissions that only read, by its ordinary API and by the FIX one. */
+    private val BINANCE_READS = setOf("enableReading", "enableFixReadOnly")
 
     /** OKX key permissions ("read_only", "trade", "withdraw"): only reading may be on. */
     @JvmStatic fun okxReadOnly(perm: String): Boolean {
@@ -115,6 +118,7 @@ object Exchanges {
         exchange: String,
         body: String = "",
     ): String {
+        ReadOnlyRequests.check(exchange, method, url, body)
         val reply = try {
             http.send(url, method, headers, body)
         } catch (e: SocketTimeoutException) {
@@ -243,13 +247,16 @@ object Exchanges {
             throw ExchangeException(UserTexts.get(R.string.exchange_fill_key))
         client(exchange, credentials).verify()
         ExchangeKeys.save(c, exchange, credentials)
+        ExchangeKeyCheck(prefs(c)).passed(exchange)
         return refresh(c, exchange)
     }
 
     @JvmStatic fun refresh(c: Context, exchange: String): Snapshot {
         val credentials = ExchangeKeys.load(c, exchange)
             ?: throw ExchangeException(UserTexts.get(R.string.exchange_not_connected, title(exchange)))
-        return load(exchange, client(exchange, credentials)).also { keep(c, it) }
+        val client = client(exchange, credentials)
+        ExchangeKeyCheck(prefs(c)).again(exchange, client)
+        return load(exchange, client).also { keep(c, it) }
     }
 
     /** Keeps [snapshot] as what its exchange holds now, and in the exchange's history where it shows a change. */
@@ -260,7 +267,7 @@ object Exchanges {
 
     @JvmStatic fun disconnect(c: Context, exchange: String) {
         ExchangeKeys.delete(c, exchange)
-        prefs(c).edit().remove("snapshot/$exchange").remove("book/$exchange").apply()
+        prefs(c).edit().remove("snapshot/$exchange").remove("book/$exchange").remove("checked/$exchange").apply()
         ExchangeCorrections.forget(c, exchange)
         ExchangeHistories.forget(c, exchange)
     }

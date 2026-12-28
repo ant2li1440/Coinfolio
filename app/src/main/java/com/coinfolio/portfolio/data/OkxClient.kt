@@ -3,6 +3,7 @@ package com.coinfolio.portfolio.data
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.Exchanges.Credentials
 import com.coinfolio.portfolio.data.Exchanges.ExchangeException
+import com.coinfolio.portfolio.data.Exchanges.KeyNotReadOnly
 import com.coinfolio.portfolio.data.Exchanges.OKX
 import com.coinfolio.portfolio.data.Exchanges.STABLE
 import com.coinfolio.portfolio.data.Exchanges.explain
@@ -36,7 +37,7 @@ internal class OkxClient(private val c: Credentials) : Exchanges.Client {
     override fun verify() {
         val perm = signed("/api/v5/account/config").optJSONObject(0)?.optString("perm") ?: ""
         if (!okxReadOnly(perm)) {
-            throw ExchangeException(UserTexts.get(R.string.exchange_okx_not_read_only))
+            throw KeyNotReadOnly(UserTexts.get(R.string.exchange_okx_not_read_only))
         }
     }
 

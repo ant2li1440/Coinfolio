@@ -1,12 +1,8 @@
 package com.coinfolio.portfolio.data
 
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import com.coinfolio.portfolio.data.wallets.WalletBook
-import java.security.KeyStore
 import java.util.Base64
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
@@ -51,20 +47,8 @@ class SealedText(private val store: WalletBook.Store, private val key: () -> Sec
         private const val TRIES = 2
         private const val IV = 12
         private const val TAG_BITS = 128
-        private const val KEY_BITS = 256
-        private const val KEYSTORE = "AndroidKeyStore"
 
         /** The key named [alias], made when first asked for; it never leaves the phone's key store. */
-        fun phoneKey(alias: String): SecretKey {
-            val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-            (store.getKey(alias, null) as? SecretKey)?.let { return it }
-            val purposes = KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-            val spec = KeyGenParameterSpec.Builder(alias, purposes)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(KEY_BITS).build()
-            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
-            return generator.apply { init(spec) }.generateKey()
-        }
+        fun phoneKey(alias: String): SecretKey = PhoneKey(alias).let { it.existing() ?: it.make() }
     }
 }

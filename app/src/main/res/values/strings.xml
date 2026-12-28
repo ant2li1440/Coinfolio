@@ -1528,7 +1528,8 @@
     <string name="exchange_coinbase_not_read_only">Ключ Coinbase разрешает не только просмотр. Создайте ключ только с разрешением «View».</string>
     <string name="exchange_coinbase_key_refused">Coinbase не приняла ключ. Проверьте ID или имя ключа и его секрет: нужен ключ с разрешением «View».</string>
     <string name="exchange_coinbase_key_format">Секрет ключа Coinbase не распознан. Вставьте его целиком: у Ed25519 — строку из файла ключа (privateKey), у ECDSA — вместе со строками «-----BEGIN EC PRIVATE KEY-----» и «-----END EC PRIVATE KEY-----».</string>
-    <string name="exchange_kraken_not_read_only">Ключ Kraken разрешает не только просмотр: торговлю или вывод. Создайте ключ только с разрешением «Query Funds».</string>
+    <string name="exchange_key_store_busy">Телефон сейчас не отдал сохранённый ключ биржи. Попробуйте ещё раз через минуту.</string>
+    <string name="exchange_kraken_not_read_only">Ключ Kraken разрешает не только просмотр: торговлю, вывод, пополнение или Earn. Создайте ключ только с разрешением «Query Funds».</string>
     <string name="exchange_kraken_key_refused">Kraken не приняла ключ. Проверьте API Key и Private Key: нужен ключ с разрешением «Query Funds».</string>
     <string name="exchange_kraken_key_format">Private Key от Kraken не распознан. Вставьте его целиком, как его показала Kraken.</string>
     <string name="exchange_kraken_nonce">Kraken отклонила запрос (Invalid nonce): похоже, этот ключ используется и в другой программе. Создайте для Coinfolio отдельный ключ.</string>

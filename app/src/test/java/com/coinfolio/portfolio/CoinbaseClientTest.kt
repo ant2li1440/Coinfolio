@@ -220,6 +220,7 @@ class CoinbaseClientTest {
         val more = listOf(
             """{"can_view":true,"can_trade":true,"can_transfer":false}""",
             """{"can_view":true,"can_trade":false,"can_transfer":true}""",
+            """{"can_view":true,"can_trade":false,"can_withdraw":true}""",
             """{"can_view":false,"can_trade":false,"can_transfer":false}""",
             """{}""",
         )
