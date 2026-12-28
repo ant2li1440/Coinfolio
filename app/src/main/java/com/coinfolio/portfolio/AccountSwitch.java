@@ -33,6 +33,7 @@ final class AccountSwitch {
             DailySummary.clear(a);
             Exchanges.clearAll(a);
             AppContainer.of(a).getWalletRepository().forgetAll();
+            AppContainer.of(a).getWalletMoves().forgetAll();
             AppContainer.of(a).getWalletConnector().cancel();
             AppContainer.of(a).getAlerts().forgetAll();
             PriceAlertWork.schedule(a);

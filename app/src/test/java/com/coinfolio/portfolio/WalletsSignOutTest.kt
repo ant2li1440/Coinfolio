@@ -11,6 +11,8 @@ import com.coinfolio.portfolio.data.wallets.WalletChoice
 import com.coinfolio.portfolio.data.wallets.WalletPrices
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -53,9 +55,14 @@ class WalletsSignOutTest {
         assertEquals(listOf("Cold"), keptOnThePhone().map { it.name })
         assertEquals(mapOf("bitcoin" to 1.0), WalletPrices.decode(prices().read())?.usd)
         activity.account.activeUid = "wallet-user"
+        val container = AppContainer.of(activity)
+        container.replaceWalletNetwork({ error("not read") }, { error("not priced") }, Dispatchers.Unconfined)
+        runBlocking { container.walletMoves.read(wallets.addresses) }
+        assertEquals(1, container.walletMoves.state.value.size)
 
         activity.switcher.switchAccount(null as FirebaseUser?)
 
+        assertEquals("The transfers", 0, container.walletMoves.state.value.size)
         assertEquals(emptyList<FollowedAddress>(), wallets.addresses)
         assertEquals(emptyList<ConnectedWallet>(), wallets.wallets)
         assertEquals(emptyList<FollowedAddress>(), keptOnThePhone())

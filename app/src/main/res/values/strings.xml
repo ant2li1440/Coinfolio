@@ -590,6 +590,15 @@
     <string name="wallet_connected">Подключён · только чтение</string>
     <string name="wallet_coins">Монеты</string>
     <string name="wallet_coins_choice">Отмеченные монеты входят в портфель вместе с кошельком. Снимите отметку с тех, которые считать не нужно.</string>
+    <string name="wallet_moves">Последние операции</string>
+    <string name="wallet_moves_all">Показать все</string>
+    <string name="move_came">Пришло</string>
+    <string name="move_left">Ушло</string>
+    <string name="wallet_moves_none">Пока ничего не пришло и не ушло.</string>
+    <string name="wallet_moves_dust">Поступления меньше цента не показаны: обычно это рассылки.</string>
+    <!-- Under the list: some of it is known only from the balances the app has read. -->
+    <string name="wallet_moves_seen">Операции сетей, которые не сообщают их бесплатно (Ethereum и похожие на неё, Aptos, Starknet), и счетов по ключу показаны по изменению остатка. Время — когда приложение его заметило.</string>
+    <string name="wallet_moves_failed">Сейчас не удалось прочитать операции: %1$s.</string>
     <!-- After «обновлено …»: how many addresses and coins of the wallet there are, and how many of its networks were read. -->
     <string name="wallet_found">Адресов: %1$d · монет: %2$d · сетей прочитано: %3$d из %4$d</string>
     <!-- The portfolio a wallet is counted in: on its page and, short, in its row; %1$s, %2$s: portfolios. -->

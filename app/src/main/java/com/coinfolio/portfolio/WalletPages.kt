@@ -7,6 +7,7 @@ import com.coinfolio.portfolio.data.wallets.FollowedAddress
 import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletHoldings
 import com.coinfolio.portfolio.data.wallets.WalletsState
+import com.coinfolio.portfolio.data.wallets.moves.AddressMoves
 import com.coinfolio.portfolio.ui.kit.ButtonLabel
 import com.coinfolio.portfolio.ui.kit.PageAction
 import com.coinfolio.portfolio.ui.kit.PagePart
@@ -18,14 +19,21 @@ import com.coinfolio.portfolio.ui.wallets.ConnectView
 import com.coinfolio.portfolio.ui.wallets.ConnectWays
 import com.coinfolio.portfolio.ui.wallets.WalletActions
 import com.coinfolio.portfolio.ui.wallets.WalletKind
+import com.coinfolio.portfolio.ui.wallets.WalletLists
+import com.coinfolio.portfolio.ui.wallets.WalletMoves
 import com.coinfolio.portfolio.ui.wallets.WalletPage
 import com.coinfolio.portfolio.ui.wallets.WalletView
 
 /**
- * What the pages read the wallets by: what [state] says now; [refresh], which reads every address again; and whether
- * this is under way ([busy]).
+ * What the pages read the wallets by: what [state] says now; [refresh], which reads every address again; whether this
+ * is under way ([busy]); and the last [moves] known, by address.
  */
-internal class WalletReading(val state: () -> WalletsState, val refresh: () -> Unit, val busy: () -> Boolean)
+internal class WalletReading(
+    val state: () -> WalletsState,
+    val refresh: () -> Unit,
+    val busy: () -> Boolean,
+    val moves: () -> Map<String, AddressMoves>,
+)
 
 /**
  * The pages of the wallets: of one connected wallet, what it is worth and holds, the portfolio it is counted in
@@ -43,6 +51,10 @@ internal class WalletPages(
     private val follow = FollowForm(context, host)
     private val ways = WalletWays(context, host, follow, connection)
     private val forms = WalletForms(context, host, follow)
+    private val rows = WalletMoveRows(context) { host.amountsHidden() }
+
+    /** The wallets whose moves are all shown, by id. */
+    private val opened = HashSet<String>()
 
     /** What the page of the wallet [id] is titled; null when it is connected no more. */
     fun title(id: String): String? = connected(id)?.let { reading.state().title(context, it) }
@@ -64,10 +76,20 @@ internal class WalletPages(
                 button(R.string.rename, text(R.string.rename_named, title)) { forms.rename(wallet) },
                 button(R.string.disconnect, text(R.string.disconnect_named, title)) { forms.disconnect(wallet) },
             ),
-            own.map { address(state, it, own.size > 1) },
+            WalletLists(moves(id, own), own.map { address(state, it, own.size > 1) }),
             listOf(text(R.string.only_added_addresses)),
         )
         return WalletPage.part(view, host.look())
+    }
+
+    /** What came to [own], the addresses of the wallet [id], and left them last, with a button that shows the rest. */
+    private fun moves(id: String, own: List<FollowedAddress>): WalletMoves? {
+        val look = rows.look(own, reading.moves(), reading.state().prices, id in opened) ?: return null
+        val more = button(R.string.wallet_moves_all) {
+            opened += id
+            host.redraw()
+        }
+        return WalletMoves(look, more.takeIf { look.left > 0 })
     }
 
     /** The page that connects a wallet of [wallet]'s kind, under its heading. */

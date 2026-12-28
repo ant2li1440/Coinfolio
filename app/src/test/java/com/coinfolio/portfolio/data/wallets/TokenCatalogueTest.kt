@@ -159,6 +159,15 @@ class TokenCatalogueTest {
         }
     }
 
+    /** By its price id a coin is the first network's: the dollar of Ethereum, not another network's bridged one. */
+    @Test fun aCoinOfSeveralNetworksIsAsTheFirstHasIt() {
+        val all = Network.entries.map { it.coin } + Network.entries.flatMap { shipped.of(it) }.map { it.coin }
+        for (first in all.distinctBy { it.priceId }) assertEquals(first, shipped.coin(first.priceId))
+        assertEquals("USDC", shipped.coin("usd-coin")?.ticker)
+        assertTrue("Others write it otherwise", all.any { it.priceId == "usd-coin" && it.ticker != "USDC" })
+        assertNull(shipped.coin("no-such-coin"))
+    }
+
     /** The networks' own coins, which some of them also list as a contract, are not counted a second time. */
     @Test fun noNetworksOwnCoinIsListedAsAToken() {
         assertNull(shipped.find(Network.POLYGON, "0x0000000000000000000000000000000000001010"))

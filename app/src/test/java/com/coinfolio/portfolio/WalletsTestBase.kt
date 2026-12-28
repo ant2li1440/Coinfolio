@@ -18,6 +18,8 @@ import com.coinfolio.portfolio.data.wallets.NetworkReading
 import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletGroup
 import com.coinfolio.portfolio.data.wallets.WalletRepository
+import com.coinfolio.portfolio.data.wallets.moves.MoveTeller
+import com.coinfolio.portfolio.data.wallets.moves.SilentTeller
 import com.coinfolio.portfolio.ui.kit.PagePart
 import java.math.BigDecimal
 import java.time.Duration
@@ -66,6 +68,9 @@ abstract class WalletsTestBase {
     protected var unlisted = 0
     protected var accountAddresses = emptyList<String>()
 
+    /** Tells the last transfers of the addresses: nobody does, unless a test says who. */
+    protected open val transfers: MoveTeller get() = SilentTeller
+
     /** Where the nodes are asked: they answer only when the test lets them. */
     private val nodes = StandardTestDispatcher()
     internal val screen = WalletsScreen(activity, host) { now }
@@ -88,6 +93,7 @@ abstract class WalletsTestBase {
                 }
             },
             nodes,
+            transfers,
         )
     }
 
