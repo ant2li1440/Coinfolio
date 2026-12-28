@@ -35,7 +35,7 @@ class AptosReader(private val transport: WalletTransport, private val catalogue:
         val amount = row.get("amount")
         check(amount is Number) { "an amount as ${amount.toString().take(SHOWN)}" }
         val units = BigDecimal(amount.toString())
-        check(units.signum() >= 0) { "an amount of $units" }
+        check(units.signum() >= 0 && units.stripTrailingZeros().scale() <= 0) { "an amount of $units" }
         return HexAddress.short(row.getString("asset_type")) to units
     }
 

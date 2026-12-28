@@ -162,14 +162,126 @@ class WalletAddressesTest {
         )
     }
 
-    /** Hex with or without 0x, Bitcoin's WIF (both kinds), xprv, Solana's secret key and its key file. */
+    /** On TON «UQ…» and «EQ…» are one address, as is the node's «0:…»; it is followed as wallets show it. */
+    @Test fun tonAddressesAreFollowedAsWalletsShowThem() {
+        val address = valid(AddressKind.TON, "UQABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fIKLE")
+        val master = valid(AddressKind.TON, "Uf8BAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fIF2M")
+        val hash = "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20"
+        assertEquals(
+            List(4) { address } + List(2) { master } +
+                valid(AddressKind.TON, "UQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_p0p") +
+                List(2) { refused(Refusal.TEST_NETWORK) } + List(2) { refused(Refusal.CHECKSUM) },
+            checked(
+                "UQABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fIKLE",
+                "EQABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fIP8B",
+                "0:$hash",
+                "0:${hash.uppercase()}",
+                "Ef8BAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fIABJ",
+                "-1:$hash",
+                "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id/sDs",
+                "kQABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fIESL",
+                "0QABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fIBlO",
+                "UQABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fIKLF",
+                "EgABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fIEtP".replaceFirst("Eg", "EQ"),
+            ),
+        )
+    }
+
+    /** The addresses of CIP-19: those with an account are followed as the account, whichever of them is pasted. */
+    @Test fun cardanoAddressesAreFollowedAsTheirAccounts() {
+        val account = valid(AddressKind.CARDANO, "stake1uyehkck0lajq8gr28t9uxnuvgcqrc6070x3k9r8048z8y5gh6ffgw")
+        val script = valid(AddressKind.CARDANO, "stake178phkx6acpnf78fuvxn0mkew3l0fd058hzquvz7w36x4gtcccycj5")
+        val alone = listOf(
+            "addr1gx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer5pnz75xxcrzqf96k",
+            "addr1vx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzers66hrl8",
+            "addr1w8phkx6acpnf78fuvxn0mkew3l0fd058hzquvz7w36x4gtcyjy7wx",
+        )
+        assertEquals(
+            List(4) { account } + List(3) { script } + alone.map { valid(AddressKind.CARDANO, it) },
+            checked(
+                "addr1qx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3n0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgse35a3x",
+                "addr1z8phkx6acpnf78fuvxn0mkew3l0fd058hzquvz7w36x4gten0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgs9yc0hh",
+                "stake1uyehkck0lajq8gr28t9uxnuvgcqrc6070x3k9r8048z8y5gh6ffgw",
+                "STAKE1UYEHKCK0LAJQ8GR28T9UXNUVGCQRC6070X3K9R8048Z8Y5GH6FFGW",
+                "addr1yx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzerkr0vd4msrxnuwnccdxlhdjar77j6lg0wypcc9uar5d2shs2z78ve",
+                "addr1x8phkx6acpnf78fuvxn0mkew3l0fd058hzquvz7w36x4gt7r0vd4msrxnuwnccdxlhdjar77j6lg0wypcc9uar5d2shskhj42g",
+                "stake178phkx6acpnf78fuvxn0mkew3l0fd058hzquvz7w36x4gtcccycj5",
+                *alone.toTypedArray(),
+            ),
+        )
+    }
+
+    /** A test network's two, a wrong character, a wrong size, the test network's mark, and kinds that do not fit. */
+    @Test fun wrongCardanoAddressesAreRefused() {
+        assertEquals(
+            List(2) { refused(Refusal.TEST_NETWORK) } + List(5) { refused(Refusal.CHECKSUM) },
+            checked(
+                "addr_test1qz2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3n0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgs68faae",
+                "stake_test1uqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qxv6kln",
+                "addr1vx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzers66hrl9",
+                "addr1qyqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qz42jwu",
+                "addr1vqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qa7qr8m",
+                "stake1vyqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qm5x58w",
+                "addr1syqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qc8ujju",
+            ),
+        )
+    }
+
+    /**
+     * Sui, Aptos and Starknet write addresses as a private key is written: such a text is an address only of the
+     * network its owner says it is of. Without «0x» it is always a key.
+     */
+    @Test fun anAddressThatMayBeAKeyIsOnlyFollowedOnTheNetworkItsOwnerSays() {
+        val sui = "0x2F7fe60029c6cea307f1b1ef07a42b6a41055b46c95379d5636143f7451b584e"
+        val starknet = "0x1176a1bd84444c89232ec27754698e5d2e7e1a7f1539f12027f28b23ec9f3d8"
+        assertEquals(List(3) { refused(Refusal.UNCLEAR) }, checked(sui, starknet, "0x" + "1".repeat(41)))
+
+        val whole = "0x01176a1bd84444c89232ec27754698e5d2e7e1a7f1539f12027f28b23ec9f3d8"
+        fun told(kind: AddressKind, vararg texts: String) = texts.map { WalletAddresses.check(it, kind) }
+        assertEquals(
+            listOf(valid(AddressKind.SUI, sui.lowercase()), refused(Refusal.UNKNOWN)),
+            told(AddressKind.SUI, " $sui ", starknet),
+        )
+        assertEquals(
+            listOf(valid(AddressKind.APTOS, sui.lowercase()), valid(AddressKind.APTOS, whole)),
+            told(AddressKind.APTOS, sui, starknet),
+        )
+        val end = "0x800000000000011000000000000000000000000000000000000000000000001"
+        assertEquals(
+            listOf(valid(AddressKind.STARKNET, whole), valid(AddressKind.STARKNET, whole)) +
+                valid(AddressKind.STARKNET, "0x0" + end.drop(2).dropLast(1) + "0") +
+                List(3) { refused(Refusal.UNKNOWN) },
+            told(AddressKind.STARKNET, starknet, whole, end.dropLast(1) + "0", end, sui, "0x0"),
+        )
+        assertEquals(
+            HexAddress.KINDS.map { listOf(refused(Refusal.PRIVATE_KEY), refused(Refusal.EMPTY)) },
+            HexAddress.KINDS.map { told(it, sui.drop(2), " ") },
+        )
+    }
+
+    /** The private keys of these networks that say so themselves. */
+    @Test fun namedPrivateKeysAreRefused() {
+        val hex = "0c28fca386c7a227600b2fe50b7cae11ec86d3bf1fbe471be89827e19d72aa1d"
+        val keys = listOf(
+            "suiprivkey1qqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8p3xgengr7z5p3",
+            "ed25519-priv-0x$hex",
+            "secp256k1-priv-0x$hex",
+            "addr_sk1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3cvfjxv6qwnjkrv",
+            "ed25519_sk1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3cvfjxv6q4k2sez",
+            "root_xsk1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3cvfjxv6q4k2sez",
+            "xprv1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3cvfjxv6q4k2sez",
+        )
+        assertEquals(keys.map { refused(Refusal.PRIVATE_KEY) }, checked(*keys.toTypedArray()))
+    }
+
+    /** Hex without 0x, Bitcoin's WIF (both kinds), xprv, Solana's secret key and its key file. */
     @Test fun privateKeysAreRefused() {
         val hex = "0c28fca386c7a227600b2fe50b7cae11ec86d3bf1fbe471be89827e19d72aa1d"
         assertEquals(
             List(7) { refused(Refusal.PRIVATE_KEY) },
             checked(
                 hex,
-                "0x" + hex.uppercase(),
+                hex.uppercase(),
                 "5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ",
                 "KwdMAjGmerYanjeui5SHS7JkmpZvVipYvB2LJGU1ZxJwYvP98617",
                 "xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6" +

@@ -39,7 +39,8 @@ enum class Refusal {
 sealed interface AddressCheck {
     /**
      * An address of [kind], written as [text] is kept and shown: an Ethereum-like one with the letter case of its
-     * checksum (EIP-55), one in Bech32 in lower case, others as typed.
+     * checksum (EIP-55), one in Bech32 in lower case, a Cardano one as its account, one on TON as wallets show it, one
+     * of [HexAddress] with all its digits, others as typed.
      */
     data class Valid(val kind: AddressKind, val text: String) : AddressCheck
 
@@ -102,11 +103,11 @@ object WalletAddresses {
         val text = typed.trim()
         return when {
             text.isEmpty() -> AddressCheck.Refused(Refusal.EMPTY)
-            told in HexAddress.KINDS && told != null -> HexAddress.check(text, told)
-            HexAddress.looks(text) -> AddressCheck.Refused(Refusal.UNCLEAR)
             SecretTexts.isWords(text) -> AddressCheck.Refused(Refusal.SECRET_WORDS)
             SecretTexts.isKey(text) -> AddressCheck.Refused(Refusal.PRIVATE_KEY)
             EXTENDED.matches(text) -> AddressCheck.Refused(Refusal.EXTENDED_KEY)
+            told != null && told in HexAddress.KINDS -> HexAddress.check(text, told)
+            HexAddress.looks(text) -> AddressCheck.Refused(Refusal.UNCLEAR)
             EVM.matches(text) -> evm(text.substring(2))
             BECH32.matches(text) -> bech32(text)
             CardanoAddress.looks(text) -> CardanoAddress.check(text)

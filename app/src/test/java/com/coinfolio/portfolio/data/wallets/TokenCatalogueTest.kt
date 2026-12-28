@@ -80,6 +80,11 @@ class TokenCatalogueTest {
             Network.DOGECOIN to 0,
             Network.TRON to 25,
             Network.XRP to 11,
+            Network.TON to 29,
+            Network.CARDANO to 14,
+            Network.SUI to 42,
+            Network.APTOS to 16,
+            Network.STARKNET to 27,
         )
         assertEquals(sizes, Network.entries.associateWith { shipped.of(it).size })
         for (network in Network.entries) {
@@ -88,13 +93,37 @@ class TokenCatalogueTest {
             assertEquals(network.name, contracts.size, contracts.distinct().size)
             for (token in tokens) {
                 val name = "$network ${token.coin.ticker} ${token.contract}"
-                // On the XRP Ledger a token is a currency and the address that issued it.
-                val check = WalletAddresses.check(token.contract.substringAfter("."))
-                assertEquals(name, network.kind, (check as? AddressCheck.Valid)?.kind)
+                assertTrue(name, wellWritten(network, token.contract))
                 assertTrue(name, token.coin.ticker.isNotBlank() && token.coin.priceId.isNotBlank())
                 assertTrue(name, token.coin.decimals in 0..36)
             }
         }
+    }
+
+    /**
+     * A token's contract is an address, but on the XRP Ledger a currency and the address that issued it, on Sui and
+     * Aptos one with a name after it, or not, and on Cardano a policy and a name in hex.
+     */
+    private fun wellWritten(network: Network, contract: String): Boolean {
+        if (network == Network.CARDANO) return Regex("[0-9a-f]{56}([0-9a-f]{2}){0,32}").matches(contract)
+        val address = contract.substringAfter(".").takeIf { network == Network.XRP } ?: contract.substringBefore("::")
+        return (WalletAddresses.check(address, network.kind) as? AddressCheck.Valid)?.kind == network.kind
+    }
+
+    /** One contract on TON, Sui, Aptos or Starknet is written in several ways. */
+    @Test fun aContractIsFoundHoweverItIsWritten() {
+        val usdt = "0:B113A994B5024A16719F69139328EB759596C38A25F59028B146FECDC3621DFE"
+        val expected = listOf(
+            Triple(Network.TON, usdt, "USDT"),
+            Triple(Network.TON, "UQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_p0p", "USDT"),
+            Triple(Network.STARKNET, "0x49D36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7", "ETH"),
+            Triple(Network.SUI, "0x${WAL.drop(2).uppercase()}::wal::WAL", "WAL"),
+        )
+        expected.forEach { (network, contract, ticker) ->
+            assertEquals(contract, ticker, shipped.find(network, contract)?.coin?.ticker)
+        }
+        assertNull(shipped.find(Network.SUI, "$WAL::WAL::wal"))
+        assertNull(shipped.find(Network.TON, "0:nothing"))
     }
 
     /** The list's decimals were read from the networks: for the tokens listed by hand they are CoinGecko's own. */
@@ -135,5 +164,9 @@ class TokenCatalogueTest {
         assertNull(shipped.find(Network.POLYGON, "0x0000000000000000000000000000000000001010"))
         assertNull(shipped.find(Network.ZKSYNC, "0x000000000000000000000000000000000000800a"))
         assertNull(shipped.find(Network.OPTIMISM, "0xdeaddeaddeaddeaddeaddeaddeaddeaddead0000"))
+    }
+
+    private companion object {
+        const val WAL = "0x356a26eb9e012a68958082340d4c4116e7f55615cf27affcff209cf0ae544f59"
     }
 }
