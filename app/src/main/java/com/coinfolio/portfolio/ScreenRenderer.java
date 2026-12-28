@@ -94,7 +94,7 @@ final class ScreenRenderer {
                 user == null ? PageRoute.SIGN_IN : nav.route());
         drawn = true;
         attachScreen(user);
-        a.tabs.drawn(user != null && (nav.nftList()
+        a.tabs.drawn(user != null && (nav.nftList() || nav.showing("unlocks")
                 || mainTab && ("settings".equals(nav.selectedSection) || a.services.sync().ready())));
         // Every page, the sign-in page too, is drawn by Compose; it gathers its parts here.
         List<PagePart> parts = new ArrayList<>();
@@ -186,6 +186,12 @@ final class ScreenRenderer {
         } else if ("nft".equals(section)) {
             header.addBack(parts, text(R.string.nfts));
             parts.add(pages.nfts().item());
+        } else if ("unlocks".equals(section)) {
+            header.addBack(parts, text(R.string.unlocks));
+            parts.add(pages.unlocks().part());
+        } else if ("unlock".equals(section)) {
+            header.addBack(parts, text(R.string.unlocks));
+            parts.add(pages.unlocks().coin());
         } else if ("security".equals(section)) {
             header.addBack(parts, text(R.string.security));
             parts.add(pages.security().part());

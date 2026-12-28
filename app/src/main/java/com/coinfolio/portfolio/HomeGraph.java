@@ -62,6 +62,7 @@ final class HomeGraph {
             @Override public List<SectionRow> wallets(){return HomeGraph.this.wallets().homeRows();}
             @Override public PagePart staking(){return HomeGraph.this.staking().entry();}
             @Override public PagePart nfts(){return HomeGraph.this.nfts().entry();}
+            @Override public PagePart unlocks(){return HomeGraph.this.unlocks().entry();}
             /** «Биржи и кошельки»: where exchanges and wallets are connected. */
             @Override public void openExchangeSettings(){a.nav.selectedSection="exchanges";render();}
             @Override public void refreshExchanges(){exchanges().refreshStale();}
@@ -166,6 +167,30 @@ final class HomeGraph {
             @Override public void redraw(){if(a.nav.nftList()||a.nav.showing("nft"))a.requestRender();}
         },nftMemory);
         return nftScreen;
+    }
+
+    /** «Разлоки токенов», the schedule of one coin and the rows that open them; created with the activity. */
+    private UnlocksScreen unlocksScreen;
+
+    /** What is open in it: restored with the screen before the page itself can be made. */
+    final UnlockMemory unlockMemory=new UnlockMemory();
+
+    UnlocksScreen unlocks(){
+        if(unlocksScreen==null)unlocksScreen=new UnlocksScreen(a,a.kit,new UnlocksHost(){
+            @Override public WalletsLook look(){return pageLook();}
+            @Override public Set<String> held(){return heldCoins().keySet();}
+            @Override public void open(String section){
+                a.nav.openOver(section);
+                a.render();
+            }
+            @Override public void browse(String address){
+                a.pages.settingsPage().dialogs().openPage(R.string.unlock_source,address);
+            }
+            @Override public void askNotifications(){a.pages.settingsPage().requestNotifications();}
+            @Override public kotlinx.coroutines.CoroutineScope scope(){return a.account.scope();}
+            @Override public void redraw(){if(a.nav.unlocks())a.requestRender();}
+        },unlockMemory);
+        return unlocksScreen;
     }
 
     /** How much the open portfolio holds of each coin, by its records and its exchanges and wallets; the most first. */

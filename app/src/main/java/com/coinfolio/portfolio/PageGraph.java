@@ -86,6 +86,8 @@ final class PageGraph {
     StakingScreen staking() { return home.staking(); }
     NftScreen nfts() { return home.nfts(); }
     NftMemory nftMemory() { return home.nftMemory; }
+    UnlocksScreen unlocks() { return home.unlocks(); }
+    UnlockMemory unlockMemory() { return home.unlockMemory; }
 
     OwnStakeForm ownStakes() { return home.ownStakes(); }
     WalletsScreen wallets() { return home.wallets(); }
@@ -390,6 +392,7 @@ final class PageGraph {
             @Override public OwnStakeForm ownStakes(){return PageGraph.this.ownStakes();}
             @Override public boolean backToExchange(){return a.nav.overExchange();}
             @Override public AssetLine line(String coin){return PageGraph.this.line(coin);}
+            @Override public PagePart unlocks(String coin){return PageGraph.this.unlocks().entryOf(coin);}
             @Override public void openExchange(String exchange){
                 a.nav.open(Holders.page(exchange));
                 a.render();

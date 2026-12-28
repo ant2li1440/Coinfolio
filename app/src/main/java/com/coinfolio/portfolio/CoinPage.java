@@ -107,6 +107,10 @@ final class CoinPage {
         default AssetLine line(String coin) {
             return null;
         }
+        /** The row that opens the unlocks of [coin]; null, as by default, when the calendar tells of none. */
+        default PagePart unlocks(String coin) {
+            return null;
+        }
         /** Opens the page of [exchange]; by default nothing is opened. */
         default void openExchange(String exchange) {}
     }
@@ -222,6 +226,8 @@ final class CoinPage {
         parts.add(figures.getStatement());
         PagePart held = held(line);
         if (held != null) parts.add(held);
+        PagePart unlocks = host.unlocks(id);
+        if (unlocks != null) parts.add(unlocks);
         parts.add(host.history(id, text(R.string.history), HISTORY_TOP));
     }
 

@@ -83,11 +83,15 @@ final class SettingsDialogs {
      * With no browser on the phone, its address is shown instead, to be typed elsewhere.
      */
     void openPrivacyPolicy() {
-        String url = text(R.string.privacy_policy_url);
+        openPage(R.string.privacy_policy, text(R.string.privacy_policy_url));
+    }
+
+    /** The page [url] in the browser; with no browser on the phone, its address under [title]. */
+    void openPage(int title, String url) {
         try {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (ActivityNotFoundException ignored) {
-            host.question().setTitle(text(R.string.privacy_policy)).setMessage(text(R.string.link_not_opened, url))
+            host.question().setTitle(text(title)).setMessage(text(R.string.link_not_opened, url))
                     .setPositiveButton(text(R.string.close), null).show();
         }
     }

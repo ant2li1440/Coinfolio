@@ -116,6 +116,11 @@ open class SettingsRepository(
 
     open fun setDailySummaryTime(hour: Int, minute: Int) = DailySummary.setTime(context, hour, minute)
 
+    /** Whether the user is reminded on the eve of an unlock of a coin they have; off until they turn it on. */
+    open fun unlockReminders(): Boolean = device.getBoolean(KEY_UNLOCK_REMINDERS, false)
+
+    open fun setUnlockReminders(on: Boolean) { device.edit().putBoolean(KEY_UNLOCK_REMINDERS, on).apply() }
+
     // ------------------------------------------------------------------ crash reports
 
     /** Whether the user agreed to send crash reports; no one has until they turn them on. */
@@ -164,6 +169,7 @@ open class SettingsRepository(
         const val KEY_CRASH_REPORTS = "sendCrashReports"
         const val KEY_USAGE_STATS = "sendUsageStats"
         const val KEY_EYE_KEEPS_PERCENTS = "eyeKeepsPercents"
+        const val KEY_UNLOCK_REMINDERS = "unlockReminders"
         const val KEY_NFT_PICTURES = "nftPictures"
     }
 }
