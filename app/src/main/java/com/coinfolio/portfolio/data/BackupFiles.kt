@@ -35,32 +35,50 @@ fun interface FileCheck {
 @Suppress("TooManyFunctions") // each public one writes or reads one kind of copy, in a suspend form or an activity's
 class BackupFiles(private val resolver: ContentResolver, private val io: CoroutineDispatcher = Dispatchers.IO) {
 
-    /** Writes [backup] as indented UTF-8 JSON, replacing what [uri] held. */
-    suspend fun writeJson(uri: Uri, backup: BackupJson, savedAt: String) {
-        val text = withContext(io) { backup.encode(savedAt).toString(2) }
-        writeText(uri, text)
-    }
+    /** Writes [backup] as indented UTF-8 JSON, under [key]'s password when given, replacing what [uri] held. */
+    suspend fun writeJson(uri: Uri, backup: BackupJson, savedAt: String, key: SealedBackup.Key? = null) =
+        writeText(uri, encoded(backup, savedAt, key))
+
+    private suspend fun encoded(backup: BackupJson, savedAt: String, key: SealedBackup.Key?): String =
+        withContext(io) {
+            val text = backup.encode(savedAt).toString(2)
+            if (key == null) text else SealedBackup.seal(text, key)
+        }
 
     suspend fun writeXlsx(uri: Uri, sheets: List<XlsxExport.Sheet>) = withContext(io) {
         open(uri).use { XlsxExport.write(it, sheets) }
     }
 
-    /** Reads and decodes a backup of any supported version; [check] runs first when given. */
-    suspend fun readJson(uri: Uri, check: FileCheck? = null): BackupJson = withContext(io) {
+    /**
+     * Reads and decodes a backup of any supported version; [check] runs first when given. One under a password is
+     * opened with [password]; without it, SealedBackup.PasswordNeeded says that one is needed.
+     */
+    suspend fun readJson(uri: Uri, check: FileCheck? = null, password: String? = null): BackupJson = withContext(io) {
         check?.run()
-        BackupJson.decode(readText(uri, LIMIT, R.string.backup_file_over_5mb))
+        val text = readText(uri, SealedBackup.LIMIT, R.string.backup_file_over_5mb)
+        BackupJson.decode(
+            if (SealedBackup.isSealed(text)) {
+                SealedBackup.open(text, password ?: throw SealedBackup.PasswordNeeded())
+            } else if (text.length > LIMIT) {
+                throw IOException(UserTexts.get(R.string.backup_file_over_5mb))
+            } else {
+                text
+            },
+        )
     }
 
     /**
-     * Encodes [backup], then writes it only if [stillWanted] (asked on the main thread, as the
-     * account may change meanwhile). [done] gets null after a write, the error otherwise, and is
-     * not called when the write was dropped.
+     * Encodes [backup] saved at [savedAt], under [key]'s password when given, then writes it only if [stillWanted]
+     * (asked on the main thread, as the account may change meanwhile). [done] gets null after a write, the error
+     * otherwise, and is not called when the write was dropped.
      */
+    @JvmOverloads
+    @Suppress("LongParameterList") // the copy is three of them: what it holds, when it was saved and its password's key
     fun writeJsonIn(owner: LifecycleOwner, uri: Uri, backup: BackupJson, savedAt: String,
-                    stillWanted: BooleanSupplier, done: Consumer<Exception?>): Job =
+                    stillWanted: BooleanSupplier, key: SealedBackup.Key? = null, done: Consumer<Exception?>): Job =
         owner.lifecycleScope.launch {
             val error = attempt {
-                val text = withContext(io) { backup.encode(savedAt).toString(2) }
+                val text = encoded(backup, savedAt, key)
                 if (!stillWanted.asBoolean) return@launch
                 writeText(uri, text)
             }
@@ -72,13 +90,14 @@ class BackupFiles(private val resolver: ContentResolver, private val io: Corouti
 
     /**
      * [done] gets the decoded backup, or null and the reason it could not be read, on [scope]'s thread; when
-     * [scope] is cancelled first, it gets nothing.
+     * [scope] is cancelled first, it gets nothing. A backup under a password is opened with [password].
      */
-    fun readJsonIn(scope: CoroutineScope, uri: Uri, check: FileCheck?,
+    @JvmOverloads
+    fun readJsonIn(scope: CoroutineScope, uri: Uri, check: FileCheck?, password: String? = null,
                    done: BiConsumer<BackupJson?, Exception?>): Job =
         scope.launch {
             var backup: BackupJson? = null
-            val error = attempt { backup = readJson(uri, check) }
+            val error = attempt { backup = readJson(uri, check, password) }
             done.accept(backup, error)
         }
 

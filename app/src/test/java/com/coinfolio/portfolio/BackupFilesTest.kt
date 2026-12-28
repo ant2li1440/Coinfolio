@@ -91,10 +91,10 @@ class BackupFilesTest {
         var checked = false
         val uri = file("v1.json", "not even json")
         try {
-            files.readJson(uri) {
+            files.readJson(uri, check = {
                 checked = true
                 throw IOException("Файл повреждён.")
-            }
+            })
             fail("the check did not refuse the file")
         } catch (e: IOException) {
             assertEquals("Файл повреждён.", e.message)

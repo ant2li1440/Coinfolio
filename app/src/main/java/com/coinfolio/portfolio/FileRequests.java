@@ -9,7 +9,7 @@ import android.os.Bundle;
 /**
  * A JSON export, a JSON import, an Excel export, a trades file or a gains report (CSV or Excel) asked of the system
  * file picker. The request remembers the account that asked, and what was chosen before (a gains report's year and
- * method); the chosen file waits until that account's ledger is fully
+ * method, a copy under a password); the chosen file waits until that account's ledger is fully
  * loaded, because the picker can return after the screen was recreated and before Firebase has
  * delivered a complete snapshot. Both survive recreation in the saved state.
  */
@@ -35,7 +35,8 @@ final class FileRequests {
         boolean ledgerReady();
         /** The last write succeeded, so an export would not miss changes. */
         boolean exportReady();
-        void writeExport(Uri uri);
+        /** Writes the JSON copy, under a password when [detail] says so (BackupActions.SEALED). */
+        void writeExport(Uri uri, String detail);
         void readImport(Uri uri);
         void writeExcel(Uri uri);
         void readTrades(Uri uri);
@@ -51,7 +52,7 @@ final class FileRequests {
     /** The picker is open for this account and kind. */
     String fileRequestUid;
     int fileRequestKind;
-    /** What the request is for besides its kind (a gains report's year and method), or null. */
+    /** What the request is for besides its kind (a gains report's year and method, BackupActions.SEALED), or null. */
     String fileRequestDetail;
     /** A file was chosen and waits for this account's ledger. */
     String deferredFileUid;
@@ -143,7 +144,7 @@ final class FileRequests {
                 host.toast(text(R.string.file_request_save_failed));
                 return;
             }
-            host.writeExport(uri);
+            host.writeExport(uri, detail);
         } else if (kind == IMPORT) {
             host.readImport(uri);
         } else if (kind == EXCEL) {

@@ -44,7 +44,7 @@ class FileRequestsTest {
         override fun amountsHidden() = hidden
         override fun ledgerReady() = ready
         override fun exportReady() = saved
-        override fun writeExport(uri: Uri) { done += "export $uri" }
+        override fun writeExport(uri: Uri, detail: String?) { done += "export ${detail.orEmpty()}$uri" }
         override fun readImport(uri: Uri) { done += "import $uri" }
         override fun writeExcel(uri: Uri) { done += "excel $uri" }
         override fun readTrades(uri: Uri) { done += "trades $uri" }
@@ -64,6 +64,15 @@ class FileRequestsTest {
         assertEquals("Only the grant flags are kept", Intent.FLAG_GRANT_READ_URI_PERMISSION, keptFlags)
         assertNull(files.deferredFileUri)
         assertTrue(toasts.isEmpty())
+    }
+
+    /** Also after the app was closed while the file was chosen: a copy meant to have a password never comes without. */
+    @Test fun aCopyUnderAPasswordIsStillOneWhenItsFileIsChosen() {
+        files.asked(FileRequests.EXPORT, BackupActions.SEALED)
+        val again = FileRequests(RuntimeEnvironment.getApplication(), host)
+        again.restore(Bundle().also(files::save))
+        again.answered(FileRequests.EXPORT, Activity.RESULT_OK, chosen())
+        assertEquals(listOf("export sealed$file"), done)
     }
 
     @Test fun otherRequestsAndCancelledPickersAreNotFileRequests() {

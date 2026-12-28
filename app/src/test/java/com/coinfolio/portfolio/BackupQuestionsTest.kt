@@ -103,6 +103,8 @@ class BackupQuestionsTest {
             asked += "folder" to intent
         }
         override fun question(): KitDialog.Builder = dialogs.question()
+        override fun formLook() = kit.formLook()
+        override fun showForm(dialog: KitDialog) = dialogs.showForm(dialog)
         override fun showActions(title: String, message: String?, labels: Array<String>, actions: Array<Runnable>) {
             this@BackupQuestionsTest.actions = actions
         }
@@ -145,10 +147,12 @@ class BackupQuestionsTest {
         return ShadowDialog.getLatestDialog()
     }
 
-    /** What [dialog] says: its title, its message and its buttons from the one that goes back. */
+    /**
+     * What [dialog] says: its title, its message (a form's first note) and its buttons from the one that goes back.
+     */
     private fun said(dialog: Dialog) = listOf(
         UiDialogs.title(dialog),
-        UiDialogs.message(dialog),
+        UiDialogs.message(dialog) ?: UiNodes.texts(dialog.window!!.decorView)[1].value,
         UiDialogs.negative(dialog).text,
         UiDialogs.positive(dialog).text,
     )
@@ -175,7 +179,7 @@ class BackupQuestionsTest {
     /** «Резервная копия» → «Выбрать папку для копий». */
     private fun chooseFolder() {
         copies.showSettings()
-        actions[5].run()
+        actions[6].run()
     }
 
     /** The copy is chosen with «Импорт JSON» and read. */
@@ -208,7 +212,7 @@ class BackupQuestionsTest {
 
     @Test fun theTradesRowAsksForATradesFileAtOnce() {
         copies.showSettings()
-        actions[4].run()
+        actions[5].run()
         val (what, intent) = asked.single()
         assertEquals("file ${BackupActions.TRADES}", what)
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
@@ -276,13 +280,14 @@ class BackupQuestionsTest {
         val list = exportList()
 
         assertEquals("drawn by Compose", "KitDialog", list.javaClass.simpleName)
-        assertEquals(listOf("Экспорт", listOf(EXCEL_ROW, JSON_ROW, GAINS_ROW), "Отмена", false), offered(list))
+        val rows = listOf(EXCEL_ROW, SEALED_ROW, JSON_ROW, GAINS_ROW)
+        assertEquals(listOf("Экспорт", rows, "Отмена", false), offered(list))
         press(UiDialogs.negative(list))
         assertFalse("«Отмена» closes the list", list.isShowing)
         assertEquals("«Отмена» asks for no file", emptyList<String>(), asked.map { it.first })
 
         val again = exportList()
-        assertTrue(UiDialogs.choose(again, 1))
+        assertTrue(UiDialogs.choose(again, 2))
         val warning = question()
         assertFalse("A choice closes the list", again.isShowing)
         assertEquals("JSON warns first", "Экспортировать реальные данные?", UiDialogs.title(warning))
@@ -293,6 +298,7 @@ class BackupQuestionsTest {
 
         val rows = listOf(
             "Excel (.xlsx) — spreadsheets to view",
+            "Password-protected copy — the same JSON, encrypted",
             "JSON — a backup to import",
             "Gains report for taxes — FIFO, LIFO or average",
         )
@@ -330,6 +336,7 @@ class BackupQuestionsTest {
             "Совпадающие записи обновятся, остальные добавятся. Текущие операции и локальная история не удаляются."
         const val SAVED_AT = "2026-06-02T00:00:00Z"
         const val EXCEL_ROW = "Excel (.xlsx) — таблицы для просмотра"
+        const val SEALED_ROW = "Копия под паролем — тот же JSON, но зашифрован"
         const val JSON_ROW = "JSON — резервная копия для импорта"
         const val GAINS_ROW = "Отчёт о прибыли для налогов — FIFO, LIFO или средняя"
 

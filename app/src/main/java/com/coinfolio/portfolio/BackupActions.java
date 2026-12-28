@@ -8,6 +8,7 @@ import androidx.lifecycle.LifecycleOwner;
 
 import com.coinfolio.portfolio.data.BackupJson;
 import com.coinfolio.portfolio.data.FileCheck;
+import com.coinfolio.portfolio.data.SealedBackup;
 import com.coinfolio.portfolio.data.XlsxExport;
 import com.coinfolio.portfolio.domain.Deal;
 import com.coinfolio.portfolio.domain.DisplayLedger;
@@ -29,7 +30,6 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 import kotlinx.coroutines.CoroutineDispatcher;
-import kotlinx.coroutines.CoroutineScope;
 import kotlinx.coroutines.Dispatchers;
 
 /**
@@ -41,7 +41,7 @@ import kotlinx.coroutines.Dispatchers;
  */
 final class BackupActions {
     /** What the copies need from the activity. */
-    interface Host {
+    interface Host extends BackupPassword.Host {
         /** Says why when amounts are hidden. */
         boolean requireRevealed();
         /** Says why while the ledger is loading. */
@@ -50,8 +50,6 @@ final class BackupActions {
         boolean exportReady();
         /** True while the account that started an action is still the signed-in one. */
         BooleanSupplier session();
-        /** Where the open account's work runs; cancelled when another account or portfolio is opened. */
-        CoroutineScope sessionScope();
         boolean amountsHidden();
         /** The open portfolio's name; null for the main one. */
         String bookName();
@@ -77,8 +75,6 @@ final class BackupActions {
         }
         /** Opens the system folder picker for automatic copies. */
         void requestFolder(Intent intent);
-        /** A question (a title, a text and buttons), drawn by Compose (AccountDialogs.question). */
-        KitDialog.Builder question();
         /** A settings list whose rows run only for the account that opened it. */
         void showActions(String title, String message, String[] labels, Runnable[] actions);
         void toast(String message);
@@ -90,6 +86,8 @@ final class BackupActions {
         }
     }
 
+    /** What an export's request says when the copy is to be under a password (its detail). */
+    static final String SEALED = "sealed";
     static final int EXPORT = 11, IMPORT = 12, EXCEL = 15, TRADES = 16, GAINS_CSV = 17, GAINS_XLSX = 18;
 
     private final Activity activity;
@@ -100,6 +98,7 @@ final class BackupActions {
     final TradeFileActions trades;
     /** «Отчёт о прибыли для налогов». */
     final GainsActions gains;
+    private final BackupPassword password;
 
     BackupActions(Activity activity, Host host) {
         this(activity, host, Dispatchers.getIO());
@@ -112,6 +111,7 @@ final class BackupActions {
         this.disk = disk;
         trades = new TradeFileActions(activity, host);
         gains = new GainsActions(activity, host);
+        password = new BackupPassword(activity, host);
     }
 
     private AppContainer app() {
@@ -135,19 +135,25 @@ final class BackupActions {
         String folderAction = text(backups != null && backups.hasFolder() ? R.string.disconnect_folder
                 : R.string.choose_backup_folder);
         host.showActions(text(R.string.backup), backups == null ? null : backups.error(),
-                new String[]{text(R.string.local_versions), text(R.string.export_excel), text(R.string.export_json),
-                        text(R.string.import_json), text(R.string.import_trades), folderAction},
-                new Runnable[]{this::showLocalVersions, this::exportExcel, this::exportJson, this::importJson,
-                        trades::choose, this::chooseFolder});
+                new String[]{text(R.string.local_versions), text(R.string.export_sealed), text(R.string.export_json),
+                        text(R.string.import_json), text(R.string.export_excel), text(R.string.import_trades),
+                        folderAction},
+                new Runnable[]{this::showLocalVersions, this::exportSealed, this::exportJson, this::importJson,
+                        this::exportExcel, trades::choose, this::chooseFolder});
     }
 
-    /** «Экспорт» on the purchases page: Excel to look at, JSON to import later, the gains report for taxes. */
+    /**
+     * «Экспорт» on the purchases page: Excel to look at, JSON to import later, without a password or under one, the
+     * gains report for taxes.
+     */
     void chooseExport() {
         host.question().setTitle(text(R.string.export)).setItems(new String[]{text(R.string.export_excel_about),
-                        text(R.string.export_json_about), text(R.string.export_gains_about)},
+                        text(R.string.export_sealed_about), text(R.string.export_json_about),
+                        text(R.string.export_gains_about)},
                 (d, index) -> {
                     if (index == 0) exportExcel();
-                    else if (index == 1) exportJson();
+                    else if (index == 1) exportSealed();
+                    else if (index == 2) exportJson();
                     else gains.choose();
                 }).setNegativeButton(text(R.string.cancel), null).show();
     }
@@ -174,7 +180,7 @@ final class BackupActions {
         });
     }
 
-    private void chooseFolder() {
+    void chooseFolder() {
         LocalBackups backups = host.backups();
         if (backups == null) return;
         if (backups.hasFolder()) {
@@ -183,16 +189,16 @@ final class BackupActions {
             return;
         }
         BooleanSupplier session = host.session();
-        host.question().setTitle(text(R.string.copy_json_to_folder_question))
-                .setMessage(text(R.string.copy_json_to_folder_message))
-                .setNegativeButton(text(R.string.cancel), null)
-                .setPositiveButton(text(R.string.choose_folder), (d, w) -> {
-                    if (!session.getAsBoolean()) return;
-                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-                    host.requestFolder(intent);
-                }).show();
+        password.choose(new BackupPassword.Words(text(R.string.copy_json_to_folder_question),
+                text(R.string.copy_json_to_folder_message), text(R.string.choose_folder)), true, key -> {
+            if (!session.getAsBoolean()) return;
+            // Kept before the folder is known: the app may be closed while the system asks for it.
+            backups.keepKey(LocalBackups.FOLDER, key);
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            host.requestFolder(intent);
+        });
     }
 
     /** «Экспорт JSON»: warns that the file holds real amounts, then asks where to save it. */
@@ -207,12 +213,33 @@ final class BackupActions {
                 .setNegativeButton(text(R.string.cancel), null)
                 .setPositiveButton(text(R.string.do_export), (d, w) -> {
                     if (!session.getAsBoolean() || !host.exportReady()) return;
-                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                    i.addCategory(Intent.CATEGORY_OPENABLE);
-                    i.setType("application/json");
-                    i.putExtra(Intent.EXTRA_TITLE, "coinfolio-v3-" + LocalDate.now() + ".json");
-                    host.requestFile(EXPORT, i);
+                    host.requestFile(EXPORT, jsonFile("coinfolio-v3-"));
                 }).show();
+    }
+
+    /** «Копия под паролем»: asks for a new password, then where to save the copy. */
+    void exportSealed() {
+        LocalBackups backups = host.backups();
+        if (!host.exportReady() || backups == null) {
+            host.toast(text(R.string.wait_before_export));
+            return;
+        }
+        BooleanSupplier session = host.session();
+        password.choose(new BackupPassword.Words(text(R.string.export_sealed), text(R.string.export_sealed_message),
+                text(R.string.do_export)), false, key -> {
+            if (!session.getAsBoolean() || !host.exportReady()) return;
+            backups.keepKey(LocalBackups.EXPORT, key);
+            host.requestFile(EXPORT, jsonFile("coinfolio-protected-"), SEALED);
+        });
+    }
+
+    /** Asks the system where to save a JSON file, named [name] and today's date. */
+    private static Intent jsonFile(String name) {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/json");
+        i.putExtra(Intent.EXTRA_TITLE, name + LocalDate.now() + ".json");
+        return i;
     }
 
     /** «Импорт JSON»: asks for the file; [readImport] reads it. */
@@ -322,15 +349,29 @@ final class BackupActions {
         });
     }
 
-    /** The JSON copy of the ledger on screen: purchases, the user's own coins and the operations. */
-    void writeExport(Uri uri) {
+    /**
+     * The JSON copy of the ledger on screen: purchases, the user's own coins and the operations; under the password
+     * just chosen when [detail] says so (SEALED). Without its key nothing is written, least of all a copy without it.
+     */
+    void writeExport(Uri uri, String detail) {
         BooleanSupplier session = host.session();
+        SealedBackup.Key key = null;
+        if (SEALED.equals(detail)) {
+            LocalBackups backups = host.backups();
+            key = backups == null ? null : backups.key(LocalBackups.EXPORT);
+            if (key == null) {
+                host.toast(text(R.string.backup_password_gone));
+                return;
+            }
+            backups.keepKey(LocalBackups.EXPORT, null);
+        }
+        int saved = key == null ? R.string.json_backup_saved : R.string.sealed_backup_saved;
         BackupJson backup = new BackupJson(new ArrayList<>(host.purchases()), new ArrayList<>(host.customAssets()),
                 new ArrayList<>(host.operations()));
         String savedAt = Instant.now().toString();
-        app().getFiles().writeJsonIn((LifecycleOwner) activity, uri, backup, savedAt, session, error -> {
+        app().getFiles().writeJsonIn((LifecycleOwner) activity, uri, backup, savedAt, session, key, error -> {
             if (!session.getAsBoolean()) return;
-            host.toast(text(error == null ? R.string.json_backup_saved : R.string.backup_write_failed));
+            host.toast(text(error == null ? saved : R.string.backup_write_failed));
         });
     }
 
@@ -352,14 +393,27 @@ final class BackupActions {
     /**
      * Reads a JSON copy and, after a question, writes it to the cloud. [internal] is the local
      * versions store a file came from, which checks it was written by this app; null for files
-     * the user picked.
+     * the user picked. For one under a password, the password is asked first.
      */
     void readImport(Uri uri, LocalBackups internal) {
+        readImport(uri, internal, null, null);
+    }
+
+    /** Reads the copy with the password [typed] in the open form, whose [answer] is told what is wrong, or null. */
+    private void readImport(Uri uri, LocalBackups internal, String typed,
+                            BackupPassword.Answer answer) {
         if (!host.requireRevealed() || !host.requireLedgerReady()) return;
         BooleanSupplier session = host.session();
         FileCheck check = internal == null ? null : () -> internal.verify(new File(uri.getPath()));
         // Read in the account's own work: a copy read for an account no longer open is neither offered nor reported.
-        app().getFiles().readJsonIn(host.sessionScope(), uri, check, (decoded, e) -> {
+        app().getFiles().readJsonIn(host.sessionScope(), uri, check, typed, (decoded, e) -> {
+            if (e instanceof SealedBackup.PasswordNeeded) {
+                password.ask((said, told) -> readImport(uri, internal, said, told));
+                return;
+            }
+            boolean wrong = e instanceof SealedBackup.WrongPassword;
+            if (answer != null) answer.told(wrong ? e.getMessage() : null);
+            if (wrong) return;
             if (e != null) {
                 host.toast(host.privateMessage(text(R.string.import_failed,
                         e.getMessage() == null ? text(R.string.check_json_file) : e.getMessage())));

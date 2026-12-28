@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.ui.kit.FormLook;
 import com.coinfolio.portfolio.ui.login.LoginHost;
 import com.coinfolio.portfolio.ui.login.Onboarding;
 import com.coinfolio.portfolio.data.UsageLog;
@@ -56,7 +57,9 @@ final class ServiceGraph {
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
             @Override public boolean ledgerReady(){return a.services.sync().ready();}
             @Override public boolean exportReady(){return a.services.sync().exportReady();}
-            @Override public void writeExport(Uri uri){a.services.backupActions().writeExport(uri);}
+            @Override public void writeExport(Uri uri,String detail){
+                a.services.backupActions().writeExport(uri,detail);
+            }
             @Override public void readImport(Uri uri){a.services.backupActions().readImport(uri,null);}
             @Override public void writeExcel(Uri uri){a.services.backupActions().writeExcel(uri);}
             @Override public void readTrades(Uri uri){a.services.backupActions().trades.read(uri);}
@@ -306,6 +309,8 @@ final class ServiceGraph {
                 a.folder.request(intent);
             }
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
+            @Override public FormLook formLook(){return a.kit.formLook();}
+            @Override public void showForm(KitDialog dialog){a.dialogs().showForm(dialog);}
             @Override public void showActions(String title,String message,String[] labels,Runnable[] actions){
                 a.pages.settingsPage().showActions(title,message,labels,actions);
             }

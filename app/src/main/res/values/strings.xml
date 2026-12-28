@@ -1112,6 +1112,25 @@
     <string name="export_real_data_question">Экспортировать реальные данные?</string>
     <string name="export_real_data_message">JSON содержит реальные суммы, количества и комментарии, даже если они скрыты. Локальная история в копию не входит.</string>
     <string name="do_export">Экспортировать</string>
+    <string name="export_sealed">Копия под паролем</string>
+    <string name="export_sealed_about">Копия под паролем — тот же JSON, но зашифрован</string>
+    <string name="export_sealed_message">Файл будет зашифрован: без пароля в нём ничего не прочесть. Его можно хранить в облаке или отправить себе. Открыть его можно через «Импорт JSON» на любом телефоне с Coinfolio.</string>
+    <string name="backup_password">Пароль</string>
+    <!-- %1$d: the fewest letters of a password. -->
+    <string name="backup_password_new">Новый пароль (от %1$d знаков)</string>
+    <string name="backup_password_again">Ещё раз</string>
+    <string name="backup_password_lost">Пароль нигде не сохраняется, восстановить его нельзя. Надёжнее всего несколько случайных слов.</string>
+    <string name="backup_password_optional">Если оставить поля пустыми, копии будут без пароля: их прочтёт любой, кто откроет папку.</string>
+    <string name="backup_password_short">Пароль слишком короткий.</string>
+    <string name="backup_password_differs">Пароли не совпадают.</string>
+    <string name="backup_password_making">Готовим защиту…</string>
+    <string name="backup_password_title">Копия под паролем</string>
+    <string name="backup_password_ask">Введите пароль, с которым сохраняли эту копию.</string>
+    <string name="backup_password_wrong">Пароль не подходит, или файл изменён.</string>
+    <string name="backup_open">Открыть</string>
+    <string name="backup_opening">Открываем…</string>
+    <string name="backup_password_gone">Копия не записана: телефон не сохранил ключ пароля. Начните экспорт ещё раз.</string>
+    <string name="sealed_backup_saved">Копия под паролем сохранена</string>
     <string name="excel_saved">Таблица Excel сохранена</string>
     <string name="backup_write_failed">Не удалось записать копию. Выберите другой файл.</string>
     <string name="json_backup_saved">JSON-копия с покупками и комиссиями сохранена</string>
@@ -1266,6 +1285,7 @@
     <string name="folder_file_changed">Файл в папке изменён.</string>
     <string name="folder_backup_check_failed">Копия в папке не прошла проверку.</string>
     <string name="check_space_and_folder">Проверьте свободное место и доступ к папке копий.</string>
+    <string name="folder_password_lost">Копии в папку остановлены: телефон потерял ключ их пароля. Отключите папку и выберите её снова.</string>
     <string name="folder_connected">Папка подключена.</string>
     <string name="auto_backups_need_folder_access">Для автокопий нужен постоянный доступ к папке.</string>
     <string name="file_request_lost">Запрос файла не восстановлен. Повторите импорт или экспорт.</string>
