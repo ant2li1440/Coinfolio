@@ -6,19 +6,22 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * The text a [WalletBook] is kept as, version 2:
- * `{"version":2,"addresses":[{"id","name","address","kind","wallet"}…],"readings":{id:{"at","networks":[…]}}}`, where
- * a network is `{"network","holdings":[{"ticker","priceId","decimals","amount"}…]}` or `{"network","failure"}` and an
- * amount is written as a decimal text, so that it comes back exactly.
+ * The text a [WalletBook] is kept as, version 3:
+ * `{"version":3,"addresses":[{"id","name","address","kind","wallet"}…],"readings":{id:{"at","networks":[…]}}}`, where
+ * a network is `{"network","holdings":[…]}` or `{"network","failure","last":{"at","holdings":[…]}}` (`last` when the
+ * node had answered before), and a holding is `{"ticker","priceId","decimals","amount","contract"}`: `contract` for a
+ * token only, the amount written as a decimal text, so that it comes back exactly.
  *
- * Version 1 was the same without an address's `wallet` ([Wallet.id]). Its text is still read, every address and
- * reading as it was, each address as one of [Wallet.OTHER]; it becomes version 2 the next time the book is written.
+ * Version 2 had no `last` and no `contract`: a token of it is one of [Tokens], the only ones then read, and gets its
+ * contract by its ticker. Version 1 was version 2 without an address's `wallet` ([Wallet.id]): each address is one of
+ * [Wallet.OTHER]. Both are still read, every address and reading as it was, and become version 3 the next time the
+ * book is written.
  */
 internal object WalletBookText {
-    private const val VERSION = 2
+    private const val VERSION = 3
 
-    /** The version before addresses had wallets. */
-    private const val WITHOUT_WALLETS = 1
+    /** The first version, before addresses had wallets. */
+    private const val FIRST = 1
 
     /** The followed addresses and, by address id, what each showed when last read. */
     data class Book(val addresses: List<FollowedAddress>, val readings: Map<String, AddressReading>)
@@ -36,7 +39,7 @@ internal object WalletBookText {
      */
     fun decode(text: String?): Book = try {
         val json = JSONObject(text.orEmpty())
-        if (json.getInt("version") !in WITHOUT_WALLETS..VERSION) throw JSONException("Version ${json.get("version")}")
+        if (json.getInt("version") !in FIRST..VERSION) throw JSONException("Version ${json.get("version")}")
         val addresses = objects(json.getJSONArray("addresses")).mapNotNull { address(it) }
         val stored = json.getJSONObject("readings")
         val readings = addresses.mapNotNull { a -> stored.optJSONObject(a.id)?.let { a.id to reading(it) } }.toMap()
@@ -62,8 +65,9 @@ internal object WalletBookText {
             r.networks.map { n ->
                 val json = JSONObject().put("network", n.network.name)
                 when (n) {
-                    is NetworkReading.Read -> json.put("holdings", JSONArray(n.holdings.map { holding(it) }))
-                    is NetworkReading.Failed -> json.put("failure", n.message)
+                    is NetworkReading.Read -> json.put("holdings", HoldingsText.encode(n.holdings))
+                    is NetworkReading.Failed ->
+                        json.put("failure", n.message).put("last", n.last?.let { HoldingsText.encode(it) })
                 }
             },
         ),
@@ -75,20 +79,38 @@ internal object WalletBookText {
             val network = Network.entries.firstOrNull { it.name == n.getString("network") } ?: return@mapNotNull null
             val holdings = n.optJSONArray("holdings")
             if (holdings == null) {
-                NetworkReading.Failed(network, n.getString("failure"))
+                val last = n.optJSONObject("last")?.let { HoldingsText.last(it, network) }
+                NetworkReading.Failed(network, n.getString("failure"), last)
             } else {
-                NetworkReading.Read(network, objects(holdings).map { holding(it) })
+                NetworkReading.Read(network, HoldingsText.decode(holdings, network))
             }
         },
     )
+}
 
-    private fun holding(h: Holding) = JSONObject().put("ticker", h.coin.ticker).put("priceId", h.coin.priceId)
-        .put("decimals", h.coin.decimals).put("amount", h.amount.toPlainString())
+/** The coins of a network in the text of a [WalletBookText]. */
+private object HoldingsText {
+    fun encode(last: LastRead): JSONObject = JSONObject().put("at", last.at).put("holdings", encode(last.holdings))
 
-    private fun holding(json: JSONObject) = Holding(
-        Coin(json.getString("ticker"), json.getString("priceId"), json.getInt("decimals")),
-        BigDecimal(json.getString("amount")),
+    fun last(json: JSONObject, network: Network) =
+        LastRead(json.getLong("at"), decode(json.getJSONArray("holdings"), network))
+
+    fun encode(holdings: List<Holding>) = JSONArray(
+        holdings.map { h ->
+            JSONObject().put("ticker", h.coin.ticker).put("priceId", h.coin.priceId).put("decimals", h.coin.decimals)
+                .put("amount", h.amount.toPlainString()).put("contract", h.contract)
+        },
     )
 
-    private fun objects(array: JSONArray) = (0 until array.length()).map { array.getJSONObject(it) }
+    /** The holdings of [network] in [array]; a token written without its contract gets it by its ticker. */
+    fun decode(array: JSONArray, network: Network) = objects(array).map { json ->
+        val ticker = json.getString("ticker")
+        Holding(
+            Coin(ticker, json.getString("priceId"), json.getInt("decimals")),
+            BigDecimal(json.getString("amount")),
+            if (json.has("contract")) json.getString("contract") else Tokens.contract(network, ticker),
+        )
+    }
 }
+
+private fun objects(array: JSONArray) = (0 until array.length()).map { array.getJSONObject(it) }

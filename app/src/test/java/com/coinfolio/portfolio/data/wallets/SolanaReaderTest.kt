@@ -47,6 +47,7 @@ class SolanaReaderTest {
         val expected = listOf("SOL 0.000000000", "USDC 10.000000", "USDT 0.000000", "JUP 0.000000", "BONK 0.32877")
         assertEquals(expected, shown(holdings))
         assertEquals(listOf(Network.SOLANA.coin) + Tokens.of(Network.SOLANA).map { it.coin }, holdings.map { it.coin })
+        assertEquals(listOf(null) + Tokens.of(Network.SOLANA).map { it.contract }, holdings.map { it.contract })
         val calls = CALLS.map { recorded("sol-incinerator-$it-request.json").trim() }
         assertEquals(calls.map { "https://api.mainnet-beta.solana.com" to it }, node.asked)
     }

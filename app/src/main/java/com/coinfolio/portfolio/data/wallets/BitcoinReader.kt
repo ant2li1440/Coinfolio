@@ -6,8 +6,12 @@ import java.math.BigInteger
 import org.json.JSONException
 import org.json.JSONObject
 
-/** An exact amount of [coin] at an address, in whole coins (8 decimal places for bitcoin, and so on). */
-data class Holding(val coin: Coin, val amount: BigDecimal)
+/**
+ * An exact amount of [coin] at an address, in whole coins (8 decimal places for bitcoin, and so on). [contract] is the
+ * contract or mint of a token on the holding's network, as [Token] has it, and null for the network's own coin: two
+ * tokens of one ticker are told apart by it.
+ */
+data class Holding(val coin: Coin, val amount: BigDecimal, val contract: String? = null)
 
 /**
  * Reads what a Bitcoin address holds from mempool.space's public API: every coin the address received minus every

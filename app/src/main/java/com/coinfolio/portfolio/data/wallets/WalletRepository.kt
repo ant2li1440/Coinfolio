@@ -124,8 +124,8 @@ class WalletRepository(
     private fun price(started: Int) {
         val ids = synchronized(lock) {
             book.addresses().mapNotNull { book.reading(it.id) }
-                .flatMap { it.networks.filterIsInstance<NetworkReading.Read>() }
-                .flatMap { it.holdings.filter { holding -> holding.amount.signum() > 0 } }
+                .flatMap { it.networks }
+                .flatMap { it.held.filter { holding -> holding.amount.signum() > 0 } }
                 .map { it.coin.priceId }
                 .toSet()
         }

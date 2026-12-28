@@ -72,8 +72,10 @@ class WalletRepositoryTest {
         AddressKind.SOLANA -> AddressReading(AT, listOf(read(Network.SOLANA, Network.SOLANA.coin to "0")))
     }
 
-    private fun read(network: Network, vararg holdings: Pair<Coin, String>) =
-        NetworkReading.Read(network, holdings.map { (coin, amount) -> Holding(coin, BigDecimal(amount)) })
+    private fun read(network: Network, vararg holdings: Pair<Coin, String>) = NetworkReading.Read(
+        network,
+        holdings.map { (coin, amount) -> Holding(coin, BigDecimal(amount), Tokens.contract(network, coin.ticker)) },
+    )
 
     @Test fun aRefreshReadsEveryAddressInTurnThenPricesTheCoinsHeld() = runTest {
         val repository = repository()
@@ -91,6 +93,25 @@ class WalletRepositoryTest {
         )
         assertEquals(expected, WalletPrices.decode(priceStore.text))
         assertEquals(reading(evm), WalletBook(book).reading("2"))
+    }
+
+    /** The next refresh finds the node down: the coins known before stay, priced as before. */
+    @Test fun aNetworkThatFailsAtTheNextRefreshKeepsItsCoinsAndTheirPrices() = runTest {
+        val repository = repository()
+        repository.follow(GENESIS, "")
+        repository.refresh()
+        shows = { AddressReading(AT + 1, listOf(NetworkReading.Failed(Network.BITCOIN, "HTTP 503"))) }
+
+        repository.refresh()
+
+        val state = repository.state.value
+        val held = listOf(Holding(Network.BITCOIN.coin, BigDecimal("0.5")))
+        assertEquals(
+            AddressReading(AT + 1, listOf(NetworkReading.Failed(Network.BITCOIN, "HTTP 503", LastRead(AT, held)))),
+            state.readings["1"],
+        )
+        assertEquals(listOf(setOf("bitcoin"), setOf("bitcoin")), asked)
+        assertEquals(0.5 * BTC_USD, state.prices?.worth(state.readings.getValue("1"))?.usd)
     }
 
     @Test fun whatIsShownChangesAsTheRefreshGoes() = runTest {

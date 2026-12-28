@@ -28,7 +28,7 @@ class SolanaReader(private val transport: WalletTransport) {
             Tokens.of(Network.SOLANA).mapIndexed { index, token ->
                 val params = "\"$address\",{\"mint\":\"${token.contract}\"},{\"encoding\":\"jsonParsed\",$COMMITMENT}"
                 val accounts = ask(index + 1, "getTokenAccountsByOwner", params)
-                Holding(token.coin, BigDecimal(units(accounts, address, token), token.coin.decimals))
+                Holding(token.coin, BigDecimal(units(accounts, address, token), token.coin.decimals), token.contract)
             }
     }
 

@@ -41,7 +41,8 @@ class EvmReader(private val transport: WalletTransport) {
         }
         val coin = Holding(network.coin, amount(number(results.getValue(BALANCE), QUANTITY), network.coin))
         return listOf(coin) + tokens.mapIndexed { index, token ->
-            Holding(token.coin, amount(number(results.getValue(FIRST_TOKEN + index), WORD), token.coin))
+            val units = number(results.getValue(FIRST_TOKEN + index), WORD)
+            Holding(token.coin, amount(units, token.coin), token.contract)
         }
     }
 
