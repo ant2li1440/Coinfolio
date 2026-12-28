@@ -222,7 +222,11 @@ dependencies {
     implementation 'com.google.zxing:core:3.5.4'
     // The web socket to WalletConnect's relay (SocketLine): Android has none of its own.
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-    implementation 'com.google.guava:guava:33.3.1-android'
+    implementation 'com.google.guava:guava:33.7.2-android'
+    constraints {
+        // Firestore brings 3.25.1, which a made-up message can crash (GHSA-735f-pc8j-v9w8).
+        implementation 'com.google.protobuf:protobuf-javalite:3.25.5'
+    }
     implementation 'androidx.documentfile:documentfile:1.0.1'
     // New screens are written in Kotlin with Jetpack Compose and embedded one by one.
     implementation platform('androidx.compose:compose-bom:2024.12.01')
@@ -273,7 +277,11 @@ class ReleaseLibraries {
             def one = left.pop()
             if (!seen.add(one.id)) continue
             if (one.id instanceof ModuleComponentIdentifier) found.add("$one.id.group:$one.id.module:$one.id.version".toString())
-            one.dependencies.each { if (it instanceof ResolvedDependencyResult) left.add(it.selected) }
+            one.dependencies.each {
+                // One that was not found must stop the check, not be left out of it.
+                if (!(it instanceof ResolvedDependencyResult)) throw new GradleException("Not resolved: $it")
+                left.add(it.selected)
+            }
         }
         found as List<String>
     }

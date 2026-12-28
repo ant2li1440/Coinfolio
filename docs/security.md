@@ -90,6 +90,8 @@ ChaCha20-Poly1305 и Argon2id из Bouncy Castle. Случайные числа 
 - **libraries** — OSV-Scanner по библиотекам релизной сборки (`:app:releaseLibraries`); исключения с причиной и сроком в
   `.github/osv-scanner.toml`;
 - **code** — CodeQL для Kotlin и Java, прокси цен и рабочих процессов; находка высокой серьёзности останавливает проверку.
+  Разобранные и безвредные находки записаны в `.github/codeql-exceptions.json`: строка кода, причина и срок, после которого
+  проверка снова остановится.
 
 Действия закреплены за точными коммитами. `CodeRulesTest`, `ReadOnlyRequestsTest` и `BackManifestTest` держат правила
 этого документа в обычных тестах.
