@@ -289,7 +289,8 @@ class PageButtonsTest {
         assertEquals("«Аккаунт и синхронизация» opens the settings", "settings", fixture.get("selectedSection"))
         show(COIN)
         opens({ tap("Операция") }) { menu ->
-            assertEquals("Sale, swap, income, fee, actual balance, price alert", 6, UiDialogs.items(menu).size)
+            val operations = "Sale, swap, income, fee, actual balance, staked coins, price alert"
+            assertEquals(operations, 7, UiDialogs.items(menu).size)
         }
         show(COIN)
         opens({ tap("Купить") }) // the purchase form
