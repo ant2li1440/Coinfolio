@@ -33,6 +33,9 @@ class ConnectionKeys(private val secret: ByteArray) {
         return shared
     }
 
+    /** One more secret of this connection, for [purpose]: who learns it learns neither the keys nor another one. */
+    fun derived(purpose: String): ByteArray = hmac(secret, purpose.toByteArray(Charsets.UTF_8))
+
     companion object {
         /** New keys nobody has had. */
         fun fresh(): ConnectionKeys = ConnectionKeys(

@@ -8,7 +8,6 @@ import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletGroup
 import com.coinfolio.portfolio.data.wallets.WalletRepository
 import com.coinfolio.portfolio.data.wallets.WalletsState
-import com.coinfolio.portfolio.data.wallets.connect.WalletApp
 import com.coinfolio.portfolio.ui.kit.ButtonLabel
 import com.coinfolio.portfolio.ui.kit.ButtonLook
 import com.coinfolio.portfolio.ui.kit.FormLook
@@ -190,7 +189,8 @@ internal class WalletsScreen @JvmOverloads constructor(
         return wallets.map { wallet ->
             val title = wallet.shownTitle(activity)
             val connect = said(R.string.connect)
-            val how = said(if (WalletApp.of(wallet) == null) R.string.connect_by_address else R.string.connect_by_app)
+            val app = AppContainer.of(activity).walletConnector.app(wallet)
+            val how = said(if (app == null) R.string.connect_by_address else R.string.connect_by_app)
             val line = LedgerLine(title, how, connect, "", tone, "$title: $connect. $how")
             SectionRow(line, { host.openConnection(wallet) }, BrandLogos.wallet(wallet, title))
         }

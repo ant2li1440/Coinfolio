@@ -50,18 +50,22 @@ class WalletConnectorTest {
     /** The connector as another start of the app makes it, on the same [store]. */
     private fun TestScope.connector() = WalletConnector(
         store,
-        AppCard("The app", "https://app.test/", "https://app.test/m.json"),
+        WalletSide.CARD,
         StandardTestDispatcher(testScheduler),
         { now + currentTime },
-    ) { url ->
-        TonBridge(url, object : WalletTransport {
+        WalletServers(relay = null, ::bridge),
+    )
+
+    private fun bridge(url: String): TonBridge {
+        val transport = object : WalletTransport {
             override fun get(url: String) = error("not asked")
             override fun post(url: String, json: String): String {
                 if (!leaves) throw IOException("no network")
                 left += url to json
                 return "{}"
             }
-        }) { address ->
+        }
+        return TonBridge(url, transport) { address ->
             listened += address
             endless ?: (streams.removeFirstOrNull() ?: { "" })().reader().buffered()
         }
@@ -277,7 +281,7 @@ class WalletConnectorTest {
     @Test fun onlyTheWalletsWithAnAppToAskHaveOne() {
         assertEquals(WalletApp.TONKEEPER, WalletApp.of(Wallet.TONKEEPER))
         assertNull(WalletApp.of(Wallet.EXODUS))
-        assertNull(WalletApp.of(Wallet.LEDGER))
+        assertNull(WalletApp.of(Wallet.KEYSTONE))
         assertEquals(WalletApp.entries.size, WalletApp.entries.map { it.wallet }.toSet().size)
         for (app in WalletApp.entries) {
             val ton = app.protocol as? Protocol.Ton ?: continue

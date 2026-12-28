@@ -13,6 +13,7 @@ import com.coinfolio.portfolio.data.wallets.WalletTransport
 import com.coinfolio.portfolio.data.wallets.connect.TonBridge
 import com.coinfolio.portfolio.data.wallets.connect.TonConnect
 import com.coinfolio.portfolio.data.wallets.connect.WalletApp
+import com.coinfolio.portfolio.data.wallets.connect.WalletServers
 import com.coinfolio.portfolio.data.wallets.connect.WalletSide
 import java.io.IOException
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -45,15 +46,18 @@ class AppConnectionTest : WalletsTestBase() {
     private val bridges = StandardTestDispatcher()
     private val streams = ArrayDeque<String>()
 
-    @Before fun fakeBridges() = AppContainer.of(activity).replaceWalletBridges(bridges) { url ->
-        val transport = object : WalletTransport {
-            override fun get(url: String) = error("not asked")
-            override fun post(url: String, json: String) = "{}"
-        }
-        TonBridge(url, transport) {
-            (streams.removeFirstOrNull() ?: throw IOException("no answer")).reader().buffered()
-        }
-    }
+    @Before fun fakeServers() = AppContainer.of(activity).replaceWalletServers(
+        bridges,
+        WalletServers(relay = null) { url ->
+            val transport = object : WalletTransport {
+                override fun get(url: String) = error("not asked")
+                override fun post(url: String, json: String) = "{}"
+            }
+            TonBridge(url, transport) {
+                (streams.removeFirstOrNull() ?: throw IOException("no answer")).reader().buffered()
+            }
+        },
+    )
 
     /** The bridge answers what was asked so far, and the screen hears it. */
     private fun bridgeAnswers() = repeat(ROUNDS) {
@@ -317,6 +321,7 @@ class AppConnectionTest : WalletsTestBase() {
         tap(connection(Wallet.TONKEEPER), "Показать QR-код")
         val dialog = question()
         assertEquals("Подключить Tonkeeper", UiDialogs.title(dialog))
+        assertFalse("Only a code of WalletConnect is a link to paste", texts(dialog).contains("Скопировать ссылку"))
         assertTrue(texts(dialog).contains("Откройте Tonkeeper на другом телефоне и отсканируйте этот код."))
         val said = UiNodes.descriptions(dialog.window!!.decorView)
         assertTrue(said.toString(), said.contains("QR-код для Tonkeeper"))

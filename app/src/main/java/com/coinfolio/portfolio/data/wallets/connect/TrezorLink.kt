@@ -13,7 +13,7 @@ import org.json.JSONObject
  * app alone does. [keys] only name the question, so that a link nobody asked for is told from its answer.
  */
 class TrezorLink(keys: ConnectionKeys) {
-    private val id = keys.public.joinToString("") { "%02x".format(it) }
+    private val id = hex(keys.public)
 
     /**
      * The first account of each kind Suite offers, by its [path], in the network it calls [coin]. Its [title] is what

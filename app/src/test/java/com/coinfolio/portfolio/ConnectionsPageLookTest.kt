@@ -15,6 +15,8 @@ import com.coinfolio.portfolio.data.wallets.Holding
 import com.coinfolio.portfolio.data.wallets.Network
 import com.coinfolio.portfolio.data.wallets.NetworkReading
 import com.coinfolio.portfolio.data.wallets.Wallet
+import com.coinfolio.portfolio.data.wallets.connect.RelaySide
+import com.coinfolio.portfolio.data.wallets.connect.WalletServers
 import com.google.firebase.FirebaseApp
 import java.io.File
 import java.io.FileOutputStream
@@ -39,9 +41,10 @@ import org.robolectric.annotation.GraphicsMode
  * «Биржи и кошельки» in the real MainActivity as it is drawn, every pixel of the window, where the page of the
  * exchanges (PageLookTest, ExchangesPageLookTest) does not show it: the tab of the hardware wallets with none
  * connected, the tab of the wallet apps with a MetaMask connected and read, what the search finds in all three tabs,
- * and a search that finds nothing; the pages that connect a Ledger by hand, a Tonkeeper through its app, and a
- * SafePal, whose app tells one address of many; and the page of the MetaMask with two addresses, its top and its end.
- * In the light and dark themes and in English; each picture is recorded in connections/.
+ * and a search that finds nothing; the pages that connect a Ledger by hand, a Tonkeeper through its app, a SafePal,
+ * whose app tells one address of many, and, in a build with a project at WalletConnect, a MetaMask by it and a Rabby,
+ * which no link opens; and the page of the MetaMask with two addresses, its top and its end. In the light and dark
+ * themes and in English; each picture is recorded in connections/.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -55,7 +58,7 @@ class ConnectionsPageLookTest {
 
     /**
      * A state of the page: its [tab], what is searched for, and how many addresses the MetaMask has, if connected; or
-     * another page, [section], at its top or its [end].
+     * another page, [section], at its top or its [end]. It is in a build with WalletConnect's [relay] if named so.
      */
     private class Scene(
         val name: String,
@@ -64,7 +67,9 @@ class ConnectionsPageLookTest {
         val addresses: Int = 0,
         val section: String = "exchanges",
         val end: Boolean = false,
-    )
+    ) {
+        val relay = "relay" in name
+    }
 
     /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio and a Binance key. */
     private fun start(theme: String, english: Boolean) {
@@ -110,6 +115,8 @@ class ConnectionsPageLookTest {
     private fun draw(scene: Scene): Bitmap {
         val activity = fixture.activity
         val wallets = AppContainer.of(activity).walletRepository
+        val servers = WalletServers(RelaySide().relay().takeIf { scene.relay }) { error("no bridge") }
+        AppContainer.of(activity).replaceWalletServers(Dispatchers.Unconfined, servers)
         for (address in ADDRESSES.take(scene.addresses)) wallets.followed(address, "Основной", Wallet.METAMASK)
         activity.pages.connectionsMemory().restore(scene.tab, scene.query)
         fixture.set("selectedCoinId", null)
@@ -183,6 +190,8 @@ class ConnectionsPageLookTest {
             Scene("connect", section = "connect/ledger"),
             Scene("connect app", section = "connect/tonkeeper"),
             Scene("connect both", section = "connect/safepal"),
+            Scene("connect relay", section = "connect/metamask"),
+            Scene("connect relay code", section = "connect/rabby"),
             Scene("wallet", section = "wallet/1", addresses = 2),
             Scene("wallet end", section = "wallet/1", addresses = 2, end = true),
         )
