@@ -1,9 +1,11 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.io.IOException
 import java.math.BigDecimal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What an address holds on TON, read from TON Center. The recorded answers are its own, fetched on 2026-12-28. */
@@ -19,7 +21,8 @@ class TonReaderTest {
 
     /** 0.0001 USDT, known by its raw address, and a jetton that is not known. */
     @Test fun readsTonAndTheKnownJettons() {
-        val node = ScriptedNode(WalletSamples.text("ton-account.json"), WalletSamples.text("ton-jettons.json"))
+        val recorded = listOf("account", "jettons", "pools-none").map { WalletSamples.text("ton-$it.json") }
+        val node = ScriptedNode(*recorded.toTypedArray())
         val reading = TonReader(node, WalletSamples.catalogue).read(OWNER)
 
         val expected = listOf(
@@ -32,6 +35,7 @@ class TonReaderTest {
             listOf(
                 "$center/accountStates?include_boc=false&address=$RAW",
                 "$center/jetton/wallets?owner_address=$RAW&exclude_zero_balance=true&limit=500&offset=0",
+                "$center/staking/nominatorPools/nominator?nominator=$RAW",
             ),
             node.asked,
         )
@@ -39,12 +43,12 @@ class TonReaderTest {
 
     @Test fun readsTheBalanceOfAnAddressWithoutAWallet() {
         val burn = WalletSamples.text("ton-burn-account.json")
-        val reading = read("UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJKZ", burn, jettons())
+        val reading = read("UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJKZ", burn, jettons(), NO_POOLS)
         assertEquals(listOf(Holding(Network.TON.coin, BigDecimal("10769.749442535"))), reading.holdings)
     }
 
     @Test fun anAddressNeverUsedHoldsNothing() {
-        val reading = read(OWNER, """{"accounts":[],"address_book":{}}""", jettons())
+        val reading = read(OWNER, """{"accounts":[],"address_book":{}}""", jettons(), NO_POOLS)
         val nothing = Holding(Network.TON.coin, BigDecimal("0.000000000"))
         assertEquals(NetworkReading.Read(Network.TON, listOf(nothing)), reading)
     }
@@ -52,12 +56,45 @@ class TonReaderTest {
     /** A page as long as it can be is not the last: the next one is asked for, and a jetton told twice is one. */
     @Test fun readsEveryPageOfJettons() {
         val first = jettons(*Array(500) { "0:%064X".format(it) to "1" })
-        val node = ScriptedNode(account("\"5\""), first, jettons("0:%064X".format(7) to "2", USDT_RAW to "3000000"))
+        val second = jettons("0:%064X".format(7) to "2", USDT_RAW to "3000000")
+        val node = ScriptedNode(account("\"5\""), first, second, NO_POOLS)
         val reading = TonReader(node, WalletSamples.catalogue).read(OWNER)
 
         assertEquals(500, reading.unlisted)
         assertEquals(BigDecimal("3.000000"), reading.holdings.last().amount)
-        assertEquals("500", node.asked.last().substringAfter("&offset="))
+        assertEquals("500", node.asked[2].substringAfter("&offset="))
+    }
+
+    /** Coins in a nominator pool are no part of the account's balance: they are added to it. */
+    @Test fun addsWhatIsInNominatorPools() {
+        val pool = "Uf-GI1dwfbyRN2bNsQt7EcYmorZRDAvErPiWllQpfO2ozNw_"
+        val reading = read(OWNER, account("\"5\""), jettons(), WalletSamples.text("ton-pools.json"))
+        val amount = BigDecimal("2821738.278186939")
+        val staked = StakedPart(amount, EarnKind.STAKING, reading.stakes?.parts?.single()?.place)
+        assertEquals(StakeReading(listOf(staked), over = true), reading.stakes)
+        assertEquals(pool, staked.place)
+        assertEquals(BigDecimal("0.000000005"), reading.holdings.single().amount)
+        assertEquals(BigDecimal("2821738.278186944"), reading.held.single().amount)
+
+        val waiting = WalletSamples.text("ton-pools.json")
+            .replace(""""pending_balance":"0"""", """"pending_balance":"7"""")
+        val parts = read(OWNER, account("\"5\""), jettons(), waiting).stakes?.parts
+        assertEquals(StakedPart(BigDecimal("0.000000007"), EarnKind.STARTING, pool), parts?.last())
+    }
+
+    /** The balance is told even so, with why the pools are not known. */
+    @Test fun poolsThatAreNotToldAreLeftUnknown() {
+        val answers = listOf(
+            """{"error":"busy"}""",
+            """{"nominator_pools":[{"pool_address":"0:1","balance":"1","pending_balance":"0"}]}""",
+            WalletSamples.text("ton-pools.json").replace("2821738278186939", "-1"),
+        )
+        for (answer in answers) {
+            val reading = read(OWNER, account("\"5\""), jettons(), answer)
+            assertEquals(BigDecimal("0.000000005"), reading.held.single().amount)
+            assertEquals(emptyList<StakedPart>(), reading.stakes?.parts)
+            assertTrue(answer, reading.stakes?.failure.orEmpty().startsWith("TON Center answered the stakes"))
+        }
     }
 
     @Test fun anAnswerThatMakesNoSenseIsAnError() {
@@ -76,6 +113,7 @@ class TonReaderTest {
     }
 
     private companion object {
+        const val NO_POOLS = """{"nominator_pools":[]}"""
         const val OWNER = "UQABSTaF0A-Vq-fLE2wooBSuru2SvyE9GDq-7o3Fgi1six6U"
         const val RAW = "0:01493685D00F95ABE7CB136C28A014AEAEED92BF213D183ABEEE8DC5822D6C8B"
         const val USDT = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"

@@ -405,7 +405,7 @@
     <string name="earn_not_read_code">Could not read: %1$s (code %2$s). The coins there are not in the total.</string>
     <string name="staking">Staking</string>
     <string name="staking_said">Staking: %1$s. Open</string>
-    <string name="staking_none">Coins that earn on the connected exchanges are gathered here: Simple Earn, staking, fixed terms. There are none now. Coins staked elsewhere can be marked by you.</string>
+    <string name="staking_none">Coins that earn on the connected exchanges (Simple Earn, staking, fixed terms) and in the wallets (staking on Solana, TON, Tron, Sui, Aptos and Cardano) are gathered here. There are none now. Coins staked elsewhere can be marked by you.</string>
     <string name="staking_counted">%1$s. These coins are already in the portfolio\'s value.</string>
     <plurals name="stakes_count">
         <item quantity="one">%1$d position</item>
@@ -421,13 +421,20 @@
     <string name="stake_until">unlocks %1$s</string>
     <string name="stake_renews">until %1$s, then renews</string>
     <string name="stake_ended">ended %1$s</string>
+    <string name="stake_starting">at work soon</string>
+    <string name="stake_ending">being unstaked</string>
+    <string name="stake_returned">ready to withdraw</string>
     <string name="stake_rewards">Rewards: %1$s</string>
     <string name="staking_not_read">Could not read: %1$s. The positions there may be out of date or not shown.</string>
     <plurals name="staking_elsewhere">
-        <item quantity="one">%1$d more position is on the exchanges of other portfolios.</item>
-        <item quantity="other">%1$d more positions are on the exchanges of other portfolios.</item>
+        <item quantity="one">%1$d more position is in other portfolios.</item>
+        <item quantity="other">%1$d more positions are in other portfolios.</item>
     </plurals>
-    <string name="staking_footer">Coinfolio only shows these positions: coins are put in or taken out only where they are. The rates and rewards are told by the exchange and may change; those of the coins you marked are as you wrote them.</string>
+    <plurals name="staking_uncounted">
+        <item quantity="one">%1$d more position is in wallets not added to a portfolio.</item>
+        <item quantity="other">%1$d more positions are in wallets not added to a portfolio.</item>
+    </plurals>
+    <string name="staking_footer">Coinfolio only shows these positions: coins are put in or taken out only where they are. The rates and rewards are told by the exchanges and networks and may change; those of the coins you marked are as you wrote them.</string>
 
     <string name="own_stakes">Marked by you</string>
     <string name="own_stake_add">Mark as staked</string>
@@ -567,6 +574,8 @@
     <string name="wallets_prices_failed">Prices were not refreshed: the earlier ones are shown.</string>
     <string name="networks_not_read">Could not read: %1$s</string>
     <string name="networks_kept">Not answering now, earlier balances shown: %1$s</string>
+    <string name="stakes_not_read">Could not read what is staked, so the amounts may be out of date: %1$s</string>
+    <string name="staked_part">%1$s staked</string>
     <string name="address_not_read_yet">Not read yet</string>
     <string name="then_empty">" · no coins"</string>
     <string name="then_addresses_unread">" · not all addresses were read"</string>

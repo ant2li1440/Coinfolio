@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performClick
 import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.data.OwnStake
 import com.coinfolio.portfolio.data.OwnTerms
+import com.coinfolio.portfolio.data.wallets.WalletPlace
+import com.coinfolio.portfolio.data.wallets.count
 import com.coinfolio.portfolio.domain.CoinOfTicker
 import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors
@@ -187,6 +189,9 @@ class StakingLookTest {
             mark()
             compare("$look-marked", screen.part(), out)?.let { wrong += it }
             marks.forgetAll()
+            StakingFixture.forget(activity)
+            StakingFixture.wallets(activity, failure = "HTTP 429")
+            compare("$look-wallets", screen.part(), out)?.let { wrong += it }
         }
         // A state not recorded yet: run with SCREENS_OUT=<dir> and copy its picture to staking/.
         assertEquals("States not drawn as recorded", emptyList<String>(), wrong)
@@ -244,6 +249,39 @@ class StakingLookTest {
         assertEquals("The mark's form", listOf("form"), opened)
     }
 
+    /** What is staked from a wallet is told of as an exchange's positions are, with the validator's address cut. */
+    @Test fun whatTheWalletsStakedIsToldByWallet() {
+        StakingFixture.wallets(activity)
+        val said = texts(screen.part())
+        for (text in listOf(
+            "4 позиции. Эти монеты уже входят в стоимость портфеля.", "$1 112,50", "Phantom", "$862,50", "Trust Wallet",
+            "$250,00", "Solana · FgiteG…3rTJ", "выводятся из стейкинга", "Tron",
+            "выводятся из стейкинга, разблокировка 01.03.2098", "Ближайшая разблокировка", "01.03.2098",
+        )) assertTrue("«$text» in $said", text in said)
+        assertEquals("Nothing failed", 0, said.count { it.startsWith("Не удалось") })
+        assertEquals("Of 1100 TRX, 1000 are staked", 100.0, run {
+            held = mapOf("tron" to 1100.0)
+            screen.free("tron", null)
+        }, 1e-9)
+        show(screen.part())
+        compose.onNodeWithText("Phantom").performClick()
+        assertEquals(listOf("wallet/1"), opened)
+    }
+
+    /** Stakes read before stay when they cannot be read now; those of wallets elsewhere are only counted. */
+    @Test fun walletsThatDoNotAnswerOrAreNotCountedAreSaidToBeSo() {
+        StakingFixture.wallets(activity, failure = "HTTP 429")
+        val silent = "Не удалось прочитать: Solana. Позиции оттуда могут быть устаревшими или не показаны."
+        assertEquals(1, texts(screen.part()).count { it == silent })
+        val repository = AppContainer.of(activity).walletRepository
+        repository.change { it.count("1", null) }
+        repository.change { it.count("2", WalletPlace("b1")) }
+        val said = texts(screen.part()).joinToString("\n")
+        assertTrue(said, "Ещё 2 позиции — в других портфелях." in said)
+        assertTrue(said, "Ещё 2 позиции — в кошельках, которые не добавлены в портфель." in said)
+        assertNull(screen.entry())
+    }
+
     @Test fun noMoreIsFreeToMarkThanIsHeldAndNotStaked() {
         assertEquals(3.0, screen.free("ethereum", null), 1e-9)
         mark()
@@ -273,7 +311,7 @@ class StakingLookTest {
         StakingFixture.connect(activity, StakingFixture.binance(), "b1")
         assertNull(screen.entry())
         val other = texts(screen.part())
-        assertTrue(other.toString(), other.any { it.startsWith("Ещё 3 позиции — на биржах других портфелей.") })
+        assertTrue(other.toString(), other.any { it.startsWith("Ещё 3 позиции — в других портфелях.") })
         assertTrue(other.toString(), "Подключить биржу" !in other)
         Exchanges.setBook(activity, Exchanges.BINANCE, null)
         ready = false

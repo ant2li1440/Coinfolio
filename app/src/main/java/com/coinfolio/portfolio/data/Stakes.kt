@@ -2,18 +2,27 @@ package com.coinfolio.portfolio.data
 
 import android.content.Context
 
-/** A [position] in the earn product [source] of an exchange, at the USD [price] the exchange tells of its coin. */
-class Stake(val source: String, val position: EarnPosition, val price: Double?) {
+/**
+ * A [position] in the earn product [source] of an exchange, or on the network so called, at the USD [price] of its
+ * coin. [coin] is the coin's CoinGecko id where it is known: exchanges tell a ticker only.
+ */
+class Stake(val source: String, val position: EarnPosition, val price: Double?, val coin: String? = null) {
     val value: Double? get() = price?.let { it * position.amount }
 }
 
 /**
- * What the earn products of one [exchange] hold: what was read of each ([readings]) and every position in them, the
- * largest value first ([stakes]). [prices] are the exchange's own, in USD.
+ * What one [holder] has put to earn, an exchange in its products or a wallet on its networks: what was read of each
+ * ([readings]) and every position in them, the largest value first ([stakes]). [prices], in USD, and [coins], the
+ * CoinGecko ids known, are by ticker.
  */
-class StakePlace(val exchange: String, val readings: List<EarnReading>, internal val prices: Map<String, Double>) {
+class StakePlace(
+    val holder: String,
+    val readings: List<EarnReading>,
+    internal val prices: Map<String, Double>,
+    coins: Map<String, String> = emptyMap(),
+) {
     val stakes: List<Stake> = readings.flatMap { reading ->
-        reading.positions.map { Stake(reading.source, it, prices[it.asset]) }
+        reading.positions.map { Stake(reading.source, it, prices[it.asset], coins[it.asset]) }
     }.sortedByDescending { it.value ?: -1.0 }
 
     /** The sum of the priced positions. */

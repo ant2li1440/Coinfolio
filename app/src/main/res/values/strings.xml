@@ -526,7 +526,7 @@
     <string name="staking">Стейкинг</string>
     <!-- What a screen reader hears for its row on the home page. %1$s: the value of the positions. -->
     <string name="staking_said">Стейкинг: %1$s. Открыть</string>
-    <string name="staking_none">Здесь собраны монеты, которые приносят доход на подключённых биржах: Simple Earn, стейкинг, срочные вклады. Сейчас таких монет нет. Монеты в стейкинге в другом месте можно отметить самостоятельно.</string>
+    <string name="staking_none">Здесь собраны монеты, которые приносят доход на подключённых биржах (Simple Earn, стейкинг, срочные вклады) и в кошельках (стейкинг Solana, TON, Tron, Sui, Aptos и Cardano). Сейчас таких монет нет. Монеты в стейкинге в другом месте можно отметить самостоятельно.</string>
     <!-- Under the total. %1$s: how many positions there are (stakes_count). -->
     <string name="staking_counted">%1$s. Эти монеты уже входят в стоимость портфеля.</string>
     <plurals name="stakes_count">
@@ -547,17 +547,27 @@
     <string name="stake_until">разблокировка %1$s</string>
     <string name="stake_renews">до %1$s, затем продлится</string>
     <string name="stake_ended">срок вышел %1$s</string>
+    <!-- Coins staked on a network: not at work yet, on the way back, and back already. -->
+    <string name="stake_starting">скоро начнут работать</string>
+    <string name="stake_ending">выводятся из стейкинга</string>
+    <string name="stake_returned">можно забрать</string>
     <!-- %1$s: what the position has brought, with its coins («0,12 USDT»). -->
     <string name="stake_rewards">Награды: %1$s</string>
     <!-- %1$s: the names of products («ETH Staking»). -->
     <string name="staking_not_read">Не удалось прочитать: %1$s. Позиции оттуда могут быть устаревшими или не показаны.</string>
     <plurals name="staking_elsewhere">
-        <item quantity="one">Ещё %1$d позиция — на биржах других портфелей.</item>
-        <item quantity="few">Ещё %1$d позиции — на биржах других портфелей.</item>
-        <item quantity="many">Ещё %1$d позиций — на биржах других портфелей.</item>
-        <item quantity="other">Ещё %1$d позиции — на биржах других портфелей.</item>
+        <item quantity="one">Ещё %1$d позиция — в других портфелях.</item>
+        <item quantity="few">Ещё %1$d позиции — в других портфелях.</item>
+        <item quantity="many">Ещё %1$d позиций — в других портфелях.</item>
+        <item quantity="other">Ещё %1$d позиции — в других портфелях.</item>
     </plurals>
-    <string name="staking_footer">Coinfolio только показывает эти позиции: вложить или вывести монеты можно только там, где они лежат. Ставки и награды сообщает биржа, и они могут меняться; у отмеченных вами монет они записаны с ваших слов.</string>
+    <plurals name="staking_uncounted">
+        <item quantity="one">Ещё %1$d позиция — в кошельках, которые не добавлены в портфель.</item>
+        <item quantity="few">Ещё %1$d позиции — в кошельках, которые не добавлены в портфель.</item>
+        <item quantity="many">Ещё %1$d позиций — в кошельках, которые не добавлены в портфель.</item>
+        <item quantity="other">Ещё %1$d позиции — в кошельках, которые не добавлены в портфель.</item>
+    </plurals>
+    <string name="staking_footer">Coinfolio только показывает эти позиции: вложить или вывести монеты можно только там, где они лежат. Ставки и награды сообщают биржи и сети, и они могут меняться; у отмеченных вами монет они записаны с ваших слов.</string>
 
     <!-- Coins of the portfolio the user marks as staked where the app does not see it. -->
     <string name="own_stakes">Отмечено вами</string>
@@ -724,6 +734,10 @@
     <!-- The networks of an address that could not be read (%1$s: their names). -->
     <string name="networks_not_read">Не удалось прочитать: %1$s</string>
     <string name="networks_kept">Сейчас не отвечают, показаны прежние балансы: %1$s</string>
+    <!-- %1$s: the networks. -->
+    <string name="stakes_not_read">Не удалось прочитать монеты в стейкинге, поэтому суммы могут быть неточными: %1$s</string>
+    <!-- Beside a coin of a wallet. %1$s: how much of it is staked. -->
+    <string name="staked_part">в стейкинге %1$s</string>
     <string name="address_not_read_yet">Ещё не прочитан</string>
     <!-- After «обновлено …»: the address holds no coins. -->
     <string name="then_empty">" · монет нет"</string>

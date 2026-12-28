@@ -15,6 +15,7 @@ import com.coinfolio.portfolio.data.wallets.FollowedAddress
 import com.coinfolio.portfolio.data.wallets.Holding
 import com.coinfolio.portfolio.data.wallets.Network
 import com.coinfolio.portfolio.data.wallets.NetworkReading
+import com.coinfolio.portfolio.data.wallets.StakeReading
 import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletGroup
 import com.coinfolio.portfolio.data.wallets.WalletRepository
@@ -65,6 +66,7 @@ abstract class WalletsTestBase {
     /** Whether the Solana node does not answer, and how much SOL it says the address holds when it does. */
     protected var solanaFails = false
     protected var solana = "0"
+    protected var solanaStakes: StakeReading? = null
     protected var unlisted = 0
     protected var accountAddresses = emptyList<String>()
 
@@ -127,7 +129,7 @@ abstract class WalletsTestBase {
                 if (solanaFails) {
                     NetworkReading.Failed(Network.SOLANA, "HTTP 503")
                 } else {
-                    read(Network.SOLANA, Network.SOLANA.coin to solana).copy(unlisted = unlisted)
+                    read(Network.SOLANA, Network.SOLANA.coin to solana).copy(unlisted = unlisted, stakes = solanaStakes)
                 },
             ),
         )

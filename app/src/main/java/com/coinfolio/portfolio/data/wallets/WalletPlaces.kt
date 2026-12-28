@@ -34,7 +34,10 @@ fun WalletBook.keepBooks(books: Collection<String>) = wallets
 /** What the wallet holds that is counted with it: all but the coins left out of it. */
 fun WalletsState.counted(wallet: ConnectedWallet): WalletHoldings {
     val holdings = holdings(wallet.id)
-    return holdings.copy(coins = holdings.coins.filter { it.key !in wallet.left })
+    return holdings.copy(
+        coins = holdings.coins.filter { it.key !in wallet.left },
+        stakes = holdings.stakes.filter { WalletCoin.own(it.network) !in wallet.left },
+    )
 }
 
 /** The wallets counted in the portfolio [book] (null is the main one). */

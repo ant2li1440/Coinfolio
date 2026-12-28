@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio
 
 import android.content.Context
+import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.data.EarnKind
 import com.coinfolio.portfolio.data.EarnPosition
 import com.coinfolio.portfolio.data.EarnRate
@@ -10,8 +11,22 @@ import com.coinfolio.portfolio.data.EarnTerms
 import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.data.Exchanges.Balance
 import com.coinfolio.portfolio.data.Exchanges.Snapshot
+import com.coinfolio.portfolio.data.PriceChain
+import com.coinfolio.portfolio.data.wallets.AddressReading
+import com.coinfolio.portfolio.data.wallets.Holding
+import com.coinfolio.portfolio.data.wallets.Network
+import com.coinfolio.portfolio.data.wallets.NetworkReading
+import com.coinfolio.portfolio.data.wallets.StakeReading
+import com.coinfolio.portfolio.data.wallets.StakedPart
+import com.coinfolio.portfolio.data.wallets.Wallet
+import com.coinfolio.portfolio.data.wallets.WalletChoice
+import com.coinfolio.portfolio.data.wallets.WalletPlace
+import com.coinfolio.portfolio.data.wallets.count
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 /** Exchanges with coins in earn products, for the tests of «Стейкинг». */
 internal object StakingFixture {
@@ -87,7 +102,50 @@ internal object StakingFixture {
         Exchanges.keep(context, snapshot)
     }
 
+    /**
+     * Connects a Phantom with SOL at work and on its way back, whose stakes [failure] kept from being read again, and
+     * a Trust Wallet with TRX that comes back on a day, both counted in the portfolio [place].
+     */
+    fun wallets(context: Context, place: WalletPlace? = WalletPlace(null), failure: String? = null) {
+        val container = AppContainer.of(context)
+        fun parts(vararg parts: StakedPart, over: Boolean) = StakeReading(parts.toList(), over, failure.takeIf { over })
+        container.replaceWalletNetwork(
+            { address ->
+                val network = Network.of(address.kind).single()
+                val solana = network == Network.SOLANA
+                val stakes = if (solana) {
+                    parts(
+                        StakedPart(BigDecimal("4.5"), EarnKind.STAKING, VALIDATOR),
+                        StakedPart(BigDecimal("1.25"), EarnKind.ENDING, VALIDATOR), over = true,
+                    )
+                } else {
+                    parts(
+                        StakedPart(BigDecimal("800"), EarnKind.STAKING),
+                        StakedPart(BigDecimal("200"), EarnKind.ENDING, until = day("2098-03-01")), over = false,
+                    )
+                }
+                val held = Holding(network.coin, BigDecimal(if (solana) "0.75" else "1100"))
+                AddressReading(FRESH, listOf(NetworkReading.Read(network, listOf(held), stakes = stakes)))
+            },
+            { ids ->
+                val usd = mapOf("solana" to 150.0, "tron" to 0.25).filterKeys { it in ids }
+                PriceChain.Answer(CoinGeckoClient.MarketSnapshot(usd, emptyMap()), null)
+            },
+            Dispatchers.Unconfined,
+        )
+        val repository = container.walletRepository
+        repository.follow(SOLANA, "", WalletChoice.New(Wallet.PHANTOM))
+        repository.follow(TRON, "", WalletChoice.New(Wallet.TRUST))
+        runBlocking { repository.refresh() }
+        repository.change { book -> book.wallets.forEach { book.count(it.id, place) } }
+    }
+
+    private const val VALIDATOR = "FgiteGaHbA22Wt4Quzv3muscQtvX7gzVwvUHbFnb3rTJ"
+    private const val SOLANA = "S3yeAvXGu59SKQZDxCVv4mSpLLTDpXYBHFb1x2y97ux"
+    private const val TRON = "TWPYG19tPB7zpEfkYv7dqKhF2CKhHfDwsN"
+
     fun forget(context: Context) {
+        AppContainer.of(context).walletRepository.forgetAll()
         for (name in listOf("coinfolio_exchange_keys_v1", "coinfolio_exchanges_v1")) {
             context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
         }

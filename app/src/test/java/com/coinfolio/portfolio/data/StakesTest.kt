@@ -91,11 +91,11 @@ class StakesTest {
 
         val main = Stakes.of(context, null)
 
-        assertEquals(listOf(Exchanges.OKX, Exchanges.BYBIT), main.map { it.exchange })
+        assertEquals(listOf(Exchanges.OKX, Exchanges.BYBIT), main.map { it.holder })
         assertEquals(listOf("ETH", "USDT", "XYZ"), main[0].stakes.map { it.position.asset })
         assertEquals(listOf(3000.0, 10.0, null), main[0].stakes.map { it.value })
         assertEquals(1, Stakes.elsewhere(context, null))
-        assertEquals(listOf(Exchanges.KRAKEN), Stakes.of(context, "b1").map { it.exchange })
+        assertEquals(listOf(Exchanges.KRAKEN), Stakes.of(context, "b1").map { it.holder })
         assertEquals(3, Stakes.elsewhere(context, "b1"))
         assertNull(Stakes.of(context, null)[1].stakes.firstOrNull())
     }

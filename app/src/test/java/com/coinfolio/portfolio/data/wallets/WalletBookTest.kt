@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.math.BigDecimal
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -175,15 +176,8 @@ class WalletBookTest {
         assertEquals(second, book.reading("2"))
     }
 
-    /** Amounts come back to the last digit and with their decimals, as the node gave them. */
-    @Test fun theBookComesBackFromItsText() {
-        val store = Memory()
-        val book = WalletBook(store)
-        val account = (book.follow(XPUB, "", WalletChoice.New(Wallet.TREZOR)) as WalletBook.Follow.Followed).address
-        val evm = (book.follow(EVM, "Ledger", WalletChoice.New(Wallet.LEDGER)) as WalletBook.Follow.Followed).address
-        val solana = (book.follow(SOLANA, "", WalletChoice.New(Wallet.PHANTOM)) as WalletBook.Follow.Followed).address
-        book.follow(SEGWIT, "Never read")
-        assertTrue(book.renameWallet("2", " Cold "))
+    /** Of an address of the Ethereum kind, of one on Solana and of an account: all that a reading may tell. */
+    private fun readings(): List<AddressReading> {
         val evmReading = AddressReading(
             AT,
             listOf(
@@ -206,16 +200,46 @@ class WalletBookTest {
         )
         val solanaReading = AddressReading(
             AT,
-            listOf(NetworkReading.Read(Network.SOLANA, listOf(holding("SOL", "solana", SOL_DECIMALS, "0.000000000")))),
+            listOf(
+                NetworkReading.Read(
+                    Network.SOLANA,
+                    listOf(holding("SOL", "solana", SOL_DECIMALS, "0.000000000")),
+                    stakes = StakeReading(
+                        listOf(
+                            StakedPart(BigDecimal("1.500000000"), EarnKind.STAKING, "validator"),
+                            StakedPart(BigDecimal("0E-9"), EarnKind.ENDING, null, AT, BigDecimal("0.10")),
+                        ),
+                        over = true,
+                        failure = "HTTP 429",
+                        at = AT - MINUTE,
+                    ),
+                ),
+            ),
         )
         val bitcoin = listOf(holding("BTC", "bitcoin", BTC_DECIMALS, "0.5"))
+        val staked = StakeReading(listOf(StakedPart(BigDecimal("0.1"), EarnKind.RETURNED)), over = false)
         val accountReading = AddressReading(
             AT,
             listOf(
                 NetworkReading.Read(Network.BITCOIN, bitcoin, used = listOf(SEGWIT)),
-                NetworkReading.Failed(Network.LITECOIN, "HTTP 429", LastRead(AT, bitcoin, listOf(SEGWIT, SOLANA))),
+                NetworkReading.Failed(
+                    Network.LITECOIN, "HTTP 429", LastRead(AT, bitcoin, listOf(SEGWIT, SOLANA), staked),
+                ),
             ),
         )
+        return listOf(evmReading, solanaReading, accountReading)
+    }
+
+    /** Amounts come back to the last digit and with their decimals, as the node gave them. */
+    @Test fun theBookComesBackFromItsText() {
+        val store = Memory()
+        val book = WalletBook(store)
+        val account = (book.follow(XPUB, "", WalletChoice.New(Wallet.TREZOR)) as WalletBook.Follow.Followed).address
+        val evm = (book.follow(EVM, "Ledger", WalletChoice.New(Wallet.LEDGER)) as WalletBook.Follow.Followed).address
+        val solana = (book.follow(SOLANA, "", WalletChoice.New(Wallet.PHANTOM)) as WalletBook.Follow.Followed).address
+        book.follow(SEGWIT, "Never read")
+        assertTrue(book.renameWallet("2", " Cold "))
+        val (evmReading, solanaReading, accountReading) = readings()
         book.keep(evm, evmReading)
         book.keep(solana, solanaReading)
         book.keep(account, accountReading)
@@ -385,6 +409,34 @@ class WalletBookTest {
         val spent = AddressReading(AT + 2 * MINUTE, listOf(NetworkReading.Read(Network.ETHEREUM, emptyList())))
         book.keep(address, spent)
         assertEquals(spent, book.reading("1"))
+    }
+
+    /** Coins staked are not taken for gone when only they could not be read; and what is unstaked is told so. */
+    @Test fun stakesThatCannotBeReadStayAsTheyWere() {
+        val store = Memory()
+        val book = WalletBook(store)
+        val address = (book.follow(SOLANA, "") as WalletBook.Follow.Followed).address
+        val coin = holding("SOL", "solana", SOL_DECIMALS, "1.000000000")
+        fun read(minutes: Int, stakes: StakeReading?): NetworkReading {
+            val network = NetworkReading.Read(Network.SOLANA, listOf(coin), stakes = stakes)
+            book.keep(address, AddressReading(AT + minutes * MINUTE, listOf(network)))
+            return requireNotNull(WalletBook(Memory(store.text)).reading("1")).networks.single()
+        }
+        val failed = StakeReading(emptyList(), over = true, failure = "HTTP 429")
+        val part = StakedPart(BigDecimal("4.000000000"), EarnKind.STAKING, "validator")
+
+        assertEquals("Not known yet", failed, read(0, failed).stakes?.copy(at = 0))
+        assertEquals(BigDecimal("5.000000000"), read(1, StakeReading(listOf(part), over = true)).held.single().amount)
+        repeat(2) {
+            val kept = read(2 + it, failed)
+            assertEquals(failed.copy(parts = listOf(part), at = AT + MINUTE), kept.stakes)
+            assertEquals(BigDecimal("5.000000000"), kept.held.single().amount)
+        }
+        val down = NetworkReading.Failed(Network.SOLANA, "HTTP 503")
+        book.keep(address, AddressReading(AT + 4 * MINUTE, listOf(down)))
+        assertEquals(BigDecimal("5.000000000"), book.reading("1")?.networks?.single()?.held?.single()?.amount)
+        assertEquals("Kept through both", AT + MINUTE, read(5, failed).stakes?.at)
+        assertEquals(BigDecimal("1.000000000"), read(6, null).held.single().amount)
     }
 
     /** The first change of a book of version 1 writes it in version 4: what it had before is all there after. */

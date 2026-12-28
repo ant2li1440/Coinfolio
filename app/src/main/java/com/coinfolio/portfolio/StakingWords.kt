@@ -8,16 +8,29 @@ import java.time.ZoneId
 
 /** How «Стейкинг» says its rates, days and amounts; the amounts as dots while they are [hidden]. */
 internal class StakingWords(private val context: Context, private val hidden: () -> Boolean) {
-    /** When the coins come back; null when the exchange does not tell. */
+    /** How the coins stand and when they come back; null when there is nothing to tell of it. */
     fun term(kind: EarnKind, terms: EarnTerms): String? {
         val until = terms.until
+        val over = until != null && until < System.currentTimeMillis()
+        val stands = stands(kind, over)
         return when {
+            stands != null -> listOfNotNull(text(stands), until?.takeIf { !over }?.let(::back)).joinToString(", ")
             until == null -> if (kind == EarnKind.FLEXIBLE) text(R.string.stake_open) else null
             terms.renews == true -> text(R.string.stake_renews, day(until))
-            until < System.currentTimeMillis() -> text(R.string.stake_ended, day(until))
-            else -> text(R.string.stake_until, day(until))
+            over -> text(R.string.stake_ended, day(until))
+            else -> back(until)
         }
     }
+
+    /** How coins staked on a network stand, those on their way back being there once it is [over]; null at work. */
+    private fun stands(kind: EarnKind, over: Boolean): Int? = when (kind) {
+        EarnKind.STARTING -> R.string.stake_starting
+        EarnKind.ENDING -> if (over) R.string.stake_returned else R.string.stake_ending
+        EarnKind.RETURNED -> R.string.stake_returned
+        else -> null
+    }
+
+    private fun back(until: Long): String = text(R.string.stake_until, day(until))
 
     fun yearly(rate: EarnRate): String {
         val low = percent(rate.yearly)

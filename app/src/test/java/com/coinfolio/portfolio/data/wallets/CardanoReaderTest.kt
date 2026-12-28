@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.io.IOException
 import java.math.BigDecimal
 import org.junit.Assert.assertEquals
@@ -20,22 +21,37 @@ class CardanoReaderTest {
         return """{"stake_address":"$ACCOUNT","policy_id":"$policy","asset_name":$written,"quantity":$quantity}"""
     }
 
-    /** 41.679169 ADA over all the account's addresses, and four collectibles. */
+    /** 35.141949 ADA over all the account's addresses, and four collectibles. */
     @Test fun readsAnAccountWithItsTokens() {
         val recorded = listOf("koios-account.json", "koios-account-assets.json").map { WalletSamples.text(it) }
         val node = ScriptedNode(*recorded.toTypedArray())
         val reading = CardanoReader(node, WalletSamples.catalogue).read(ACCOUNT)
 
-        assertEquals(NetworkReading.Read(Network.CARDANO, listOf(ada("41.679169")), unlisted = 4), reading)
+        assertEquals(NetworkReading.Read(Network.CARDANO, listOf(ada("35.141949")), unlisted = 4), reading)
         val asked = """{"_stake_addresses":["$ACCOUNT"]}"""
         assertEquals(
             listOf(
-                "POST $KOIOS/account_info?select=stake_address,total_balance $asked",
+                "POST $KOIOS/account_info?select=stake_address,total_balance,delegated_pool,rewards_available $asked",
                 "POST $KOIOS/account_assets?select=stake_address,policy_id,asset_name,quantity" +
                     "&order=policy_id,asset_name&limit=1000&offset=0 $asked",
             ),
             node.asked,
         )
+    }
+
+    /** An account that chose a pool is staked in it whole, the rewards it has not taken included. */
+    @Test fun anAccountInAPoolIsStakedThere() {
+        val pool = "pool1mxqjlrfskhd5kql9kak06fpdh8xjwc76gec76p3taqy2qmfzs5z"
+        val staker = "stake1uyj3wgss732jnv02lrf6xtwhlx3t0amxacyw6p8nh5tq2ts0xrhny"
+        val reading = read(staker, WalletSamples.text("koios-account-pool.json"), "[]")
+        val all = BigDecimal("0.998052")
+        val staked = StakeReading(listOf(StakedPart(all, EarnKind.FLEXIBLE, pool, reward = all)), over = false)
+        assertEquals(NetworkReading.Read(Network.CARDANO, listOf(ada("0.998052")), stakes = staked), reading)
+        assertEquals(listOf(ada("0.998052")), reading.held)
+
+        val without = WalletSamples.text("koios-account-pool.json").replace(""""rewards_available":"998052"""",
+            """"rewards_available":"0"""")
+        assertEquals(null, read(staker, without, "[]").stakes?.parts?.single()?.reward)
     }
 
     @Test fun readsASingleAddressThatHasNoAccount() {

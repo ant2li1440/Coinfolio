@@ -4,7 +4,6 @@ import android.app.Activity
 import com.coinfolio.portfolio.data.EarnRate
 import com.coinfolio.portfolio.data.Exchanges
 import com.coinfolio.portfolio.data.StakeSums
-import com.coinfolio.portfolio.data.Stakes
 import com.coinfolio.portfolio.domain.CoinOfTicker
 import com.coinfolio.portfolio.ui.kit.ButtonLabel
 import com.coinfolio.portfolio.ui.kit.PageAction
@@ -43,10 +42,10 @@ internal interface StakingHost {
 }
 
 /**
- * «Стейкинг»: the coins of the open portfolio that earn on its exchanges, with the rates, the days they come back and
- * the rewards the exchanges tell of, those the user has marked as staked elsewhere, and the row on the home page that
- * opens it. All of these coins are in the portfolio's value already; the page only tells of them, and nothing here
- * moves them.
+ * «Стейкинг»: the coins of the open portfolio that earn on its exchanges or are staked in its wallets, with the rates,
+ * the days they come back and the rewards the exchanges and the networks tell of, those the user has marked as staked
+ * elsewhere, and the row on the home page that opens it. All of these coins are in the portfolio's value already; the
+ * page only tells of them, and nothing here moves them.
  */
 internal class StakingScreen(private val activity: Activity, private val kit: ViewKit, private val host: StakingHost) {
     private val say = StakingWords(activity, host::amountsHidden)
@@ -77,9 +76,11 @@ internal class StakingScreen(private val activity: Activity, private val kit: Vi
         val marks = places.marked()
         val sums = StakeSums(told + marks.map(places::place), System.currentTimeMillis())
         val none = sums.count == 0
-        val other = Stakes.elsewhere(activity, host.book())
+        val other = places.elsewhere()
+        val loose = places.uncounted()
         val footer = listOfNotNull(
             if (other == 0) null else Texts.plural(activity, R.plurals.staking_elsewhere, other, other),
+            if (loose == 0) null else Texts.plural(activity, R.plurals.staking_uncounted, loose, loose),
             if (none) null else say.text(R.string.staking_footer),
         )
         val view = StakingView(

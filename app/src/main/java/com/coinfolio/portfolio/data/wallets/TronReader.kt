@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.math.BigDecimal
 import java.math.BigInteger
 import org.json.JSONObject
@@ -21,19 +22,31 @@ class TronReader(private val transport: WalletTransport, private val catalogue: 
         // An address that was never used has no account: it holds nothing.
         val account = accounts.firstOrNull() ?: return@read known(Network.TRON, BigInteger.ZERO, emptyMap(), catalogue)
         check(account.getString("address") == hex(address)) { "another address" }
-        known(Network.TRON, trx(account), tokens(account), catalogue)
+        val staked = staked(account) + returning(account)
+        val trx = staked.fold(units(account, "balance")) { sum, (units, _) -> sum + units }
+        val parts = staked.map { (units, until) ->
+            val kind = if (until == null) EarnKind.STAKING else EarnKind.ENDING
+            StakedPart(BigDecimal(units, Network.TRON.coin.decimals), kind, until = until)
+        }
+        known(Network.TRON, trx, tokens(account), catalogue).copy(stakes = StakeReading.of(parts, over = false))
     }
 
-    /** The TRX of [account] in its smallest units, staked included; TronGrid leaves out what is zero. */
-    private fun trx(account: JSONObject): BigInteger {
+    /** The staked TRX of [account] in its smallest units; TronGrid leaves out what is zero. */
+    private fun staked(account: JSONObject): List<Pair<BigInteger, Long?>> {
         val resource = account.optJSONObject("account_resource") ?: JSONObject()
         val energy = resource.optJSONObject("frozen_balance_for_energy") ?: JSONObject()
         val listed = LISTED.flatMap { (list, key) ->
             account.optJSONArray(list)?.objects().orEmpty().map { units(it, key) }
         }
-        val written = OWNED.map { units(account, it) } + LENT_ENERGY.map { units(resource, it) }
-        return (written + listed + units(energy, FROZEN)).fold(BigInteger.ZERO, BigInteger::add)
+        val written = LENT.map { units(account, it) } + LENT_ENERGY.map { units(resource, it) }
+        return (written + listed + units(energy, FROZEN)).map { it to null }
     }
+
+    /** The TRX of [account] on its way back from staking, each amount with when it comes. */
+    private fun returning(account: JSONObject): List<Pair<BigInteger, Long?>> =
+        account.optJSONArray("unfrozenV2")?.objects().orEmpty().map {
+            units(it, "unfreeze_amount") to units(it, "unfreeze_expire_time").toLong()
+        }
 
     private fun units(json: JSONObject, key: String): BigInteger =
         if (json.has(key)) json.whole(key) else BigInteger.ZERO
@@ -53,17 +66,13 @@ class TronReader(private val transport: WalletTransport, private val catalogue: 
         const val ENDPOINT = "https://api.trongrid.io/v1/accounts/"
         const val FROZEN = "frozen_balance"
 
-        /** Where an account's TRX is written: free, and lent as bandwidth in the newer staking and in the older. */
-        val OWNED = listOf(
-            "balance",
-            "delegated_frozenV2_balance_for_bandwidth",
-            "delegated_frozen_balance_for_bandwidth",
-        )
+        /** The TRX lent as bandwidth, in the newer staking and in the older. */
+        val LENT = listOf("delegated_frozenV2_balance_for_bandwidth", "delegated_frozen_balance_for_bandwidth")
 
         /** The TRX lent as energy, written among the account's resources. */
         val LENT_ENERGY = listOf("delegated_frozenV2_balance_for_energy", "delegated_frozen_balance_for_energy")
 
         /** The lists of staked amounts, and what an amount is called in each. */
-        val LISTED = listOf("frozenV2" to "amount", "unfrozenV2" to "unfreeze_amount", "frozen" to FROZEN)
+        val LISTED = listOf("frozenV2" to "amount", "frozen" to FROZEN)
     }
 }

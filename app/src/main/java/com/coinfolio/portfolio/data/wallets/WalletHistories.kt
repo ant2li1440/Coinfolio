@@ -63,7 +63,9 @@ class WalletHistories(private val directory: File) {
     /** How much of each coin [reading] shows, or null when some network has not answered for long, or ever. */
     private fun held(reading: AddressReading): List<Exchanges.Balance>? {
         val whole = reading.networks.all { network ->
-            network !is NetworkReading.Failed || reading.at - (network.last?.at ?: 0) <= RECENT_MILLIS
+            val coins = if (network is NetworkReading.Failed) network.last?.at ?: 0 else reading.at
+            val stakes = network.stakes?.takeIf { it.failure != null }?.at ?: reading.at
+            reading.at - minOf(coins, stakes) <= RECENT_MILLIS
         }
         if (!whole) return null
         return reading.networks.flatMap { it.held }.groupBy { it.coin.priceId }.map { (coin, holdings) ->

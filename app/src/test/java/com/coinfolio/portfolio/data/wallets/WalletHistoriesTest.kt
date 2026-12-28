@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.io.File
 import java.math.BigDecimal
 import org.junit.Assert.assertEquals
@@ -51,6 +52,21 @@ class WalletHistoriesTest {
             read(Network.ARBITRUM, held(Network.ETHEREUM.coin, "0.25"), held(usdt, "0")))
 
         assertEquals(listOf("0h: ethereum 1.75, tether 10.0"), said())
+    }
+
+    /** What is staked is held; one that could not be read for long says nothing, as a network that did not answer. */
+    @Test fun whatIsStakedIsHeld() {
+        fun solana(failure: String?, hours: Long) = NetworkReading.Read(
+            Network.SOLANA, listOf(held(Network.SOLANA.coin, "1")),
+            stakes = StakeReading(
+                listOf(StakedPart(BigDecimal("4"), EarnKind.STAKING)), over = true, failure, NOW + hours * HOUR,
+            ),
+        )
+        saw(0, solana(null, 0))
+        assertFalse(saw(6, solana("HTTP 429", 0)))
+        assertFalse(saw(30, solana("HTTP 429", 0)))
+        assertEquals(listOf("0h: solana 5.0"), said())
+        assertTrue(saw(30, solana("HTTP 429", 20)))
     }
 
     @Test fun aChangeIsKeptAtOnceAndNoChangeOnceADay() {

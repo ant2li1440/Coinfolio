@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.io.IOException
 import java.math.BigDecimal
 import org.junit.Assert.assertEquals
@@ -36,7 +37,9 @@ class TronReaderTest {
             Holding(Network.TRON.coin, BigDecimal("1099283.064783")),
             Holding(Coin("NFT", "apenft", 6), BigDecimal("116695990.622909"), nft),
         )
-        assertEquals(NetworkReading.Read(Network.TRON, expected, unlisted = 7), reading)
+        val staked = StakeReading(listOf(StakedPart(BigDecimal("1099272.000000"), EarnKind.STAKING)), over = false)
+        assertEquals(NetworkReading.Read(Network.TRON, expected, unlisted = 7, stakes = staked), reading)
+        assertEquals(expected, reading.held)
         assertEquals(listOf("https://api.trongrid.io/v1/accounts/$STAKER"), node.asked)
     }
 
@@ -58,6 +61,22 @@ class TronReaderTest {
         )
         val lent = """"acquired_delegated_frozenV2_balance_for"""
         assertEquals("0.000000", trx("""${lent}_bandwidth":5,"account_resource":{${lent}_energy":5}"""))
+    }
+
+    /** What is taken out of staking comes back on a day of its own, 14 days after it was asked for. */
+    @Test fun tellsWhenTrxComesBack() {
+        val back = """{"type":"ENERGY","unfreeze_amount":7,"unfreeze_expire_time":1799684325000}"""
+        val same = """{"unfreeze_amount":2,"unfreeze_expire_time":1799684325000}"""
+        val later = """{"unfreeze_amount":1,"unfreeze_expire_time":1799684325001}"""
+        val reading = read(account(""""balance":5,"frozenV2":[{"amount":3}],"unfrozenV2":[$back,$same,$later]"""))
+
+        val parts = listOf(
+            StakedPart(BigDecimal("0.000003"), EarnKind.STAKING),
+            StakedPart(BigDecimal("0.000009"), EarnKind.ENDING, until = 1_799_684_325_000),
+            StakedPart(BigDecimal("0.000001"), EarnKind.ENDING, until = 1_799_684_325_001),
+        )
+        assertEquals(StakeReading(parts, over = false), reading.stakes)
+        assertEquals(BigDecimal("0.000018"), reading.held.single().amount)
     }
 
     @Test fun anAddressNeverUsedHoldsNothing() {

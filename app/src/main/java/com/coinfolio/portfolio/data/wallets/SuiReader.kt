@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
+import com.coinfolio.portfolio.data.EarnKind
 import java.math.BigDecimal
 import java.math.BigInteger
 import org.json.JSONObject
@@ -22,13 +23,17 @@ class SuiReader(private val transport: WalletTransport, private val catalogue: T
         val staked = SUI.read("the stakes") {
             all(address, STAKES) { node ->
                 val stake = node.getJSONObject("contents").getJSONObject("json")
-                wholeOf(stake.getString("principal"), "principal")
+                stake.getString("pool_id") to wholeOf(stake.getString("principal"), "principal")
             }
         }
         val free = coins[OWN] ?: BigInteger.ZERO
         val tokens = coins.filter { (type, units) -> type != OWN && units.signum() > 0 }
             .mapValues { (_, units) -> BigDecimal(units) }
-        return known(Network.SUI, staked.fold(free, BigInteger::add), tokens, catalogue)
+        val parts = staked.map { (pool, units) ->
+            StakedPart(BigDecimal(units, Network.SUI.coin.decimals), EarnKind.STAKING, pool)
+        }
+        return known(Network.SUI, staked.fold(free) { sum, (_, units) -> sum + units }, tokens, catalogue)
+            .copy(stakes = StakeReading.of(parts, over = false))
     }
 
     /** What [read] makes of each element of the list [field] of [address], all its pages. */
