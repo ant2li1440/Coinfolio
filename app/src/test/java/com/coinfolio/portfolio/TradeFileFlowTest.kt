@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import com.coinfolio.portfolio.domain.Portfolio
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -93,9 +94,13 @@ class TradeFileFlowTest : TradeFlowTest() {
         verify(cloud).importPortfolio(any(), any(), any(), any())
     }
 
+    /** The file is still being read when the account closes: on a busy machine it could be read by then. */
     @Test fun aFileReadForAnAccountNoLongerOpenIsDropped() {
+        val closed = CountDownLatch(1)
+        beforeRates = { closed.await() }
         read(file(TRADES))
         fixture.activity.account.next()
+        closed.countDown()
         val until = System.currentTimeMillis() + 2_000
         while (System.currentTimeMillis() < until) {
             idle()
