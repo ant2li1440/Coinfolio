@@ -50,7 +50,7 @@ class WalletConnectorTest {
     /** The connector as another start of the app makes it, on the same [store]. */
     private fun TestScope.connector() = WalletConnector(
         store,
-        AppCard("https://app.test/", "https://app.test/m.json"),
+        AppCard("The app", "https://app.test/", "https://app.test/m.json"),
         StandardTestDispatcher(testScheduler),
         { now + currentTime },
     ) { url ->
@@ -87,6 +87,23 @@ class WalletConnectorTest {
         assertNull("The connection is over", connector.pending)
         assertNull("The same link again brings nothing", connector.answered("coinfolio://wallet/phantom", back::get))
         assertEquals("Its key is kept no more", "", store.text)
+    }
+
+    @Test fun trezorSuiteAnswersWithTheLinkBack() = runTest {
+        val connector = connector()
+        val asked = parameters(connector.begin(WalletApp.TREZOR, "3"))
+        assertEquals("The app", asked["appName"])
+        val callback = asked.getValue("callback")
+        assertTrue(callback, callback.startsWith("coinfolio://wallet/trezor?id="))
+        val back = mapOf("id" to parameters(callback)["id"], "response" to TrezorSide.agreed())
+        val forged = back + ("id" to "1")
+        assertNull("Not its answer", connector.answered("coinfolio://wallet/trezor", forged::get))
+        assertNotNull("The answer is waited for still", connector.pending)
+
+        val connected = connector.answered("coinfolio://wallet/trezor?id=1", back::get)!!
+        assertEquals("3", connected.owner)
+        assertEquals(TrezorSide.FOLLOWED, (connected.answer as WalletAnswer.Shown).addresses)
+        assertNull(connector.pending)
     }
 
     /** The phone may close this app while the wallet's is open. */

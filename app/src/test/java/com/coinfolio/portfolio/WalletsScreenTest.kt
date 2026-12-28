@@ -37,7 +37,7 @@ class WalletsScreenTest : WalletsTestBase() {
         assertTrue(footer[0].startsWith("В стоимость портфеля входят только кошельки, которые вы в него добавили."))
         assertTrue(footer[1].startsWith("Coinfolio читает балансы двадцати сетей — Bitcoin, Litecoin"))
         assertNull("Nothing to refresh", UiNodes.find(root, "Обновить адреса"))
-        tap(root, "Trezor: Подключить. По публичному адресу")
+        tap(root, "Trezor: Подключить. Через приложение или по адресу")
         assertEquals(listOf("connect/trezor"), host.opened)
 
         val apps = texts(tab(WalletGroup.APP))

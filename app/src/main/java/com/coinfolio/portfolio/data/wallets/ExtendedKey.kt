@@ -38,10 +38,29 @@ internal class ExtendedKey private constructor(private val point: ECPoint, priva
         return CURVE.g.multiply(tweak).add(even).normalize().affineXCoord.encoded
     }
 
+    /** The address Ethereum and the networks like it give this key (EIP-55). */
+    fun ethereum(): String {
+        val hash = Keccak.hash(point.getEncoded(false).copyOfRange(1, POINT))
+        return "0x" + WalletAddresses.checksummed(hash.takeLast(ADDRESS).joinToString("") { "%02x".format(it) })
+    }
+
     companion object {
         private const val HMAC = "HmacSHA512"
         private const val HALF = 32
+
+        /** The bytes of a key written whole, of an address of Ethereum's, and of what stands for an account's key. */
+        private const val POINT = 65
+        private const val ADDRESS = 20
+        private const val WRITTEN = 78
+        private const val KEY = 33
         private val CURVE = CustomNamedCurves.getByName("secp256k1")
+
+        /** The key written as [text] in Base58Check («xpub…»), of whatever network; null when it is none. */
+        fun read(text: String): ExtendedKey? {
+            val payload = Base58.decodeChecked(text)?.takeIf { it.size == WRITTEN } ?: return null
+            val key = WRITTEN - KEY
+            return of(payload.copyOfRange(key, WRITTEN), payload.copyOfRange(key - HALF, key))
+        }
 
         /** The key of [bytes] (33, as addresses use it) with the chain code [code]; null when it is no key. */
         fun of(bytes: ByteArray, code: ByteArray): ExtendedKey? = try {

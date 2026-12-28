@@ -431,6 +431,10 @@
     <string name="connect_app_agree">Confirm the connection there. Only the address is shared: there is nothing to sign.</string>
     <string name="connect_app_back">Come back here: Coinfolio finds the coins at this address and shows them.</string>
     <!-- %1$s: the wallet, %2$s: the network, "Solana". -->
+    <string name="connect_trezor_agree">Connect your Trezor to the phone and let Trezor Suite share the public keys of your accounts. They show the coins and cannot spend them.</string>
+    <string name="connect_trezor_back">Come back here: Coinfolio finds the coins in these accounts and shows them.</string>
+    <string name="trezor_tells">Trezor Suite shares the first Bitcoin, Litecoin and Ethereum accounts, with the networks that share Ethereum\'s addresses. Add other accounts and coins by hand.</string>
+    <string name="app_link_taken">Another app on this phone opens Coinfolio\'s links too: it could see the keys of your accounts. Remove it or add the accounts by hand.</string>
     <string name="app_tells_one">The %1$s app shares only its %2$s address. Add the addresses of other networks by hand: tap “Receive” in the wallet, choose a network and copy the address.</string>
     <!-- %1$s: the network, "TON". -->
     <string name="connect_address_of">Connect the %1$s address</string>
