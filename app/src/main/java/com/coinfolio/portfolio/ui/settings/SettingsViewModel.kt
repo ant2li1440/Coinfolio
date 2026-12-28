@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Entries of the settings list, in display order. */
 enum class SettingsItem {
-    APPEARANCE, DATA, EXCHANGES, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, CRASH_REPORTS, USAGE_STATS, ABOUT,
-    FEEDBACK
+    APPEARANCE, DATA, EXCHANGES, SECURITY, LANGUAGE, NOTIFICATIONS, BACKUP, ACCOUNT, CRASH_REPORTS, USAGE_STATS,
+    ABOUT, FEEDBACK
 }
 
 /** Colour role of a subtitle; the screen maps it to the palette. */
@@ -90,6 +90,8 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                 SettingsRow(SettingsItem.DATA, "coins", R.string.data_and_sources,
                     UiText.Resource(R.string.settings_data_summary)),
                 SettingsRow(SettingsItem.EXCHANGES, "exchange", R.string.connections_title, exchanges),
+                SettingsRow(SettingsItem.SECURITY, "shield", R.string.security,
+                    UiText.Resource(if (s.appLock) R.string.settings_lock_on else R.string.settings_lock_off)),
                 SettingsRow(SettingsItem.LANGUAGE, "globe", R.string.language, UiText.Resource(language)),
                 SettingsRow(SettingsItem.NOTIFICATIONS, "bell", R.string.notifications, notifications),
                 SettingsRow(SettingsItem.BACKUP, "cloud", R.string.backup,

@@ -290,6 +290,28 @@ private val ICONS: Map<String, IconPen.() -> Unit> = mapOf(
         oval(8f, 3f, 16f, 21f)
         line(3f, 12f, 21f, 12f)
     },
+    "shield" to {
+        path {
+            moveTo(12f, 2.5f)
+            lineTo(20f, 5.5f)
+            lineTo(20f, 11.5f)
+            cubicTo(20f, 16.5f, 16.5f, 19.8f, 12f, 21.5f)
+            cubicTo(7.5f, 19.8f, 4f, 16.5f, 4f, 11.5f)
+            lineTo(4f, 5.5f)
+            close()
+        }
+        arrow(8.3f, 11.8f, 11f, 14.5f, 15.8f, 9.2f)
+    },
+    "lock" to {
+        roundRect(4.5f, 10.5f, 19.5f, 21f, 2f)
+        path {
+            moveTo(8f, 10.5f)
+            lineTo(8f, 7.5f)
+            cubicTo(8f, 1.8f, 16f, 1.8f, 16f, 7.5f)
+            lineTo(16f, 10.5f)
+        }
+        line(12f, 14.5f, 12f, 17f)
+    },
     "exchange" to {
         line(4f, 8f, 19f, 8f)
         arrow(15f, 4f, 19f, 8f, 15f, 12f)

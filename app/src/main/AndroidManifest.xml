@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The app's lock asks Android whether the phone's owner is there (OwnerCheck.kt). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Analytics never reads the advertising ID: its library's permission is taken out. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <!-- The wallets' apps that can be asked for a public address (WalletApp.kt): whether each is installed; and who else
@@ -69,6 +71,11 @@
                 <data android:scheme="coinfolio" android:host="wallet" />
             </intent-filter>
         </activity>
+        <!-- Over the locked app until the phone has recognised its owner. It stays the same screen when the phone is
+             turned, so Android's question over it stays its own. -->
+        <activity android:name=".LockActivity" android:exported="false" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:theme="@style/AppTheme" />
         <receiver android:name=".PortfolioWidget" android:exported="false" android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

@@ -45,7 +45,7 @@ class BackManifestTest {
     @Test fun theAppAsksForFewPermissions() {
         val asked = elements("uses-permission").filter { it.getAttributeNS(TOOLS, "node") != "remove" }
         val names = asked.map { it.of("name").removePrefix("android.permission.") }.toSet()
-        assertEquals(setOf("INTERNET", "ACCESS_NETWORK_STATE", "POST_NOTIFICATIONS"), names)
+        assertEquals(setOf("INTERNET", "ACCESS_NETWORK_STATE", "POST_NOTIFICATIONS", "USE_BIOMETRIC"), names)
     }
 
     private companion object {

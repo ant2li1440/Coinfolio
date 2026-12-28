@@ -40,9 +40,9 @@ final class ScreenRenderer {
     private void attachScreen(FirebaseUser user) {
         Navigator nav = a.nav;
         boolean mainTab = nav.mainTab();
-        boolean history = nav.underPortfolio();
-        String tab = mainTab ? nav.selectedSection : history ? "portfolio" : null;
-        a.services.frame().attach(a.look.palette, user != null && (mainTab || history), tab);
+        String tab = mainTab ? nav.selectedSection : nav.underPortfolio() ? "portfolio"
+                : nav.underSettings() ? "settings" : null;
+        a.services.frame().attach(a.look.palette, user != null && tab != null, tab);
     }
 
     /** Keeps the scroll position of the tab on display before the screen is rebuilt. */
@@ -168,6 +168,9 @@ final class ScreenRenderer {
         } else if ("exchanges".equals(section)) {
             header.addBack(parts, text(R.string.connections_title));
             pages.connections().addTo(parts);
+        } else if ("security".equals(section)) {
+            header.addBack(parts, text(R.string.security));
+            parts.add(pages.security().part());
         } else if ("other".equals(section)) {
             header.addBack(parts, text(R.string.other_assets));
             PagePart others = pages.others().part();

@@ -1,8 +1,10 @@
 package com.coinfolio.portfolio
 
 import android.content.Context
+import androidx.activity.ComponentActivity
 import androidx.annotation.VisibleForTesting
 import com.coinfolio.portfolio.data.AccountDeletion
+import com.coinfolio.portfolio.data.AppLock
 import com.coinfolio.portfolio.data.AuthGateway
 import com.coinfolio.portfolio.data.BackupFiles
 import com.coinfolio.portfolio.data.CoinSearch
@@ -70,6 +72,16 @@ class AppContainer(context: Context) {
     private val app = context.applicationContext
 
     val settings: SettingsRepository by lazy { SettingsRepository(app, { crashReports }, { usageStats }) }
+
+    /** The lock of the app: one for the process, so the app opened once is open for all its screens. */
+    val appLock: AppLock by lazy { AppLock.of(app) }
+
+    /** Asks the phone, over a screen of the app, whether its owner is there. */
+    var ownerCheck: (ComponentActivity) -> OwnerCheck = { PhoneOwnerCheck(it) }
+        private set
+
+    /** Tests, where no phone can tell its owner, put an answer of their own here. */
+    @VisibleForTesting fun replaceOwnerCheck(check: (ComponentActivity) -> OwnerCheck) { ownerCheck = check }
 
     private val firebaseCrashReports: CrashReports by lazy { FirebaseCrashReports(app) }
     private var crashReportsOverride: CrashReports? = null

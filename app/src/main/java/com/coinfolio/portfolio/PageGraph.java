@@ -231,6 +231,14 @@ final class PageGraph {
         return accountDeletion;
     }
 
+    /** «Безопасность», made when first opened. */
+    private SecurityScreen security;
+
+    SecurityScreen security() {
+        if (security == null) security = new SecurityScreen(a, a.kit);
+        return security;
+    }
+
     SettingsPage settingsPage() {
         if (settingsPage != null) return settingsPage;
         settingsPage = new SettingsPage(a, a.kit, a.motion, new SettingsPage.Host() {
@@ -241,6 +249,10 @@ final class PageGraph {
             @Override public void openPrices() { a.services.quoteControls().showSettings(); }
             @Override public void openExchanges() {
                 a.nav.selectedSection = "exchanges";
+                render();
+            }
+            @Override public void openSecurity() {
+                a.nav.openOver("security");
                 render();
             }
             @Override public void openBackups() { a.services.backupActions().showSettings(); }

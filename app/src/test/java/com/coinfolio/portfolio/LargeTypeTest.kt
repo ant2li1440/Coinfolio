@@ -192,7 +192,7 @@ class LargeTypeTest {
         private val SECTIONS =
             listOf(
                 "purchases", "settings", "today", "insights", "exchanges", "exchange/binance", "other",
-                "connect/ledger", "wallet/1",
+                "connect/ledger", "wallet/1", "security",
             )
     }
 }

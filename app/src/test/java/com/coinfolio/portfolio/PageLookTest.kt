@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio
 
+import android.app.KeyguardManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -64,6 +65,8 @@ class PageLookTest {
         AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
+        // «Безопасность» offers the lock of the app on a phone with a screen lock of its own.
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
         // «Настройки» says the app's version («Coinfolio 3.2.2»): a fixed one, so a new version keeps the pictures.
         shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).versionName = VERSION
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -237,6 +240,7 @@ class PageLookTest {
             Page("exchange/binance", "Binance"),
             Page("other", "Другие активы"),
             Page("settings", "Настройки"),
+            Page("security", "Безопасность"),
         )
 
         /** The day the pictures were recorded (UTC), and its noon: what the pages take as now. */

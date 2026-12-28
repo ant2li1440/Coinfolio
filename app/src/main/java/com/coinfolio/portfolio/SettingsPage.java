@@ -34,6 +34,8 @@ final class SettingsPage {
         void shown();
         void openPrices();
         void openExchanges();
+        /** «Безопасность» (SecurityScreen). */
+        void openSecurity();
         void openBackups();
         /** The signed-in account's e-mail, or null. */
         String email();
@@ -111,6 +113,7 @@ final class SettingsPage {
             case APPEARANCE: dialogs().showAppearance(); break;
             case DATA: host.openPrices(); break;
             case EXCHANGES: host.openExchanges(); break;
+            case SECURITY: host.openSecurity(); break;
             case LANGUAGE: dialogs().showLanguage(); break;
             case NOTIFICATIONS: dialogs().showNotifications(); break;
             case BACKUP: host.openBackups(); break;
