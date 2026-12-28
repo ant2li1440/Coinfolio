@@ -4,6 +4,7 @@ import java.io.IOException
 import java.net.URLDecoder
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -53,7 +54,10 @@ class PictureSourcesTest {
             "https://localhost/a.png", "https://192.168.1.1/a.png", "https://[::1]/a.png", "https://router.local/a.png",
             "https://name:word@a.example/a.png", "https://a.example:8080/a.png", "walrus://KVbPius3gLIR0emwgqElKs",
             "data:image/svg+xml;base64,PHN2Zz4=", "data:text/html,<script>", "https://xn--/",
-        ).forEach { assertNull(it, PictureSources.of(it)) }
+        ).forEach {
+            assertNull(it, PictureSources.of(it))
+            assertFalse(it, PictureSources.known(it))
+        }
     }
 
     @Test fun aPictureWrittenInTheItemIsReadFromIt() {

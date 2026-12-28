@@ -586,6 +586,68 @@
     <string name="rewards_untold">Не сообщают, когда пришла каждая награда: %1$s.</string>
     <string name="rewards_footer">Награды сообщают сами биржи: Binance — по Simple Earn, On-chain Yields, Soft Staking и стейкингу ETH и SOL, OKX — по Simple Earn, Bybit — по Flexible Savings и On-chain Earn. К стоимости портфеля они отдельно не прибавляются.</string>
 
+    <!-- «NFT»: its row on the home page, the list of the wallets' collectibles, those put apart, the page of one. -->
+    <string name="nfts">NFT</string>
+    <string name="nfts_entry">Посмотреть, что есть в кошельках</string>
+    <!-- What a screen reader hears for the row on the home page. %1$s: how many there are, or nfts_entry. -->
+    <string name="nfts_said">NFT: %1$s. Открыть</string>
+    <plurals name="nfts_count">
+        <item quantity="one">%1$d предмет</item>
+        <item quantity="few">%1$d предмета</item>
+        <item quantity="many">%1$d предметов</item>
+        <item quantity="other">%1$d предмета</item>
+    </plurals>
+    <plurals name="nfts_collections">
+        <item quantity="one">%1$d коллекция</item>
+        <item quantity="few">%1$d коллекции</item>
+        <item quantity="many">%1$d коллекций</item>
+        <item quantity="other">%1$d коллекции</item>
+    </plurals>
+    <string name="nfts_reading">Читаем NFT ваших кошельков…</string>
+    <string name="nfts_no_addresses">Здесь собираются NFT ваших кошельков в сетях Solana, Sui, Aptos, Cardano и XRP Ledger. Подключите кошелёк или добавьте его публичный адрес, и они найдутся сами.</string>
+    <string name="nfts_none">В ваших кошельках NFT не нашлись. Читаются сети Solana, Sui, Aptos, Cardano и XRP Ledger.</string>
+    <!-- %1$s: the names of networks (Solana, Sui). -->
+    <string name="nfts_unread">Не удалось прочитать: %1$s. Оттуда показано только то, что нашлось раньше.</string>
+    <string name="nfts_closed">Пока недоступны: %1$s. NFT из этих сетей здесь не показаны.</string>
+    <!-- One of the names in nfts_closed: all networks with addresses like those of Ethereum. -->
+    <string name="nfts_evm">Ethereum и совместимые сети</string>
+    <string name="nfts_more">Возможно, показаны не все: за один раз читается не больше 200 предметов одного адреса.</string>
+    <string name="nfts_footer">Цен здесь нет, и в стоимость портфеля NFT не входят: надёжной бесплатной оценки для них нет. Названия, картинки и описания придумывают создатели. Coinfolio их не проверяет и ссылок из них не открывает.</string>
+    <string name="nfts_pictures">Показывать картинки</string>
+    <string name="nfts_pictures_note">Картинки загружает сервис wsrv.nl (для Aptos — серверы Aptos Labs), а не сайты создателей. Сервис видит IP-адрес телефона и адрес картинки. Картинки отложенных предметов сами не загружаются.</string>
+    <string name="nfts_again">Прочитать ещё раз</string>
+    <!-- A button that opens nfts_apart_title. %1$d: how many there are. -->
+    <string name="nfts_apart">Отложенные: %1$d</string>
+    <string name="nfts_apart_title">Отложенные NFT</string>
+    <string name="nfts_apart_note">Эти предметы похожи на приманку, или их отложили вы. Приманку рассылают всем подряд, чтобы завести на мошеннический сайт. Coinfolio судит по тексту и может ошибиться: откройте предмет, чтобы узнать причину и вернуть его в галерею.</string>
+    <string name="nfts_apart_none">Здесь пусто.</string>
+    <string name="nft_unnamed">Без названия</string>
+    <string name="nft_gone">Этого предмета сейчас нет в списке. Вернитесь к списку NFT и откройте его ещё раз.</string>
+    <string name="nft_network">Сеть</string>
+    <string name="nft_collection">Коллекция</string>
+    <string name="nft_collection_id">Адрес коллекции</string>
+    <string name="nft_id">Идентификатор</string>
+    <string name="nft_changed">Последнее изменение</string>
+    <string name="nft_made">Создан</string>
+    <string name="nft_moving">Передача</string>
+    <string name="nft_bound">невозможна</string>
+    <string name="nft_about">Описание создателя</string>
+    <string name="nft_show_picture">Показать картинку</string>
+    <string name="nft_picture_failed">Картинку загрузить не удалось.</string>
+    <!-- Over the reasons an item looks like bait, and over the only one when the user has put it away. -->
+    <string name="nft_like_bait">Похоже на приманку</string>
+    <string name="nft_apart_by_hand">Отложено</string>
+    <string name="nft_why_hand">Вы отложили это сами.</string>
+    <string name="nft_why_link">В названии есть адрес сайта.</string>
+    <string name="nft_why_promise">Обещает приз, выплату или обмен.</string>
+    <string name="nft_why_lookalike">В названии буквы другого алфавита, похожие на латинские.</string>
+    <string name="nft_why_bound">Предмет нельзя передать, а в его тексте есть адрес сайта.</string>
+    <string name="nft_beware">Не заходите на сайты из таких предметов, не подключайте там кошелёк и ничего не подписывайте.</string>
+    <string name="nft_return">Вернуть в галерею</string>
+    <string name="nft_put_away">Отложить</string>
+    <string name="nft_moves_all">Кнопка переносит всю коллекцию. В самом кошельке ничего не меняется.</string>
+    <string name="nft_moment">Дата взята из сети. Это не обязательно день, когда предмет попал к вам.</string>
+
     <!-- Coins of the portfolio the user marks as staked where the app does not see it. -->
     <string name="own_stakes">Отмечено вами</string>
     <string name="own_stake_add">Отметить стейкинг</string>
@@ -1834,6 +1896,8 @@
     <string name="data_exchanges_note">Запросы идут с телефона прямо на биржу и только читают. Ключ, балансы и история остаются на телефоне.</string>
     <string name="data_wallets">Сервисы сетей</string>
     <string name="data_wallets_note">Публичный адрес отправляется сервису своей сети, чтобы узнать остаток. Ключ счёта (xpub) с телефона не уходит.</string>
+    <string name="data_nfts">Картинки NFT</string>
+    <string name="data_nfts_note">Только если вы их включили: адрес картинки уходит сервису wsrv.nl, а для Aptos — серверам Aptos Labs.</string>
     <string name="data_prices">Сервисы цен</string>
     <string name="data_prices_note">Только список монет и валют, без количества и сумм.</string>
     <string name="data_reports">Отчёты о сбоях и статистика</string>

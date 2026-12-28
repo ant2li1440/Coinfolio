@@ -48,6 +48,9 @@ internal object PictureSources {
         else -> address(picture)?.let { PictureSource.Web(it) }
     }
 
+    /** Whether [picture] says where to take it from: whether [of] tells it, without reading a picture written there. */
+    fun known(picture: String): Boolean = WRITTEN.matches(picture.substringBefore(',')) || address(picture) != null
+
     private fun bytes(written: String): PictureSource? = try {
         PictureSource.Written(Base64.getMimeDecoder().decode(written))
     } catch (ignored: IllegalArgumentException) {

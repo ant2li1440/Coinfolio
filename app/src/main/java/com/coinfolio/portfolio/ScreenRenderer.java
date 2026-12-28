@@ -75,7 +75,7 @@ final class ScreenRenderer {
         boolean pageMotion = !samePage && frame.screens > 0 && a.auth.getCurrentUser() != null;
         if (pageMotion) a.motion.finishTheme();
         boolean mainTab = nav.mainTab();
-        int[] saved = mainTab ? a.tabs.saved(nav.selectedSection) : null;
+        int[] saved = nav.returns() ? a.tabs.saved(nav.selectedSection) : null;
         int[] position = saved;
         // A page drawn as one Compose view keeps its scroll when drawn again, unless the tab was left somewhere else
         // than it is now (it was loading, too short to be scrolled there): it goes back there.
@@ -94,7 +94,8 @@ final class ScreenRenderer {
                 user == null ? PageRoute.SIGN_IN : nav.route());
         drawn = true;
         attachScreen(user);
-        a.tabs.drawn(user != null && mainTab && ("settings".equals(nav.selectedSection) || a.services.sync().ready()));
+        a.tabs.drawn(user != null && (nav.nftList()
+                || mainTab && ("settings".equals(nav.selectedSection) || a.services.sync().ready())));
         // Every page, the sign-in page too, is drawn by Compose; it gathers its parts here.
         List<PagePart> parts = new ArrayList<>();
         if (keepExistingLayout && !"analytics".equals(nav.selectedSection)) pages.header().addBrand(parts);
@@ -176,6 +177,15 @@ final class ScreenRenderer {
         } else if ("rewards".equals(section)) {
             header.addBack(parts, text(R.string.rewards_title));
             parts.add(pages.staking().getRewards().part());
+        } else if ("nfts".equals(section)) {
+            header.addBack(parts, text(R.string.nfts));
+            pages.nfts().addGallery(parts);
+        } else if ("nfts_apart".equals(section)) {
+            header.addBack(parts, text(R.string.nfts_apart_title));
+            pages.nfts().addApart(parts);
+        } else if ("nft".equals(section)) {
+            header.addBack(parts, text(R.string.nfts));
+            parts.add(pages.nfts().item());
         } else if ("security".equals(section)) {
             header.addBack(parts, text(R.string.security));
             parts.add(pages.security().part());

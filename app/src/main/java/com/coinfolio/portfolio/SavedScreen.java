@@ -26,6 +26,7 @@ final class SavedScreen {
         a.switcher.restoredCoin = state.getString("selectedCoin");
         a.assetDetailsExpanded = state.getBoolean("assetDetailsExpanded", false);
         a.pages.connectionsMemory().restore(state.getInt("connectionsTab", 0), state.getString("connectionsQuery"));
+        a.pages.nftMemory().setItem(state.getString("nftOpened"));
         a.switcher.restoreUiPending = true;
         a.services.files().restore(state);
         a.formMemory.restore(state);
@@ -45,6 +46,7 @@ final class SavedScreen {
         state.putInt("historicalBack", a.services.history().back());
         state.putInt("connectionsTab", a.pages.connectionsMemory().getTab());
         state.putString("connectionsQuery", a.pages.connectionsMemory().getQuery());
+        state.putString("nftOpened", a.pages.nftMemory().getItem());
         a.services.files().save(state);
         a.formMemory.save(state);
     }
