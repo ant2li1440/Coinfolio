@@ -5,8 +5,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The app's lock asks Android whether the phone's owner is there (OwnerCheck.kt). -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <!-- Analytics never reads the advertising ID: its library's permission is taken out. -->
+    <!-- Analytics never reads the advertising ID and tells no advertisers: its library's permissions are taken out. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
     <!-- The wallets' apps that can be asked for a public address (WalletApp.kt): whether each is installed; and who else
          opens the links that lead back to this app (AppConnection.kt). -->
     <queries>
@@ -27,6 +29,7 @@
     <application
         android:name=".CoinfolioApplication"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@drawable/ic_coinfolio"
         android:label="@string/app_name"

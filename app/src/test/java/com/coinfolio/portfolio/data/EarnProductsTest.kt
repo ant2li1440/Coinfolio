@@ -4,6 +4,7 @@ import java.net.URI
 import java.time.Instant
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -171,12 +172,38 @@ class EarnProductsTest {
             read(Exchanges.BYBIT, "FlexibleSaving").told(),
         )
         val ether = "0.025, until 1744675200000, renews, + 0.01 ETH"
-        assertEquals(listOf("4.0 ETH, STAKING, $ether"), read(Exchanges.BYBIT, "OnChain").told())
+        val staked = listOf("4.0 ETH, STAKING, in balance, $ether")
+        assertEquals(staked, read(Exchanges.BYBIT, "OnChain", mapOf("METH" to 3.8)).told())
+        assertEquals("the mETH may be in savings or elsewhere", staked, read(Exchanges.BYBIT, "OnChain").told())
+        assertTrue(sent.toString(), "/v5/earn/product?category=OnChain&coin=ETH public" in sent)
+    }
+
+    /** Whether mETH was given for the ether is told by the product alone: without it the ether may be counted twice. */
+    @Test fun bybitStakingIsNotGuessedAt() {
+        val position = """{"coin":"ETH","productId":"7","amount":"4","status":"Active"}"""
+        answers["/v5/earn/position?category=OnChain"] = """{"retCode":0,"result":{"list":[$position]}}"""
+        val refusal = """{"retCode":10006,"retMsg":"Too many visits."}"""
+        answers["/v5/earn/product?category=OnChain&coin=ETH"] = refusal
+        val busy = read(Exchanges.BYBIT, "OnChain")
+        assertNotNull(busy.failure)
+        assertEquals(emptyList<EarnPosition>(), busy.positions)
+
+        // Savings give no other coin: they are told, without their rate.
+        answers["/v5/earn/position?category=FlexibleSaving"] = """{"retCode":0,"result":{"list":[$position]}}"""
+        answers["/v5/earn/product?category=FlexibleSaving&coin=ETH"] = refusal
+        assertEquals(listOf("4.0 ETH, FLEXIBLE"), read(Exchanges.BYBIT, "FlexibleSaving").told())
+    }
+
+    @Test fun bybitStakingCountsUntilItsCoinIsGiven() {
+        answers["/v5/earn/position?category=OnChain"] =
+            """{"retCode":0,"result":{"list":[{"coin":"ETH","productId":"7","amount":"4","status":"Processing"}]}}"""
+        answers["/v5/earn/product?category=OnChain&coin=ETH"] =
+            """{"retCode":0,"result":{"list":[{"productId":"7","swapCoin":"METH"}]}}"""
+        assertEquals(listOf("4.0 ETH, STARTING"), read(Exchanges.BYBIT, "OnChain").told())
         assertEquals(
-            listOf("4.0 ETH, STAKING, in balance, $ether"),
+            listOf("4.0 ETH, STARTING, in balance"),
             read(Exchanges.BYBIT, "OnChain", mapOf("METH" to 3.8)).told(),
         )
-        assertTrue(sent.toString(), "/v5/earn/product?category=OnChain&coin=ETH public" in sent)
     }
 
     @Test fun bybitFixedTerms() {

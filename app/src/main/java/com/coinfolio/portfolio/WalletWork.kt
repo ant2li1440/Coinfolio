@@ -13,6 +13,9 @@ import com.coinfolio.portfolio.data.wallets.NetworkReading
 import com.coinfolio.portfolio.data.wallets.WalletsState
 import com.coinfolio.portfolio.data.wallets.worthOver
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The connected wallets are read again in the background by WorkManager, every [EVERY_HOURS] hours while any is
@@ -36,6 +39,8 @@ object WalletWork {
         val work = WorkManager.getInstance(c.applicationContext)
         if (state(c).addresses.isEmpty()) {
             work.cancelUniqueWork(WORK)
+            // Without a wallet there are no collectibles whose pictures could be shown.
+            AppContainer.of(c).run { scope.launch(Dispatchers.IO) { nftPictures.forgetAll() } }
             return
         }
         val allowed = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true)
@@ -59,6 +64,7 @@ object WalletWork {
     class WalletWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val c = applicationContext
+            withContext(Dispatchers.IO) { AppContainer.of(c).nftPictures.dropOld() }
             val before = state(c)
             if (before.addresses.isEmpty()) schedule(c)
             if (!before.staleSince(System.currentTimeMillis() - FRESH_MILLIS)) return Result.success()

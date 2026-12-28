@@ -105,6 +105,36 @@ class NftPicturesTest {
         assertEquals(0, cache.listFiles().orEmpty().size)
     }
 
+    /** The app says that pictures are kept for 30 days at most, also when their page is not opened again. */
+    @Test fun oldFilesAreDeletedAndNotOnlyLeftUnread() {
+        val files = PictureFiles(cache) { now }
+        files.write("a", byteArrayOf(1))
+        now += PictureFiles.KEPT_MILLIS / 2
+        files.write("b", byteArrayOf(2))
+        now += PictureFiles.KEPT_MILLIS / 2 + 1_000
+        pictures().dropOld()
+        assertEquals(1, cache.listFiles().orEmpty().size)
+        assertArrayEquals(byteArrayOf(2), files.read("b"))
+
+        now += PictureFiles.KEPT_MILLIS
+        files.write("c", byteArrayOf(3))
+        assertEquals("a new one drops them too", 1, cache.listFiles().orEmpty().size)
+    }
+
+    /** Another account signs in while a picture of the last one is on its way. */
+    @Test fun aPictureThatComesAfterAllWereForgottenIsNotKept() {
+        val pictures = pictures()
+        answer = { pictures.forgetAll(); picture(8, 8) }
+        pictures.get()
+        assertNull(pictures.cached(PICTURE))
+        assertEquals(0, cache.listFiles().orEmpty().size)
+
+        answer = { pictures.forgetAll(); throw IOException("HTTP 404") }
+        pictures.get()
+        answer = { picture(8, 8) }
+        assertNotNull("nor that it could not be had", pictures.get())
+    }
+
     private companion object {
         const val PICTURE = "https://a.example/1.png"
     }

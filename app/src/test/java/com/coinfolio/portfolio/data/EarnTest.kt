@@ -53,10 +53,18 @@ class EarnTest {
         assertEquals(3, held.earn.single().positions.size)
     }
 
-    /** Ether staked for mETH, which lies in the wallet: one or the other is counted. */
-    @Test fun aPositionWithItsReceiptInTheBalanceIsCountedThere() {
-        for ((receipt, ether) in listOf("BTC" to null, "METH" to 4.0)) {
-            val staked = EarnPosition("ETH", 4.0, EarnKind.STAKING, EarnTerms(receipt = receipt))
+    /**
+     * Ether staked for mETH is counted by the mETH, also when that lies in savings or was withdrawn; ether staked for
+     * nothing by itself, and so is what the mETH was not given for yet.
+     */
+    @Test fun aStakedCoinIsCountedByTheOneGivenForIt() {
+        val cases = listOf(
+            Triple("BTC", EarnKind.STAKING, null), Triple("METH", EarnKind.STAKING, null),
+            Triple(null, EarnKind.STAKING, 4.0), Triple("METH", EarnKind.STARTING, 4.0),
+            Triple("BTC", EarnKind.STARTING, null),
+        )
+        for ((receipt, kind, ether) in cases) {
+            val staked = EarnPosition("ETH", 4.0, kind, EarnTerms(receipt = receipt))
             val held = Exchanges.load(Exchanges.BYBIT, client { listOf(staked) })
             assertEquals(ether, held.held()["ETH"])
             assertEquals(ether == null, held.earn.single().positions.single().inBalance)

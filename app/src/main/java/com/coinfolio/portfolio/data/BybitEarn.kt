@@ -9,7 +9,7 @@ import org.json.JSONObject
 internal class BybitEarn(private val client: BybitClient) {
     fun sources(): List<EarnSource> = listOf(
         EarnSource("FlexibleSaving") { positions("FlexibleSaving", EarnKind.FLEXIBLE) },
-        EarnSource("OnChain") { positions("OnChain", EarnKind.STAKING) },
+        EarnSource(ON_CHAIN) { positions(ON_CHAIN, EarnKind.STAKING) },
         EarnSource("FixedTerm") { list("/v5/earn/fixed-term/position").map(::fixed) },
     )
 
@@ -24,8 +24,9 @@ internal class BybitEarn(private val client: BybitClient) {
         return rows.map { row ->
             val asset = row.optString("coin")
             val product = products[row.optString("productId")]
+            val waits = kind == EarnKind.STAKING && row.optString("status") == "Processing"
             EarnPosition(
-                asset, row.number("amount"), kind,
+                asset, row.number("amount"), if (waits) EarnKind.STARTING else kind,
                 EarnTerms(
                     rate = percent(product?.optString("estimateApr").orEmpty()).asRate(),
                     // Coins in flexible savings come back at any time, whatever day the answer names.
@@ -38,9 +39,15 @@ internal class BybitEarn(private val client: BybitClient) {
         }
     }
 
-    /** The products of [category] for [coin], for their rates and the coins given for them. */
-    private fun products(category: String, coin: String): List<JSONObject> =
-        ifTold { client.public("/v5/earn/product", "category=$category&coin=$coin").rows("list") }.orEmpty()
+    /**
+     * The products of [category] for [coin], for their rates and the coins given for them. Savings are told without
+     * their rate when it cannot be read; staking is not: whether another coin was given for the staked one decides if
+     * it is counted, and by guessing it would be counted twice.
+     */
+    private fun products(category: String, coin: String): List<JSONObject> {
+        val ask = { client.public("/v5/earn/product", "category=$category&coin=$coin").rows("list") }
+        return if (category == ON_CHAIN) ask() else ifTold(ask).orEmpty()
+    }
 
     private fun fixed(row: JSONObject): EarnPosition {
         val asset = row.optString("coin")
@@ -60,5 +67,9 @@ internal class BybitEarn(private val client: BybitClient) {
         "Enable" -> true
         "Disable" -> false
         else -> null
+    }
+
+    private companion object {
+        const val ON_CHAIN = "OnChain"
     }
 }

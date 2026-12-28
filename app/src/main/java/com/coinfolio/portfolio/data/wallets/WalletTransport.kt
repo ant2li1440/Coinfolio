@@ -40,6 +40,8 @@ class HttpWalletTransport(
         try {
             connection.connectTimeout = timeoutMillis
             connection.readTimeout = timeoutMillis
+            // The address is told to this node alone, never to where an answer points.
+            connection.instanceFollowRedirects = false
             connection.setRequestProperty("Accept", "application/json")
             if (body != null) {
                 connection.requestMethod = "POST"

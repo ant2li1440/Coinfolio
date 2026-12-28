@@ -144,6 +144,8 @@ object Exchanges {
         try {
             connection = URL(url).openConnection() as HttpURLConnection
             connection.requestMethod = method
+            // The key's headers go to the exchange alone, never on to where an answer points.
+            connection.instanceFollowRedirects = false
             connection.connectTimeout = TIMEOUT; connection.readTimeout = TIMEOUT
             connection.setRequestProperty("Accept", "application/json")
             for ((k, v) in headers) connection.setRequestProperty(k, v)

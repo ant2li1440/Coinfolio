@@ -85,7 +85,7 @@ class UnlockBaseTest {
 
     @Test fun aBaseThatBreaksARuleIsRefusedWhole() {
         assertNotNull(UnlockBaseText.read(text))
-        val wrong = mapOf(
+        val wrong = listOf(
             "\"format\": 1" to "\"format\": 2",
             "\"2026-12-28\"" to "\"yesterday\"",
             "\"id\": \"ripple\"" to "\"id\": \"Ripple/../x\"",
@@ -93,6 +93,9 @@ class UnlockBaseTest {
             "\"2027-05-19\": 2125000000" to "\"2027-13-45\": 2125000000",
             "\"times\": 12" to "\"times\": 100000",
             "\"months\": 6" to "\"months\": 0",
+            "\"months\": 6, \"times\": 6" to "\"months\": 400, \"times\": 7",
+            "\"2027-05-19\": 2125000000" to "\"+999999999-12-31\": 2125000000",
+            "\"2027-05-19\": 2125000000" to "\"1027-05-19\": 2125000000",
             "https://xrpl.org" to "http://xrpl.org",
             "https://gettrumpmemes.com/" to "https://user@gettrumpmemes.com/",
             "https://docs.celestia.org" to "javascript:alert(1)//",
@@ -105,5 +108,17 @@ class UnlockBaseTest {
             assertNull(now, UnlockBaseText.read(text.replaceFirst(was, now)))
         }
         for (other in listOf("", "[]", "{}", "<html>")) assertNull(other, UnlockBaseText.read(other))
+    }
+
+    /** A few letters stand for hundreds of releases: a file within its size must not fill the memory. */
+    @Test fun aBaseOfTooManyReleasesIsRefused() {
+        val group = """{"to":["team"],"every":{"from":"2027-01-01","months":1,"times":400,"amount":1}}"""
+        fun base(coins: Int) = List(coins) {
+            """{"id":"coin-$it","ticker":"C$it","name":"Coin $it","source":"https://a.example/",""" +
+                """"checked":"2026-12-28","groups":[${List(10) { group }.joinToString(",")}]}"""
+        }.joinToString(",", """{"format":1,"checked":"2026-12-28","coins":[""", "]}")
+        assertEquals(4_000, UnlockBaseText.read(base(1))!!.coins.single().groups.sumOf { it.releases.size })
+        assertNotNull(UnlockBaseText.read(base(5)))
+        assertNull(UnlockBaseText.read(base(6)))
     }
 }

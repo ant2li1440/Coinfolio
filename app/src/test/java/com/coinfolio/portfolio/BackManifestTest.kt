@@ -4,6 +4,7 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 /**
@@ -12,13 +13,17 @@ import org.w3c.dom.Element
  * says the app answers so.
  */
 class BackManifestTest {
-    private val manifest = DocumentBuilderFactory.newInstance()
+    private val manifest = parsed("src/main/AndroidManifest.xml")
+
+    private fun parsed(path: String): Document = DocumentBuilderFactory.newInstance()
         .apply { isNamespaceAware = true }
         .newDocumentBuilder()
-        .parse(File("src/main/AndroidManifest.xml"))
+        .parse(File(path))
 
-    private fun elements(kind: String): List<Element> =
-        manifest.getElementsByTagName(kind).let { found -> List(found.length) { found.item(it) as Element } }
+    private fun Document.elements(kind: String): List<Element> =
+        getElementsByTagName(kind).let { found -> List(found.length) { found.item(it) as Element } }
+
+    private fun elements(kind: String): List<Element> = manifest.elements(kind)
 
     private fun Element.of(name: String): String = getAttributeNS(ANDROID, name)
 
@@ -41,6 +46,19 @@ class BackManifestTest {
         assertEquals("", open.single().getAttributeNodeNS(ANDROID, "taskAffinity").value)
     }
 
+    /** Android's own copying takes nothing either: neither to the cloud nor, from Android 12 on, to a new phone. */
+    @Test fun androidsOwnCopiesTakeNothing() {
+        assertEquals("@xml/data_extraction_rules", elements("application").single().of("dataExtractionRules"))
+        val rules = parsed("src/main/res/xml/data_extraction_rules.xml")
+        for (way in listOf("cloud-backup", "device-transfer")) {
+            val children = rules.elements(way).single().childNodes
+            val parts = List(children.length) { children.item(it) }.filterIsInstance<Element>()
+            assertEquals(way, setOf("exclude"), parts.map { it.tagName }.toSet())
+            assertEquals(way, PLACES, parts.map { it.getAttribute("domain") }.toSet())
+            assertEquals("No path narrows it: $way", setOf(""), parts.map { it.getAttribute("path") }.toSet())
+        }
+    }
+
     /** The app asks for nothing on the phone but the network and to show notifications. */
     @Test fun theAppAsksForFewPermissions() {
         val asked = elements("uses-permission").filter { it.getAttributeNS(TOOLS, "node") != "remove" }
@@ -51,5 +69,9 @@ class BackManifestTest {
     private companion object {
         const val ANDROID = "http://schemas.android.com/apk/res/android"
         const val TOOLS = "http://schemas.android.com/tools"
+
+        /** Every place Android can copy an app's data from. */
+        val PLACES = listOf("root", "file", "database", "sharedpref").flatMap { listOf(it, "device_$it") }.toSet() +
+            "external"
     }
 }

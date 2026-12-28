@@ -2,6 +2,7 @@ package com.coinfolio.portfolio.data.nft
 
 import java.io.IOException
 import java.net.URLDecoder
+import java.util.Base64
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,6 +64,15 @@ class PictureSourcesTest {
     @Test fun aPictureWrittenInTheItemIsReadFromIt() {
         val source = PictureSources.of("data:image/png;base64,iVBO\nRw0K") as PictureSource.Written
         assertArrayEquals(byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte()), source.bytes.copyOf(3))
+    }
+
+    /** Nobody made it anew on its way here, and older phones have a WebP reader a crafted picture can break. */
+    @Test fun aWebPictureWrittenInTheItemIsNotRead() {
+        val webp = Base64.getEncoder().encodeToString("RIFF1234WEBPVP8L".toByteArray())
+        assertFalse(PictureSources.known("data:image/webp;base64,$webp"))
+        listOf("webp", "png", "jpeg").forEach { assertNull(it, PictureSources.of("data:image/$it;base64,$webp")) }
+        val gif = Base64.getEncoder().encodeToString("GIF89a".toByteArray())
+        assertNull(PictureSources.of("data:image/png;base64,$gif"))
     }
 
     @Test fun nobodyButTheHostsOfPicturesIsAsked() {

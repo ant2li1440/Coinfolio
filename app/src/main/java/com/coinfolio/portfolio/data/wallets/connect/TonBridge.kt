@@ -86,6 +86,7 @@ class TonBridge(
             val connection = URL(address).openConnection() as HttpURLConnection
             connection.connectTimeout = CONNECT_MILLIS
             connection.readTimeout = SILENCE_MILLIS
+            connection.instanceFollowRedirects = false
             connection.setRequestProperty("Accept", "text/event-stream")
             val status = connection.responseCode
             if (status != HttpURLConnection.HTTP_OK) {

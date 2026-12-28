@@ -2,6 +2,7 @@ package com.coinfolio.portfolio.data
 
 import android.content.Context
 import com.coinfolio.portfolio.data.Exchanges.ExchangeException
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +42,9 @@ class RewardBook internal constructor(
     private val known = MutableStateFlow<Map<String, RewardReading>>(emptyMap())
     private val readings = Mutex()
 
+    /** Counts how many times each exchange was forgotten. */
+    private val forgotten = ConcurrentHashMap<String, Int>()
+
     /** What is known now, by exchange. */
     val state: StateFlow<Map<String, RewardReading>> = known
 
@@ -50,11 +54,15 @@ class RewardBook internal constructor(
     private fun stale(exchange: String): Boolean =
         known.value[exchange].let { it == null || clock() - it.at > STALE_MILLIS }
 
-    /** Asks those of [exchanges] it is time to ask, one after another; what a cancelled reading finds is not kept. */
+    /**
+     * Asks those of [exchanges] it is time to ask, one after another. What a cancelled reading finds is not kept, nor
+     * what one finds of an exchange forgotten meanwhile: it was asked by the key that is gone.
+     */
     suspend fun read(exchanges: List<String>) = readings.withLock {
         for (exchange in exchanges.filter(::stale)) {
+            val started = forgotten[exchange]
             val found = runInterruptible(io) { ask(exchange) }
-            known.update { it + (exchange to found) }
+            known.update { if (forgotten[exchange] == started) it + (exchange to found) else it }
         }
     }
 
@@ -66,7 +74,10 @@ class RewardBook internal constructor(
     }
 
     /** Forgets [exchange]: it was disconnected, and may be connected again by a key of another account. */
-    fun forget(exchange: String) = known.update { it - exchange }
+    fun forget(exchange: String) {
+        forgotten.merge(exchange, 1, Int::plus)
+        known.update { it - exchange }
+    }
 
     fun forgetAll() {
         known.value = emptyMap()

@@ -3,7 +3,6 @@ package com.coinfolio.portfolio.data
 import android.content.pm.PackageManager
 import com.google.firebase.FirebaseApp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,7 +31,8 @@ class FirebaseUsageStatsTest {
     @Test fun theAppDoesNotAskForTheAdvertisingId() {
         val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
             .requestedPermissions.orEmpty().toList()
-        assertFalse(asked.toString(), "com.google.android.gms.permission.AD_ID" in asked)
+        val advertising = asked.filter { "AD_ID" in it || "ADSERVICES" in it }
+        assertEquals(emptyList<String>(), advertising)
     }
 
     /** Told what the app tells it, Analytics takes it without failing, before and after Firebase has started. */
