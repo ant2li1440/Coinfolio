@@ -5,12 +5,18 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Analytics never reads the advertising ID: its library's permission is taken out. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
-    <!-- The wallets' apps that can be asked for a public address (WalletApp.kt): whether each is installed. -->
+    <!-- The wallets' apps that can be asked for a public address (WalletApp.kt): whether each is installed; and who else
+         opens the links that lead back to this app (AppConnection.kt). -->
     <queries>
+        <package android:name="io.trezor.suite" />
         <package android:name="app.phantom" />
         <package android:name="com.ton_keeper" />
         <package android:name="io.safepal.wallet" />
         <package android:name="com.okx.wallet" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="coinfolio" />
+        </intent>
     </queries>
     <application
         android:name=".CoinfolioApplication"

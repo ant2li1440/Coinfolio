@@ -5,12 +5,17 @@ import com.coinfolio.portfolio.data.wallets.Wallet
 
 /** How a wallet's app is asked for its owner's public addresses. */
 sealed interface Protocol {
-    /** The address it tells: that of one network, however many the wallet has. */
-    val tells: AddressKind
+    /** The network whose address it tells, however many the wallet has; null when it tells of several. */
+    val tells: AddressKind?
 
     /** Phantom's own links ([PhantomLink]). */
     data object Phantom : Protocol {
         override val tells = AddressKind.SOLANA
+    }
+
+    /** Trezor's links ([TrezorLink]), for the device that Trezor Suite works with. */
+    data object Trezor : Protocol {
+        override val tells = null
     }
 
     /** TON Connect ([TonConnect]): the wallet's links begin with [link], and it answers at [bridge] ([TonBridge]). */
@@ -27,6 +32,7 @@ sealed interface Protocol {
  * no permission.
  */
 enum class WalletApp(val wallet: Wallet, val id: String, val protocol: Protocol, val whole: Boolean = true) {
+    TREZOR(Wallet.TREZOR, "io.trezor.suite", Protocol.Trezor),
     PHANTOM(Wallet.PHANTOM, "app.phantom", Protocol.Phantom),
     TONKEEPER(
         Wallet.TONKEEPER,

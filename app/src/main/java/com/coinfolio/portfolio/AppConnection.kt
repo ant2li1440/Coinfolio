@@ -6,13 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.annotation.StringRes
-import com.coinfolio.portfolio.data.wallets.Wallet
-import com.coinfolio.portfolio.data.wallets.WalletBook
-import com.coinfolio.portfolio.data.wallets.WalletChoice
-import com.coinfolio.portfolio.data.wallets.connect.Connected
 import com.coinfolio.portfolio.data.wallets.connect.Protocol
 import com.coinfolio.portfolio.data.wallets.connect.QrCode
-import com.coinfolio.portfolio.data.wallets.connect.WalletAnswer
 import com.coinfolio.portfolio.data.wallets.connect.WalletApp
 import com.coinfolio.portfolio.data.wallets.connect.WalletConnector
 import com.coinfolio.portfolio.ui.kit.DialogForm
@@ -43,6 +38,8 @@ internal class AppConnection(private val activity: Activity, private val host: W
     /** Asks the app of [kind] for one more address of the connected wallet [owner], or for that of a new one (null). */
     fun open(app: WalletApp, owner: String?) {
         stop()
+        // Its answer is not sealed for this app: another one that opens the same links could read it.
+        if (app.protocol == Protocol.Trezor && !apps.alone()) return say(app, text(R.string.app_link_taken))
         val question = connector.begin(app, owner)
         if (apps.open(app, question)) {
             listen()
@@ -120,6 +117,11 @@ internal class AppConnection(private val activity: Activity, private val host: W
             .show()
     }
 
+    private fun say(app: WalletApp, message: String) {
+        host.question().setTitle(app.wallet.shownTitle(activity)).setMessage(message)
+            .setPositiveButton(text(R.string.understood), null).show()
+    }
+
     private fun text(@StringRes id: Int, vararg args: Any): String = Texts.get(activity, id, *args)
 
     private companion object {
@@ -133,6 +135,13 @@ private class PhoneApps(private val activity: Activity) {
     fun open(app: WalletApp, link: String): Boolean {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link))
         return started(Intent(intent).setPackage(app.id)) || installed(app) && started(intent)
+    }
+
+    /** Whether no other app on this phone opens the links that lead back to this one. */
+    fun alone(): Boolean {
+        val back = Intent(Intent.ACTION_VIEW, Uri.parse("${WalletConnector.SCHEME}://wallet/"))
+        val takers = activity.packageManager.queryIntentActivities(back, 0)
+        return takers.all { it.activityInfo.packageName == activity.packageName }
     }
 
     /** Opens the page of [app] in the store's app, or in a browser when there is none. */
@@ -154,49 +163,4 @@ private class PhoneApps(private val activity: Activity) {
     } catch (_: PackageManager.NameNotFoundException) {
         false
     }
-}
-
-/** What is done with what a wallet's app answered: its address is followed, or it is said why there is none. */
-private class ToldAddress(private val activity: Activity, private val host: WalletsHost) {
-    fun take(connected: Connected) {
-        val name = connected.app.wallet.shownTitle(activity)
-        when (val answer = connected.answer) {
-            is WalletAnswer.Shown -> answer.addresses.forEach { follow(connected, it) }
-            WalletAnswer.Refused -> say(name, text(R.string.app_refused, name))
-            is WalletAnswer.Failed -> say(name, text(R.string.app_failed, name))
-        }
-    }
-
-    private fun follow(connected: Connected, address: String) {
-        val repository = AppContainer.of(activity).walletRepository
-        val kind = connected.app.wallet
-        val name = kind.shownTitle(activity)
-        val choice = choice(kind, connected.owner)
-        when (val result = repository.follow(address, "", choice, connected.app.protocol.tells)) {
-            is WalletBook.Follow.Followed -> host.openWallet(result.address.owner)
-            is WalletBook.Follow.AlreadyFollowed -> {
-                val state = repository.state.value
-                val wallet = state.wallets.first { it.id == result.address.owner }
-                host.openWallet(wallet.id)
-                say(name, text(R.string.already_followed, state.title(activity, wallet)))
-            }
-            WalletBook.Follow.TooMany -> {
-                val most = WalletBook.MAX_ADDRESSES
-                say(name, Texts.plural(activity, R.plurals.too_many_addresses, most, most))
-            }
-            else -> say(name, text(R.string.app_failed, name))
-        }
-    }
-
-    /** The connected wallet [owner], if it is connected still; a new one of [kind] if not. */
-    private fun choice(kind: Wallet, owner: String?): WalletChoice {
-        val wallets = AppContainer.of(activity).walletRepository.state.value.wallets
-        return if (wallets.any { it.id == owner }) WalletChoice.Connected(owner!!) else WalletChoice.New(kind)
-    }
-
-    private fun say(title: String, message: String) {
-        host.question().setTitle(title).setMessage(message).setPositiveButton(text(R.string.understood), null).show()
-    }
-
-    private fun text(@StringRes id: Int, vararg args: Any): String = Texts.get(activity, id, *args)
 }

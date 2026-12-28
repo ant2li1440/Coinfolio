@@ -53,7 +53,8 @@ Solana (solana.com), Litecoin (litecoinspace.org), Dogecoin (blockcypher.com), T
 <li><b>Подключение через приложение кошелька.</b> Phantom, Tonkeeper, SafePal или OKX Wallet передаёт адрес сам, после
 вашего согласия в нём. Ничего другого Coinfolio не просит: ни подписи, ни прав на монеты. Кошельки TON отвечают через
 свой сервер (tonapi.io, safepal.com или okx.com): он видит IP-адрес телефона и случайный номер соединения, а сам ответ
-зашифрован для вашего телефона.</li>
+зашифрован для вашего телефона. Trezor Suite передаёт адреса и открытые ключи первых счетов ссылкой внутри телефона,
+минуя интернет.</li>
 <li><b>Проверка подлинности приложения.</b> Прокси цен отвечает только настоящему приложению. Для этого используются
 Firebase App Check и Google Play Integrity: Google проверяет, что запрос пришёл от приложения из Google Play
 на настоящем устройстве.</li>
@@ -145,7 +146,8 @@ the service can guess that they belong to one wallet. The list of addresses and 
 <li><b>Connecting through a wallet's app.</b> Phantom, Tonkeeper, SafePal or OKX Wallet shares the address itself, once
 you agree there. Coinfolio asks for nothing else: no signature, no rights over your coins. TON wallets answer through
 their own server (tonapi.io, safepal.com or okx.com): it sees the phone's IP address and a random connection number, and
-the answer itself is encrypted for your phone.</li>
+the answer itself is encrypted for your phone. Trezor Suite shares the addresses and public keys of the first accounts
+by a link inside the phone, not over the internet.</li>
 <li><b>App authenticity check.</b> The price proxy answers only the genuine app. For this the app uses Firebase App
 Check with Google Play Integrity: Google checks that the request comes from the app installed from Google Play on a
 real device.</li>

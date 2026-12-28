@@ -197,7 +197,7 @@ class AppContainer(context: Context) {
     private fun walletConnector(io: CoroutineDispatcher, bridge: (String) -> TonBridge) =
         WalletConnector(
             SealedText(PreferenceText(app, WALLETS, "connection")) { SealedText.phoneKey(WALLETS) },
-            AppCard(WALLET_SITE, WALLET_SITE + "tonconnect-manifest.json"),
+            AppCard("Coinfolio", WALLET_SITE, WALLET_SITE + "tonconnect-manifest.json"),
             io,
             bridge = bridge,
         )

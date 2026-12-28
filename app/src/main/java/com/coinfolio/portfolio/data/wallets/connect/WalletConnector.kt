@@ -11,15 +11,15 @@ import kotlinx.coroutines.withContext
 /** What the owner of [app] answered: for the connected wallet [owner], or for a new one when it is null. */
 class Connected(val app: WalletApp, val owner: String?, val answer: WalletAnswer)
 
-/** What a wallet's app is told of this one: the page about it ([site]) and TON Connect's description ([manifest]). */
-class AppCard(val site: String, val manifest: String)
+/** What a wallet's app is told of this one: its [name], the page about it ([site]) and TON Connect's [manifest]. */
+class AppCard(val name: String, val site: String, val manifest: String)
 
 /**
  * Asks the apps of wallets for their owners' public addresses, one at a time: [begin] gives the link that asks, and
- * the answer comes with the link back ([answered], Phantom) or over a bridge ([listen], TON Connect). The connection
- * under way is kept in [store], as this app may be closed while the wallet's is open; it is over with its answer, with
- * another one begun, when it is [cancel]led, or [KEPT_MILLIS] after it began. A wallet that answered is told at once
- * that nothing more will be asked of it. [card] is what the wallets show of this app.
+ * the answer comes with the link back ([answered]; Phantom, Trezor) or over a bridge ([listen]; TON Connect). The
+ * connection under way is kept in [store], as this app may be closed while the wallet's is open; it is over with its
+ * answer, with another one begun, when it is [cancel]led, or [KEPT_MILLIS] after it began. A wallet that answered over
+ * a bridge is told at once that nothing more will be asked of it. [card] is what the wallets show of this app.
  */
 class WalletConnector(
     private val store: WalletBook.Store,
@@ -50,8 +50,13 @@ class WalletConnector(
      * of a connection under way, or its answer comes over a bridge.
      */
     fun answered(back: String, parameter: (String) -> String?): Connected? {
-        val asked = pending?.takeIf { it.app.protocol == Protocol.Phantom && back.startsWith(back(it.app)) }
-        return asked?.let { finished(it, PhantomLink(it.keys).answer(parameter)) }
+        val asked = pending?.takeIf { back.startsWith(back(it.app)) } ?: return null
+        val answer = when (asked.app.protocol) {
+            Protocol.Phantom -> PhantomLink(asked.keys).answer(parameter)
+            Protocol.Trezor -> TrezorLink(asked.keys).answer(parameter)
+            is Protocol.Ton -> null
+        }
+        return answer?.let { finished(asked, it) }
     }
 
     /**
@@ -76,6 +81,7 @@ class WalletConnector(
         val back = back(asked.app)
         return when (val protocol = asked.app.protocol) {
             Protocol.Phantom -> PhantomLink(asked.keys).request(card.site, back)
+            Protocol.Trezor -> TrezorLink(asked.keys).request(card.name, back)
             is Protocol.Ton ->
                 TonConnect(asked.keys).request(protocol.link, card.manifest, back.takeUnless { elsewhere })
         }

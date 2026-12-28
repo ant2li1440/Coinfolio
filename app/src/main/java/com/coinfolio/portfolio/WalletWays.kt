@@ -44,7 +44,11 @@ internal class WalletWays(
         val name = wallet.title
         return if (app != null) {
             val tap = text(R.string.connect_app_open, label(app))
-            listOf(tap, text(R.string.connect_app_agree), text(R.string.connect_app_back))
+            if (app.protocol == Protocol.Trezor) {
+                listOf(tap, text(R.string.connect_trezor_agree), text(R.string.connect_trezor_back))
+            } else {
+                listOf(tap, text(R.string.connect_app_agree), text(R.string.connect_app_back))
+            }
         } else {
             listOfNotNull(
                 if (name == null) text(R.string.connect_step_open_any) else text(R.string.connect_step_open, name),
@@ -55,9 +59,11 @@ internal class WalletWays(
         }
     }
 
-    /** What the app of [wallet] does not tell: addresses of other networks; null when there is no app to ask. */
-    fun limit(wallet: Wallet): String? =
-        WalletApp.of(wallet)?.let { text(R.string.app_tells_one, named(it), network(it)) }
+    /** What the app of [wallet] does not tell: other accounts and networks; null when there is no app to ask. */
+    fun limit(wallet: Wallet): String? = WalletApp.of(wallet)?.let { app ->
+        val network = network(app)
+        if (network == null) text(R.string.trezor_tells) else text(R.string.app_tells_one, named(app), network)
+    }
 
     /** What the button that adds an address to [wallet] does: asks which way when there are several. */
     fun add(wallet: ConnectedWallet) {
@@ -72,12 +78,17 @@ internal class WalletWays(
     }
 
     private fun label(app: WalletApp): String =
-        if (app.whole) text(R.string.connect_exchange, named(app)) else text(R.string.connect_address_of, network(app))
+        network(app)?.takeIf { !app.whole }?.let { text(R.string.connect_address_of, it) }
+            ?: text(R.string.connect_exchange, named(app))
 
     private fun named(app: WalletApp): String = app.wallet.shownTitle(context)
 
-    /** The network whose address [app] tells, by its own name. */
-    private fun network(app: WalletApp): String = if (app.protocol is Protocol.Ton) "TON" else "Solana"
+    /** The network whose address [app] tells, by its own name; null when it tells of several. */
+    private fun network(app: WalletApp): String? = when (app.protocol) {
+        Protocol.Phantom -> "Solana"
+        Protocol.Trezor -> null
+        is Protocol.Ton -> "TON"
+    }
 
     private fun action(title: String, main: Boolean, tap: () -> Unit) =
         PageAction(ButtonLabel(title, null), host.buttonLook(main), true) { tap() }
