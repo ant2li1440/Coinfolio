@@ -523,15 +523,46 @@
     <string name="tab_hardware_wallets">Аппаратные</string>
     <string name="hardware_wallets">Аппаратные кошельки</string>
     <string name="wallet_apps">Криптокошельки</string>
-    <string name="connections_nothing_found">Ничего не найдено. Если кошелька нет в списке, добавьте его адрес в «Другой кошелёк».</string>
+    <string name="connections_nothing_found">Ничего не найдено. Если кошелька нет в списке, выберите «Другой кошелёк».</string>
     <string name="other_hardware_wallet">Другой аппаратный кошелёк</string>
     <string name="other_wallet">Другой кошелёк</string>
-    <string name="hardware_wallets_intro">Аппаратный кошелёк добавляется публичным адресом: само устройство, секретная фраза и ключи не нужны. Скопируйте адрес в приложении кошелька, в разделе «Получить».</string>
-    <string name="wallet_apps_intro">Кошелёк-приложение добавляется публичным адресом — без секретной фразы и ключей. Скопируйте адрес в кошельке: кнопка «Получить» или адрес под названием счёта.</string>
+    <!-- The tabs of the wallets: the connected ones, then the kinds of wallets, each opening the page that connects one. -->
+    <string name="connected_wallets">Подключены</string>
+    <string name="connect_wallet">Подключить кошелёк</string>
+    <string name="connect_by_address">По публичному адресу</string>
+    <!-- The page that connects a wallet: what to do step by step (%1$s: the wallet, the button), what is never asked for. -->
+    <string name="read_only">Только чтение</string>
+    <string name="add_address_by_hand">Добавить адрес вручную</string>
+    <string name="connect_steps">Что сделать</string>
+    <string name="connect_step_open">Откройте приложение %1$s и выберите нужный счёт.</string>
+    <string name="connect_step_open_any">Откройте приложение своего кошелька и выберите нужный счёт.</string>
+    <string name="connect_step_copy">Нажмите «Получить», выберите сеть и скопируйте адрес. Один адрес Ethereum подходит сразу для девяти совместимых сетей.</string>
+    <string name="connect_step_key">Для Bitcoin и Litecoin лучше скопировать ключ счёта — xpub, ypub или zpub: по нему видны все адреса сразу, а потратить монеты нельзя.</string>
+    <string name="connect_step_paste">Вернитесь сюда, нажмите «%1$s» и вставьте скопированное.</string>
+    <string name="connect_safety">Безопасность</string>
+    <string name="connect_never">Coinfolio никогда не просит секретную фразу и приватные ключи, не подписывает транзакции и не может распоряжаться монетами.</string>
+    <string name="only_added_addresses">Подключаются только добавленные адреса, а не весь кошелёк: других его счетов Coinfolio не видит.</string>
+    <string name="add_address_where">Куда добавить адрес?</string>
+    <string name="new_wallet">Новый кошелёк</string>
+    <!-- %1$s: the kind of wallet. -->
+    <string name="new_wallet_of">Новый: %1$s</string>
+    <!-- The page of a connected wallet. -->
+    <string name="wallet_connected">Подключён · только чтение</string>
+    <string name="wallet_coins">Монеты</string>
+    <string name="wallet_itself">Кошелёк</string>
+    <string name="wallet_name">Название кошелька</string>
+    <!-- %1$s: the account whose addresses this one is among. -->
+    <string name="address_of_account">Входит в счёт «%1$s»: отдельно не считается.</string>
+    <!-- Disconnecting a wallet; %1$d: how many addresses of it are followed. -->
+    <plurals name="disconnect_wallet_message">
+        <item quantity="one">%1$d адрес кошелька и его последние балансы удалятся с этого телефона. Сам кошелёк и монеты это не затронет.</item>
+        <item quantity="few">%1$d адреса кошелька и их последние балансы удалятся с этого телефона. Сам кошелёк и монеты это не затронет.</item>
+        <item quantity="many">%1$d адресов кошелька и их последние балансы удалятся с этого телефона. Сам кошелёк и монеты это не затронет.</item>
+        <item quantity="other">%1$d адреса кошелька и их последние балансы удалятся с этого телефона. Сам кошелёк и монеты это не затронет.</item>
+    </plurals>
+    <string name="hardware_wallets_intro">Выберите кошелёк, чтобы подключить его. Само устройство, секретная фраза и ключи не нужны: Coinfolio только читает публичные адреса.</string>
+    <string name="wallet_apps_intro">Выберите кошелёк, чтобы подключить его. Секретная фраза и ключи не нужны: Coinfolio только читает публичные адреса.</string>
     <string name="wallets_how_read">Coinfolio читает балансы двадцати сетей — Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet и девяти сетей Ethereum — в их открытых узлах прямо с телефона. В сетях Ethereum и Starknet видны токены крупнейших монет: редкий токен может не показаться. Адреса хранятся только на этом телефоне.</string>
-    <string name="bitcoin_many_addresses">Bitcoin-кошелёк часто держит монеты на нескольких адресах сразу. Чтобы учесть все, вместо адреса вставьте ключ счёта — xpub, ypub или zpub: по нему Coinfolio найдёт адреса сам.</string>
-    <string name="no_addresses">Нет адресов</string>
-    <!-- %1$d: how many addresses of a wallet are followed. -->
     <!-- A wallet's account, followed by its key: beside its network, before its addresses were looked for and after. -->
     <string name="account">счёт</string>
     <plurals name="account_addresses">
@@ -539,12 +570,6 @@
         <item quantity="few">счёт, %1$d адреса</item>
         <item quantity="many">счёт, %1$d адресов</item>
         <item quantity="other">счёт, %1$d адреса</item>
-    </plurals>
-    <plurals name="addresses_followed">
-        <item quantity="one">%1$d адрес</item>
-        <item quantity="few">%1$d адреса</item>
-        <item quantity="many">%1$d адресов</item>
-        <item quantity="other">%1$d адреса</item>
     </plurals>
     <!-- %1$s: the wallet's name. -->
     <string name="follow_address_of">Добавить адрес %1$s</string>
@@ -555,9 +580,11 @@
 
     <!-- The followed public addresses, their forms, and «Адреса» on the home page. -->
     <string name="wallets_title">Адреса</string>
-    <string name="wallets_footer">Балансы адресов показаны для сверки и не прибавляются к стоимости портфеля.</string>
+    <!-- The home page's list of the connected wallets. -->
+    <string name="wallets_section">Кошельки</string>
+    <string name="wallets_footer">Балансы кошельков показаны для сверки и не прибавляются к стоимости портфеля.</string>
     <string name="follow_address">Добавить адрес</string>
-    <string name="wallets_refreshing">Обновляем адреса…</string>
+    <string name="wallets_refreshing">Обновляем кошельки…</string>
     <string name="wallets_prices_failed">Цены не обновились: показаны прежние.</string>
     <!-- The networks of an address that could not be read (%1$s: their names). -->
     <string name="networks_not_read">Не удалось прочитать: %1$s</string>
@@ -565,6 +592,8 @@
     <string name="address_not_read_yet">Ещё не прочитан</string>
     <!-- After «обновлено …»: the address holds no coins. -->
     <string name="then_empty">" · монет нет"</string>
+    <!-- After «обновлено …»: some address of the wallet was never read. -->
+    <string name="then_addresses_unread">" · прочитаны не все адреса"</string>
     <!-- After «обновлено …»: tokens the app does not know (%1$d), often sent unasked, are not counted. -->
     <plurals name="then_unlisted">
         <item quantity="one">" · ещё %1$d неизвестный токен не учтён"</item>
@@ -592,7 +621,7 @@
     <string name="which_network">Какой сети этот адрес?</string>
     <string name="which_network_note">Так записывают адреса Sui, Aptos и Starknet — и точно так же выглядит приватный ключ. Если вы скопировали ключ, нажмите «Отмена» и уберите его из буфера обмена.</string>
     <string name="refused_unknown">Это не адрес сети, которую читает Coinfolio.</string>
-    <string name="already_followed">Этот адрес уже в списке.</string>
+    <string name="already_followed">Этот адрес уже добавлен: кошелёк «%1$s».</string>
     <!-- %1$d: the longest name allowed. -->
     <plurals name="address_name_too_long">
         <item quantity="one">Название — не длиннее %1$d знака.</item>

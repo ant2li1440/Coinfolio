@@ -43,8 +43,8 @@ import org.robolectric.shadows.ShadowDialog
  * coin's «Купить» and «Операция»; «Добавить покупку»; the history's «Повторить загрузку», «Обновить цены и
  * историю» (unusable while prices load) and, when a history is damaged, «Начать историю заново» and «Начать
  * историю актива заново»; on «Биржи и кошельки» the exchanges' «Отключить» (said «Отключить Binance») and «Подключить
- * OKX», and on its tab of hardware wallets a wallet's «Добавить адрес Ledger»; on the page of an exchange its
- * «Обновить» (unusable while the exchange answers). Each is said as a button by its text (or its description), is
+ * OKX»; on the page that connects a Ledger «Добавить адрес вручную»; on the page of an exchange its «Обновить»
+ * (unusable while the exchange answers). Each is said as a button by its text (or its description), is
  * 48dp high, can be used or not, does what it says when tapped, is in English in English, and is drawn in the light
  * and dark themes and in English, at rest, held under a finger and after it, and unusable, exactly as recorded in
  * buttons/buttons.png.
@@ -72,7 +72,7 @@ class PageButtonsTest {
         val history: String? = null,
     )
 
-    private enum class State { USUAL, SYNC_FAILED, HISTORY_RETRY, PRICES_LOADING, EXCHANGE_LOADING, DAMAGED, WALLETS }
+    private enum class State { USUAL, SYNC_FAILED, HISTORY_RETRY, PRICES_LOADING, EXCHANGE_LOADING, DAMAGED }
 
     /** A button: what a screen reader says ([said]), the [label] on it, and whether it can be [used]. */
     private class PageButton(val said: String, val label: String = said, val used: Boolean = true)
@@ -168,8 +168,6 @@ class PageButtonsTest {
         (fixture.invoke("recorder") as BalanceRecorder).forAsset("bitcoin")!!.warning = damage
         exchangesLoading().clear()
         if (scene.state == State.EXCHANGE_LOADING) exchangesLoading() += "binance"
-        // «Биржи и кошельки» on its first tab, the exchanges, or on the tab of the hardware wallets.
-        (fixture.get("pages") as PageGraph).connectionsMemory().restore(if (scene.state == State.WALLETS) 1 else 0, "")
         fixture.set("selectedCoinId", scene.coin)
         fixture.set("assetHistoryCoin", scene.history)
         fixture.set("selectedSection", scene.section)
@@ -544,12 +542,7 @@ class PageButtonsTest {
                 PageButton("Подключить OKX"),
             ),
         )
-        val WALLETS = Scene(
-            "hardware wallets",
-            "exchanges",
-            listOf(PageButton("Добавить адрес Ledger")),
-            state = State.WALLETS,
-        )
+        val WALLET = Scene("connecting a wallet", "connect/ledger", listOf(PageButton("Добавить адрес вручную")))
         val EXCHANGE = Scene("exchange", "exchange/binance", listOf(PageButton("Обновить")))
         val LOADING = Scene(
             "exchange loading",
@@ -558,7 +551,7 @@ class PageButtonsTest {
             state = State.EXCHANGE_LOADING,
         )
         val SCENES = listOf(
-            HOME, SYNC_FAILED, COIN, PURCHASES, HISTORY, PRICES_LOADING, DAMAGED, COIN_DAMAGED, EXCHANGES, WALLETS,
+            HOME, SYNC_FAILED, COIN, PURCHASES, HISTORY, PRICES_LOADING, DAMAGED, COIN_DAMAGED, EXCHANGES, WALLET,
             EXCHANGE, LOADING,
         )
         val ENGLISH = listOf(
@@ -571,7 +564,7 @@ class PageButtonsTest {
             listOf("Restart history", "↻ Refresh prices and history"),
             listOf("Restart asset history", "↻ Refresh prices and history"),
             listOf("Disconnect Binance", "Connect OKX"),
-            listOf("Add a Ledger address"),
+            listOf("Add an address by hand"),
             listOf("Refresh"),
             listOf("Refresh"),
         )

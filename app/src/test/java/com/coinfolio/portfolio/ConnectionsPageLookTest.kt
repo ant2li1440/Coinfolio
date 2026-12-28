@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.data.PriceChain
@@ -36,9 +37,10 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * «Биржи и кошельки» in the real MainActivity as it is drawn, every pixel of the window, where the page of the
- * exchanges (PageLookTest, ExchangesPageLookTest) does not show it: the tab of the hardware wallets with no address,
- * the tab of the wallet apps with an address read in MetaMask, what the search finds in all three tabs, and a search
- * that finds nothing. In the light and dark themes and in English; each picture is recorded in connections/.
+ * exchanges (PageLookTest, ExchangesPageLookTest) does not show it: the tab of the hardware wallets with none
+ * connected, the tab of the wallet apps with a MetaMask connected and read, what the search finds in all three tabs,
+ * and a search that finds nothing; the page that connects a Ledger, and the page of the MetaMask with two addresses,
+ * its top and its end. In the light and dark themes and in English; each picture is recorded in connections/.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -50,8 +52,18 @@ class ConnectionsPageLookTest {
     private val fixture = ScreensVisualTest()
     private val zone = TimeZone.getDefault()
 
-    /** A state of the page: its [tab], what is searched for, and the address followed in MetaMask or none. */
-    private class Scene(val name: String, val tab: Int, val query: String = "", val address: Boolean = false)
+    /**
+     * A state of the page: its [tab], what is searched for, and how many addresses the MetaMask has, if connected; or
+     * another page, [section], at its top or its [end].
+     */
+    private class Scene(
+        val name: String,
+        val tab: Int = 0,
+        val query: String = "",
+        val addresses: Int = 0,
+        val section: String = "exchanges",
+        val end: Boolean = false,
+    )
 
     /** The app in [theme] and in English or Russian, signed in with the fixture's portfolio and a Binance key. */
     private fun start(theme: String, english: Boolean) {
@@ -96,12 +108,17 @@ class ConnectionsPageLookTest {
     /** The page in [scene], as the window shows it. */
     private fun draw(scene: Scene): Bitmap {
         val activity = fixture.activity
-        if (scene.address) AppContainer.of(activity).walletRepository.follow(ADDRESS, "Основной", Wallet.METAMASK)
+        val wallets = AppContainer.of(activity).walletRepository
+        for (address in ADDRESSES.take(scene.addresses)) wallets.followed(address, "Основной", Wallet.METAMASK)
         activity.pages.connectionsMemory().restore(scene.tab, scene.query)
         fixture.set("selectedCoinId", null)
-        fixture.set("selectedSection", "exchanges")
+        fixture.set("selectedSection", scene.section)
         fixture.invoke("render")
         settle()
+        if (scene.end) {
+            (fixture.get("columnScroll") as ScrollState).let { it.dispatchRawDelta(it.maxValue.toFloat()) }
+            settle()
+        }
         val root = activity.window.decorView
         root.measure(
             View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
@@ -146,7 +163,10 @@ class ConnectionsPageLookTest {
 
         /** 2100-01-01 00:00 UTC. */
         const val TAKEN_AT = 4_102_444_800_000L
-        const val ADDRESS = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
+        val ADDRESSES = listOf(
+            "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+            "0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359",
+        )
         val HELD = listOf(
             Holding(Network.ETHEREUM.coin, BigDecimal("1.5")),
             Holding(Coin("USDC", "usd-coin", 6), BigDecimal("250")),
@@ -156,9 +176,12 @@ class ConnectionsPageLookTest {
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
         val SCENES = listOf(
             Scene("hardware", tab = 1),
-            Scene("apps address", tab = 2, address = true),
+            Scene("apps address", tab = 2, addresses = 1),
             Scene("found", tab = 0, query = "x"),
             Scene("nothing found", tab = 0, query = "zzz"),
+            Scene("connect", section = "connect/ledger"),
+            Scene("wallet", section = "wallet/1", addresses = 2),
+            Scene("wallet end", section = "wallet/1", addresses = 2, end = true),
         )
     }
 }

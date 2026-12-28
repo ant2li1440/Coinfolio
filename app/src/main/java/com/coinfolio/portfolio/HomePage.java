@@ -29,7 +29,7 @@ import java.util.List;
 /**
  * The home page: the picture header with the balance, today's move, other assets, then one of two lists, chosen by
  * the tabs over them. «Активы»: the asset list (the portfolio's coins and what its exchanges hold) with its search
- * and sort, and below the rows the closed other assets and the followed addresses. «Биржи»: the connected
+ * and sort, and below the rows the closed other assets and the connected wallets. «Биржи»: the connected
  * exchanges, each opening its own page, and the way to where exchanges are connected.
  * Drawn by Compose, as parts of a page: one Compose view, or, for a long portfolio's «Активы», the frame's list
  * of rows with the parts on top. Keeps what is typed in the search and its cursor, so a rebuild shows
@@ -55,8 +55,8 @@ final class HomePage {
         Rect padding();
         /** Analytics are prepared in the background while the home page is read. */
         void warmAnalytics();
-        /** A row per followed address, as WalletsScreen.homeRows has it, opening «Биржи». */
-        List<SectionRow> addresses();
+        /** A row per connected wallet, as WalletsScreen.homeRows has it, opening the wallet's page. */
+        List<SectionRow> wallets();
         /** Opens the page of [exchange]: what it holds. */
         void openExchange(String exchange);
         /** Opens «Биржи», where exchanges are connected and disconnected. */
@@ -139,7 +139,7 @@ final class HomePage {
         if (host.ledgerReady()) host.refreshCountedExchanges();
         host.rows().addTo(parts);
         // Sections after the assets, as one part: below the rows, also when a long portfolio uses a list.
-        PagePart footer = HomeSections.part(host.others().closed(), addresses(),
+        PagePart footer = HomeSections.part(host.others().closed(), wallets(),
                 KitColors.from(kit.palette), kit.motion().getAsBoolean());
         RowsList list = host.list();
         if (list != null) {
@@ -272,11 +272,11 @@ final class HomePage {
     }
 
     /**
-     * One row per followed address with what it was worth when last read; none until the ledger is ready, as the
+     * One row per connected wallet with what it was worth when last read; none until the ledger is ready, as the
      * exchanges. Never added to the portfolio's value.
      */
-    private List<SectionRow> addresses() {
-        return host.ledgerReady() ? host.addresses() : new ArrayList<>();
+    private List<SectionRow> wallets() {
+        return host.ledgerReady() ? host.wallets() : new ArrayList<>();
     }
 
     /** The app's text [id] in the language it shows ([Texts]). */

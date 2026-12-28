@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.ui.nav
 
 import com.coinfolio.portfolio.data.Exchanges
+import com.coinfolio.portfolio.data.wallets.Wallet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -28,6 +29,31 @@ class PageRouteTest {
         for (section in others) assertNull(section, PageRoute.exchangeOf(section))
         assertNull("An exchange the app does not know has no page", PageRoute.parse("exchange/kucoin"))
         assertEquals(listOf("portfolio"), PageRoute.stack("exchange/kucoin"))
+    }
+
+    /** Each kind of wallet has a page that connects one, and each connected wallet, a number in the book, its own. */
+    @Test fun walletsHavePagesToConnectOneAndOneForEachConnected() {
+        for (wallet in Wallet.entries) {
+            val section = PageRoute.connect(wallet)
+            assertEquals("connect/${wallet.id}", section)
+            assertTrue(section, section in PageRoute.SECTIONS)
+            assertEquals(wallet, PageRoute.connectOf(section))
+            assertEquals(listOf("portfolio", section), PageRoute.stack(section))
+        }
+        for (section in listOf(null, "", "portfolio", "connect/", "connect/kucoin", "connect/MetaMask")) {
+            assertNull(section, PageRoute.connectOf(section))
+        }
+        val page = PageRoute.wallet("12")
+        assertEquals("wallet/12", page)
+        assertEquals("12", PageRoute.walletOf(page))
+        assertEquals(PageRoute(page), PageRoute.parse(page))
+        assertEquals(page, PageRoute.of(page, null, null))
+        assertEquals(listOf("portfolio", page), PageRoute.stack(page))
+        assertNull(PageRoute.walletOf("portfolio"))
+        for (section in listOf(null, "", "wallet/", "wallet/a", "wallet/1/2", "wallet/-1", PageRoute.WALLET)) {
+            assertNull(section, PageRoute.walletOf(section))
+            assertNull(section, PageRoute.parse(section))
+        }
     }
 
     @Test fun aCoinsPageAndItsHistoryAreUnderThePortfolio() {

@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio
 
+import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.ui.nav.PageRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -115,6 +116,42 @@ class NavigatorTest {
         assertTrue(nav.home())
     }
 
+    /** From «Биржи и кошельки» to the page that connects a wallet, to its own page: Back goes the same way. */
+    @Test fun backFromAWalletsPageGoesWhereItWasOpenedFrom() {
+        nav.open("exchanges")
+        nav.openOver("connect/ledger")
+        assertEquals(Wallet.LEDGER, nav.connecting())
+        assertEquals("Never which wallet", "connect_wallet", nav.screenName())
+        nav.openOver("connect/ledger")
+        nav.replace("wallet/3")
+        assertEquals("3", nav.wallet())
+        assertNull(nav.connecting())
+        assertEquals("wallet", nav.screenName())
+        assertEquals("wallet/3", nav.route())
+        assertTrue(nav.openCoin("bitcoin"))
+        assertNull(nav.wallet())
+        assertFalse("A wallet is not an exchange", nav.overExchange())
+        nav.back()
+        assertEquals("wallet/3", nav.route())
+        nav.back()
+        assertEquals("exchanges", nav.route())
+        nav.back()
+        assertTrue(nav.home())
+        assertFalse(nav.canGoBack())
+    }
+
+    @Test fun aWalletsPageOpenedFromTheHomePageGoesBackHome() {
+        nav.openOver("wallet/1")
+        nav.back()
+        assertTrue(nav.home())
+
+        nav.open("exchanges")
+        nav.openOver("wallet/1")
+        nav.open("analytics")
+        nav.back()
+        assertTrue("What was under is forgotten with the page opened since", nav.home())
+    }
+
     @Test fun theNavigationGraphHasAPageUnderEveryPageBackLeavesForAnother() {
         // Back in the app and the graph's back stack agree: there is a page under one exactly where back goes on.
         fun check(where: String) =
@@ -138,7 +175,8 @@ class NavigatorTest {
     }
 
     @Test fun pagesUnderThePortfolioKeepItsTabLit() {
-        for (page in listOf("history", "today", "insights", "exchanges", "other", "exchange/binance", "exchange/okx")) {
+        for (page in listOf("history", "today", "insights", "exchanges", "other", "exchange/binance", "exchange/okx",
+            "connect/metamask", "wallet/1")) {
             nav.open(page)
             assertTrue(page, nav.underPortfolio())
             assertFalse(page, nav.mainTab())

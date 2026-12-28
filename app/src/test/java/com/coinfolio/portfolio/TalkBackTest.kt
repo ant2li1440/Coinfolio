@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.HistoryScreen.Page
+import com.coinfolio.portfolio.data.wallets.Wallet
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -116,6 +117,8 @@ class TalkBackTest {
             for ((page, coin) in PANELS) {
                 screen.openEachTab(page, coin, ::settle) { wrong += faults("$language-${page.name.lowercase()}$it") }
             }
+            // The page of a connected wallet needs one: never read, so nothing is asked of the network.
+            AppContainer.of(fixture.activity).walletRepository.followed(ADDRESS, "Основной", Wallet.LEDGER)
             for (section in SECTIONS) {
                 show(section)
                 wrong += faults("$language-$section")
@@ -139,8 +142,13 @@ class TalkBackTest {
             Page.ANALYTICS to null,
         )
 
+        private const val ADDRESS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+
         /** The other pages, as the navigation names them. */
         private val SECTIONS =
-            listOf("purchases", "settings", "today", "insights", "exchanges", "exchange/binance", "other")
+            listOf(
+                "purchases", "settings", "today", "insights", "exchanges", "exchange/binance", "other",
+                "connect/ledger", "wallet/1",
+            )
     }
 }

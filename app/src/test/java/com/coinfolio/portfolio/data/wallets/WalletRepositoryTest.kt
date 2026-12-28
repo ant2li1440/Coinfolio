@@ -80,18 +80,17 @@ class WalletRepositoryTest {
 
     @Test fun aRefreshReadsEveryAddressInTurnThenPricesTheCoinsHeld() = runTest {
         val repository = repository()
-        val bitcoin = (repository.follow(GENESIS, "Cold") as WalletBook.Follow.Followed).address
-        val evm = (repository.follow(EVM, "") as WalletBook.Follow.Followed).address
+        val bitcoin = (repository.add(GENESIS, "Cold") as WalletBook.Follow.Followed).address
+        val evm = (repository.add(EVM, "") as WalletBook.Follow.Followed).address
 
         repository.refresh()
 
         assertEquals(listOf(GENESIS, EVM), read)
         assertEquals(listOf(setOf("bitcoin", "ethereum")), asked)
         val expected = WalletPrices(AT, mapOf("bitcoin" to BTC_USD, "ethereum" to ETH_USD))
-        assertEquals(
-            WalletsState(listOf(bitcoin, evm), mapOf("1" to reading(bitcoin), "2" to reading(evm)), expected),
-            repository.state.value,
-        )
+        val wallets = listOf(ConnectedWallet("1", Wallet.OTHER), ConnectedWallet("2", Wallet.OTHER))
+        val readings = mapOf("1" to reading(bitcoin), "2" to reading(evm))
+        assertEquals(WalletsState(wallets, listOf(bitcoin, evm), readings, expected), repository.state.value)
         assertEquals(expected, WalletPrices.decode(priceStore.text))
         assertEquals(reading(evm), WalletBook(book).reading("2"))
     }
@@ -99,7 +98,7 @@ class WalletRepositoryTest {
     /** The next refresh finds the node down: the coins known before stay, priced as before. */
     @Test fun aNetworkThatFailsAtTheNextRefreshKeepsItsCoinsAndTheirPrices() = runTest {
         val repository = repository()
-        repository.follow(GENESIS, "")
+        repository.add(GENESIS, "")
         repository.refresh()
         shows = { AddressReading(AT + 1, listOf(NetworkReading.Failed(Network.BITCOIN, "HTTP 503"))) }
 
@@ -117,8 +116,8 @@ class WalletRepositoryTest {
 
     @Test fun whatIsShownChangesAsTheRefreshGoes() = runTest {
         val repository = repository()
-        repository.follow(GENESIS, "")
-        repository.follow(EVM, "")
+        repository.add(GENESIS, "")
+        repository.add(EVM, "")
         val seen = mutableListOf<Pair<Boolean, Int>>()
         during = { repository.state.value.let { seen += it.refreshing to it.readings.size } }
 
@@ -132,7 +131,7 @@ class WalletRepositoryTest {
     @Test fun nothingHeldAsksNoPrices() = runTest {
         val repository = repository()
         repository.refresh()
-        repository.follow(SOLANA, "")
+        repository.add(SOLANA, "")
         repository.refresh()
 
         assertEquals(listOf(SOLANA), read)
@@ -146,7 +145,7 @@ class WalletRepositoryTest {
      */
     @Test fun pricesThatCannotBeFetchedLeaveTheEarlierOnes() = runTest {
         val repository = repository()
-        repository.follow(GENESIS, "")
+        repository.add(GENESIS, "")
         repository.refresh()
         val earlier = repository.state.value.prices
         answer = { PriceChain.Answer(null, "HTTP 429 from CoinGecko") }
@@ -164,7 +163,7 @@ class WalletRepositoryTest {
 
     @Test fun pricesAreKeptOnThePhone() = runTest {
         repository().apply {
-            follow(GENESIS, "")
+            add(GENESIS, "")
             refresh()
         }
 
@@ -180,12 +179,12 @@ class WalletRepositoryTest {
      */
     @Test fun whatARefreshBringsBackAfterSigningOutIsDropped() = runTest {
         val repository = repository()
-        repository.follow(GENESIS, "")
-        repository.follow(EVM, "")
+        repository.add(GENESIS, "")
+        repository.add(EVM, "")
         during = { address ->
             if (address.address == GENESIS) {
                 repository.forgetAll()
-                repository.follow(GENESIS, "Next account")
+                repository.add(GENESIS, "Next account")
             }
         }
 
@@ -203,7 +202,7 @@ class WalletRepositoryTest {
     /** Signed out while the last address is read: no prices are asked for the old account's coins. */
     @Test fun signingOutWhileTheLastAddressIsReadAsksNoPrices() = runTest {
         val repository = repository()
-        repository.follow(GENESIS, "")
+        repository.add(GENESIS, "")
         during = { repository.forgetAll() }
 
         repository.refresh()
@@ -216,7 +215,7 @@ class WalletRepositoryTest {
     /** Signed out while prices are fetched: the old account's prices are not kept. */
     @Test fun pricesFetchedAfterSigningOutAreDropped() = runTest {
         val repository = repository()
-        repository.follow(GENESIS, "")
+        repository.add(GENESIS, "")
         answer = { ids ->
             repository.forgetAll()
             priced(PRICES.filterKeys { it in ids })
@@ -231,7 +230,7 @@ class WalletRepositoryTest {
 
     @Test fun forgetAllForgetsAddressesReadingsAndPrices() = runTest {
         val repository = repository()
-        repository.follow(GENESIS, "")
+        repository.add(GENESIS, "")
         repository.refresh()
 
         repository.forgetAll()
@@ -243,8 +242,8 @@ class WalletRepositoryTest {
     /** Cancelled (the account's screen closes) while an address is read: the next one is not read. */
     @Test fun aCancelledRefreshStopsBeforeTheNextAddress() = runTest {
         val repository = repository()
-        repository.follow(GENESIS, "")
-        repository.follow(EVM, "")
+        repository.add(GENESIS, "")
+        repository.add(EVM, "")
         lateinit var refresh: Job
         during = { refresh.cancel() }
 
@@ -260,7 +259,7 @@ class WalletRepositoryTest {
     /** An account is read by many questions: the one being read hears that the refresh was cancelled. */
     @Test fun aCancelledRefreshInterruptsTheReadingUnderWay() = runTest {
         val repository = repository()
-        repository.follow(GENESIS, "")
+        repository.add(GENESIS, "")
         lateinit var refresh: Job
         var interrupted = false
         during = {
@@ -278,14 +277,17 @@ class WalletRepositoryTest {
     @Test fun followingRenamingAndForgettingAreShownAtOnce() = runTest {
         val repository = repository()
 
-        repository.follow(GENESIS, "Cold")
-        repository.follow(SOLANA, "")
-        repository.rename("1", "Vault")
+        repository.add(GENESIS, "Cold")
+        repository.add(SOLANA, "")
+        repository.change { it.rename("1", "Vault") }
         repository.forget("2")
 
         assertEquals(listOf("Vault"), repository.state.value.addresses.map { it.name })
-        assertEquals(listOf("Vault"), WalletBook(book).addresses().map { it.name })
+        assertEquals(listOf("Vault"), WalletBook(book).addresses.map { it.name })
     }
+
+    /** Follows [typed] as one address of a new wallet. */
+    private fun WalletRepository.add(typed: String, name: String) = follow(typed, name, WalletChoice.New(Wallet.OTHER))
 
     private companion object {
         const val AT = 1_765_641_600_000L

@@ -1,15 +1,15 @@
 package com.coinfolio.portfolio.data.wallets
 
 /**
- * A public address the user follows, under the [name] they gave it (possibly empty), marked as an address of [wallet]
- * ([Wallet.OTHER] until its owner says which).
+ * A public address the user follows, under the [name] they gave it (possibly empty): one of the connected wallet
+ * [owner] ([ConnectedWallet.id]).
  */
 data class FollowedAddress(
     val id: String,
     val name: String,
     val address: String,
     val kind: AddressKind,
-    val wallet: Wallet = Wallet.OTHER,
+    val owner: String,
 ) {
     /** Whether [address] is the public key of a whole account and not a single address. */
     val isAccount: Boolean get() = AccountKey.looks(address)
@@ -67,6 +67,9 @@ data class AddressReading(val at: Long, val networks: List<NetworkReading>) {
         )
     }
 
+    /** Whether [address] is one of this account's addresses that were ever paid to. */
+    fun uses(address: String): Boolean = networks.any { address in it.used }
+
     /** What [network]'s node gave when it last answered, up to this reading; null if it never did. */
     private fun last(network: Network): LastRead? = when (val then = networks.firstOrNull { it.network == network }) {
         null -> null
@@ -76,10 +79,10 @@ data class AddressReading(val at: Long, val networks: List<NetworkReading>) {
 }
 
 /**
- * The addresses the user follows on this phone and what each showed when last read. Kept only on this phone, as one
- * text in [store] (never in the cloud), and forgotten when another account signs in. Only what [WalletAddresses]
- * accepts as a public address is ever kept: recovery words or a private key typed by mistake are refused before
- * anything is written.
+ * The wallets connected on this phone, the public addresses followed of each and what each address showed when last
+ * read. A wallet is there as long as an address of it is. Kept only on this phone, as one text in [store] (never in the
+ * cloud), and forgotten when another account signs in. Only what [WalletAddresses] accepts as a public address is ever
+ * kept: recovery words or a private key typed by mistake are refused before anything is written.
  */
 class WalletBook(private val store: Store) {
     /** Where the book's text is kept. */
@@ -112,28 +115,32 @@ class WalletBook(private val store: Store) {
     private val book: WalletBookText.Book
         get() = loaded ?: WalletBookText.decode(store.read()).also { loaded = it }
 
+    /** The connected wallets, in the order they were connected. */
+    val wallets: List<ConnectedWallet> @Synchronized get() = book.wallets
+
     /** The followed addresses, in the order they were added. */
-    @Synchronized fun addresses(): List<FollowedAddress> = book.addresses
+    val addresses: List<FollowedAddress> @Synchronized get() = book.addresses
 
     /**
-     * Follows the address [typed] under [name] as an address of [wallet], if it is a public address and is not
-     * followed yet; [told] is the network its owner said it is of, as [WalletAddresses.check] takes it.
+     * Follows the address [typed] under [name] as one of the wallet [choice], if it is a public address and is not
+     * followed yet; [told] is the network its owner said it is of, as [WalletAddresses.check] takes it. A connected
+     * wallet that is none any more is taken as a new one of no kind.
      */
     @Synchronized
-    fun follow(typed: String, name: String, wallet: Wallet = Wallet.OTHER, told: AddressKind? = null): Follow {
+    fun follow(typed: String, name: String, choice: WalletChoice, told: AddressKind? = null): Follow {
         val check = WalletAddresses.check(typed, told)
         if (check is AddressCheck.Refused) return Follow.NotAnAddress(check.refusal)
         val valid = check as AddressCheck.Valid
         val title = name.trim()
-        val same = book.addresses.firstOrNull { it.covers(valid) }
+        val same = book.covering(valid)
         return when {
             same != null -> Follow.AlreadyFollowed(same)
             title.length > MAX_NAME -> Follow.NameTooLong
             book.addresses.size >= MAX_ADDRESSES -> Follow.TooMany
             else -> {
-                val id = ((book.addresses.maxOfOrNull { it.id.toLongOrNull() ?: 0L } ?: 0L) + 1).toString()
-                val followed = FollowedAddress(id, title, valid.text, valid.kind, wallet)
-                save(book.copy(addresses = book.addresses + followed))
+                val (wallets, owner) = book.chosen(choice)
+                val followed = FollowedAddress(book.nextAddress(), title, valid.text, valid.kind, owner)
+                save(book.copy(wallets = wallets, addresses = book.addresses + followed))
                 Follow.Followed(followed)
             }
         }
@@ -147,17 +154,32 @@ class WalletBook(private val store: Store) {
         return true
     }
 
-    /** Marks the followed address [id] as an address of [wallet]; false if it is not followed. */
-    @Synchronized fun mark(id: String, wallet: Wallet): Boolean {
-        if (book.addresses.none { it.id == id }) return false
-        save(book.copy(addresses = book.addresses.map { if (it.id == id) it.copy(wallet = wallet) else it }))
+    /** Gives the connected wallet [id] the name [name]; false if it is not connected or the name is too long. */
+    @Synchronized fun renameWallet(id: String, name: String): Boolean {
+        val title = name.trim()
+        if (title.length > MAX_NAME || book.wallets.none { it.id == id }) return false
+        save(book.copy(wallets = book.wallets.map { if (it.id == id) it.copy(name = title) else it }))
         return true
     }
 
-    /** Stops following the address [id] and forgets what it showed. */
-    @Synchronized fun forget(id: String) {
-        save(book.copy(addresses = book.addresses.filterNot { it.id == id }, readings = book.readings - id))
+    /**
+     * Makes the followed address [id] one of the wallet [choice]; the id of that wallet, or null if the address is not
+     * followed. The wallet it leaves without an address is connected no more.
+     */
+    @Synchronized fun move(id: String, choice: WalletChoice): String? {
+        if (book.addresses.none { it.id == id }) return null
+        val (wallets, owner) = book.chosen(choice)
+        save(book.keeping(wallets, book.addresses.map { if (it.id == id) it.copy(owner = owner) else it }))
+        return owner
     }
+
+    /** Stops following the address [id] and forgets what it showed; its wallet's last one takes the wallet with it. */
+    @Synchronized fun forget(id: String) =
+        save(book.keeping(book.wallets, book.addresses.filterNot { it.id == id }))
+
+    /** Disconnects the wallet [id]: its addresses and what they showed are forgotten. */
+    @Synchronized fun disconnect(id: String) =
+        save(book.keeping(book.wallets, book.addresses.filterNot { it.owner == id }))
 
     /** What the address [id] showed when last read, if it was. */
     @Synchronized fun reading(id: String): AddressReading? = book.readings[id]
@@ -175,14 +197,8 @@ class WalletBook(private val store: Store) {
 
     /** Forgets every followed address and what it showed: another account signs in on this phone. */
     @Synchronized fun forgetAll() {
-        save(WalletBookText.Book(emptyList(), emptyMap()))
+        save(WalletBookText.Book())
     }
-
-    /** Whether [other] is this address, its account's key written otherwise, or one of that account's addresses. */
-    private fun FollowedAddress.covers(other: AddressCheck.Valid): Boolean = kind == other.kind && (
-        address == other.text || AccountKey.same(address, other.text) ||
-            book.readings[id]?.networks.orEmpty().any { other.text in it.used }
-        )
 
     private fun save(changed: WalletBookText.Book) {
         store.write(WalletBookText.encode(changed))
@@ -193,7 +209,7 @@ class WalletBook(private val store: Store) {
         /** The most addresses followed at once: each is read from up to nine networks' nodes. */
         const val MAX_ADDRESSES = 20
 
-        /** The longest name of an address, in characters. */
+        /** The longest name of a wallet or an address, in characters. */
         const val MAX_NAME = 40
     }
 }

@@ -72,11 +72,14 @@ class BrandLogosTest {
         }
         val without = Wallet.entries.filter { it !in wallets }
         assertEquals(
-            listOf(Wallet.TANGEM, Wallet.SAFEPAL, Wallet.KEYSTONE, Wallet.OTHER_DEVICE, Wallet.OTHER),
+            listOf(
+                Wallet.TANGEM, Wallet.SAFEPAL, Wallet.KEYSTONE, Wallet.OTHER_DEVICE, Wallet.COINBASE,
+                Wallet.TONKEEPER, Wallet.OTHER,
+            ),
             without,
         )
         assertEquals(
-            listOf("T", "S", "K", "Д", "Д"),
+            listOf("T", "S", "K", "Д", "C", "T", "Д"),
             without.map { BrandLogos.wallet(it, it.shownTitle(context)).letter },
         )
         AppLanguage.use(true)

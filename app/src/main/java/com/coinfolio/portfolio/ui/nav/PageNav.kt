@@ -31,7 +31,7 @@ import com.coinfolio.portfolio.ui.kit.PageContent
 
 /**
  * The app's pages as one navigation graph: every route of [PageRoute] (each section, a coin's page and its value
- * history) and the sign-in page is a destination, drawn where the page is ([Host]).
+ * history, a connected wallet's page) and the sign-in page is a destination, drawn where the page is ([Host]).
  *
  * Where the user is stays the app's to say (its navigator, which Back goes through first): [show] puts the graph's
  * back stack where the page shown is, as [PageRoute.stack] lays it out, and the page on top of it draws what it is
@@ -78,6 +78,8 @@ class PageNav(context: Context) {
             val coin = listOf(navArgument(PageRoute.COIN_ARGUMENT) { type = NavType.StringType })
             composable(PageRoute.COIN, coin) { Destination(it) }
             composable(PageRoute.COIN_HISTORY, coin) { Destination(it) }
+            val wallet = listOf(navArgument(PageRoute.WALLET_ARGUMENT) { type = NavType.StringType })
+            composable(PageRoute.WALLET, wallet) { Destination(it) }
         }
         controller.graph = graph
         routes += PageRoute.START
@@ -150,14 +152,15 @@ class PageNav(context: Context) {
     }
 
     private companion object {
-        /** Where a coin's route pattern has its coin. */
-        const val COIN_PLACE = "{${PageRoute.COIN_ARGUMENT}}"
+        /** The arguments of the route patterns: a coin's and a wallet's. */
+        val ARGUMENTS = listOf(PageRoute.COIN_ARGUMENT, PageRoute.WALLET_ARGUMENT)
 
         /** The route [entry] is at, its argument filled in; null for an entry with no route. */
         fun routeOf(entry: NavBackStackEntry): String? {
-            val pattern = entry.destination.route
-            val coin = entry.arguments?.getString(PageRoute.COIN_ARGUMENT)
-            return if (pattern == null || coin == null) pattern else pattern.replace(COIN_PLACE, coin)
+            val pattern = entry.destination.route ?: return null
+            return ARGUMENTS.fold(pattern) { route, name ->
+                entry.arguments?.getString(name)?.let { route.replace("{$name}", it) } ?: route
+            }
         }
 
         /** The activity [context] is, or wraps. */
