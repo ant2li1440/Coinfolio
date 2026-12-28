@@ -39,16 +39,7 @@ internal class FollowForm(
      * Follows an address of a wallet of [kind]: a new one, or, when some are connected already, the one chosen of them
      * or a new one.
      */
-    fun ask(kind: Wallet) {
-        val state = repository.state.value
-        val connected = state.wallets.filter { it.wallet == kind }
-        if (connected.isEmpty()) return show(kind, null)
-        val titles = connected.map { state.title(context, it) } + text(R.string.new_wallet)
-        host.question().setTitle(text(R.string.add_address_where))
-            .setItems(titles.toTypedArray()) { _, index -> show(kind, connected.getOrNull(index)?.id) }
-            .setNegativeButton(text(R.string.cancel), null)
-            .show()
-    }
+    fun ask(kind: Wallet) = OwnerQuestion(context, host).ask(kind) { show(kind, it) }
 
     /** The form that follows an address as one of the connected wallet [id], or of a new wallet of [kind] for none. */
     private fun show(kind: Wallet, id: String?) {

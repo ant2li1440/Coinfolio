@@ -1,5 +1,8 @@
 package com.coinfolio.portfolio
 
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Looper
 import android.view.View
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -13,6 +16,7 @@ import com.coinfolio.portfolio.data.wallets.Holding
 import com.coinfolio.portfolio.data.wallets.Network
 import com.coinfolio.portfolio.data.wallets.NetworkReading
 import com.coinfolio.portfolio.data.wallets.Wallet
+import com.coinfolio.portfolio.data.wallets.connect.WalletSide
 import com.google.firebase.FirebaseApp
 import java.math.BigDecimal
 import java.time.Duration
@@ -303,6 +307,25 @@ class ConnectionsScreenTest {
         assertEquals("portfolio", section())
     }
 
+    /** Phantom leads back to the app with its answer: the wallet's page takes the place of the one that connects it. */
+    @Test fun aLinkBackFromAWalletsAppOpensTheWallet() {
+        open("connect/phantom")
+        tap("Подключить Phantom")
+        val asked = shadowOf(activity).nextStartedActivity.dataString!!
+        val link = Uri.parse("coinfolio://wallet/phantom").buildUpon()
+        WalletSide.phantom(asked, SOLANA).forEach { (name, value) -> link.appendQueryParameter(name, value) }
+        val back = Intent(Intent.ACTION_VIEW, link.build()).addCategory(Intent.CATEGORY_BROWSABLE)
+        val app = activity.packageManager.resolveActivity(Intent(back), PackageManager.MATCH_DEFAULT_ONLY)
+        assertEquals(MainActivity::class.java.name, app?.activityInfo?.name)
+
+        controller.pause().newIntent(back).resume()
+        idle()
+        assertEquals("wallet/1", section())
+        assertTrue(texts().toString(), texts().containsAll(listOf("Phantom", SOLANA)))
+        back()
+        assertEquals("portfolio", section())
+    }
+
     /** What the nodes answer while a wallet's page is shown is on the page at once. */
     @Test fun aWalletsPageIsDrawnAgainOnceItsAddressesAreRead() {
         val nodes = StandardTestDispatcher()
@@ -398,6 +421,7 @@ class ConnectionsScreenTest {
         const val SEARCH = "Поиск биржи или кошелька по названию или адресу"
         const val BTC_USD = 92_480.5
         const val GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+        const val SOLANA = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"
         const val LAST_TAB = 2
 
         /** The heading of the section, that of the connected wallets, and the first of them. */

@@ -534,6 +534,7 @@
     <string name="connected_wallets">Подключены</string>
     <string name="connect_wallet">Подключить кошелёк</string>
     <string name="connect_by_address">По публичному адресу</string>
+    <string name="connect_by_app">Через приложение или по адресу</string>
     <!-- The page that connects a wallet: what to do step by step (%1$s: the wallet, the button), what is never asked for. -->
     <string name="read_only">Только чтение</string>
     <string name="add_address_by_hand">Добавить адрес вручную</string>
@@ -543,6 +544,26 @@
     <string name="connect_step_copy">Нажмите «Получить», выберите сеть и скопируйте адрес. Один адрес Ethereum подходит сразу для девяти совместимых сетей.</string>
     <string name="connect_step_key">Для Bitcoin и Litecoin лучше скопировать ключ счёта — xpub, ypub или zpub: по нему видны все адреса сразу, а потратить монеты нельзя.</string>
     <string name="connect_step_paste">Вернитесь сюда, нажмите «%1$s» и вставьте скопированное.</string>
+    <!-- Connecting through the wallet's own app; %1$s: the wallet, or in the first step the button. -->
+    <string name="connect_app_open">Нажмите «%1$s»: откроется приложение кошелька.</string>
+    <string name="connect_app_agree">Подтвердите в нём подключение. Передаётся только адрес: подписывать ничего не нужно.</string>
+    <string name="connect_app_back">Вернитесь сюда: Coinfolio сам найдёт монеты по этому адресу и покажет их.</string>
+    <!-- %1$s: the wallet, %2$s: the network, "Solana". -->
+    <string name="app_tells_one">Приложение %1$s передаёт только адрес сети %2$s. Адреса других сетей добавьте вручную: в кошельке нажмите «Получить», выберите сеть и скопируйте адрес.</string>
+    <!-- %1$s: the network, "TON". -->
+    <string name="connect_address_of">Подключить адрес %1$s</string>
+    <string name="connect_by_qr">Показать QR-код</string>
+    <string name="qr_steps">Откройте %1$s на другом телефоне и отсканируйте этот код.</string>
+    <string name="qr_said">QR-код для %1$s</string>
+    <string name="waiting_for_wallet">Ждём ответа %1$s…</string>
+    <string name="app_missing_title">Нет приложения %1$s</string>
+    <string name="app_missing">На этом телефоне нет приложения %1$s. Установите его или добавьте адрес вручную.</string>
+    <string name="app_missing_qr">Если кошелёк на другом телефоне, покажите ему QR-код.</string>
+    <string name="install">Установить</string>
+    <string name="app_refused">Подключение отклонено в приложении %1$s. Адрес не передан.</string>
+    <string name="app_failed">Не удалось получить адрес от %1$s. Попробуйте ещё раз или добавьте адрес вручную.</string>
+    <string name="add_address_how">Как добавить адрес?</string>
+    <string name="add_through_app">Через приложение %1$s</string>
     <string name="connect_safety">Безопасность</string>
     <string name="connect_never">Coinfolio никогда не просит секретную фразу и приватные ключи, не подписывает транзакции и не может распоряжаться монетами.</string>
     <string name="only_added_addresses">Подключаются только добавленные адреса, а не весь кошелёк: других его счетов Coinfolio не видит.</string>

@@ -5,6 +5,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Analytics never reads the advertising ID: its library's permission is taken out. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <!-- The wallets' apps that can be asked for a public address (WalletApp.kt): whether each is installed. -->
+    <queries>
+        <package android:name="app.phantom" />
+        <package android:name="com.ton_keeper" />
+        <package android:name="io.safepal.wallet" />
+        <package android:name="com.okx.wallet" />
+    </queries>
     <application
         android:name=".CoinfolioApplication"
         android:allowBackup="false"
@@ -42,6 +49,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="${signInLinkHost}" android:pathPrefix="/__/auth/" />
+            </intent-filter>
+            <!-- A wallet's app leads back here once its owner has answered (WalletConnector.kt). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="coinfolio" android:host="wallet" />
             </intent-filter>
         </activity>
         <receiver android:name=".PortfolioWidget" android:exported="false" android:label="@string/app_name">
