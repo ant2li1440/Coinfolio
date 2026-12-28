@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A followed address read on every network of its kind, from the nodes' own answers recorded on 2026-12-13 (those of
+ * A followed address read on every network of its kind, from the nodes' own recorded answers (those of
  * [BitcoinReaderTest], [EvmReaderTest] and [SolanaReaderTest]): each call the app makes is answered with the answer
  * recorded for exactly that call.
  */
@@ -34,21 +34,21 @@ class AddressReaderTest {
         }
     }
 
-    private fun recorded(name: String): String {
-        val stream = requireNotNull(javaClass.classLoader?.getResourceAsStream("wallets/$name"))
-        return stream.bufferedReader().use { it.readText() }
+    private val recordings: Map<Pair<String, String>, String> by lazy {
+        val evm = WalletSamples.EVM.map { (it.url to it.request) to it.reply }
+        val solana = SOLANA_CALLS.map { call ->
+            (SOLANA_NODE to WalletSamples.text("sol-jupiter-$call-request.json").trim()) to
+                WalletSamples.text("sol-jupiter-$call-reply.json")
+        }
+        (listOf((MEMPOOL to "") to WalletSamples.text("mempool-address-genesis.json")) + evm + solana).toMap()
     }
 
-    private val recordings: Map<Pair<String, String>, String> by lazy {
-        val evm = EVM_NODES.map { (name, url) ->
-            (url to recorded("rpc-$name-dead-request.json").trim()) to recorded("rpc-$name-dead-reply.json")
-        }
-        val solana = SOLANA_CALLS.map { call ->
-            (SOLANA_NODE to recorded("sol-incinerator-$call-request.json").trim()) to
-                recorded("sol-incinerator-$call-reply.json")
-        }
-        (listOf((MEMPOOL to "") to recorded("mempool-address-genesis.json")) + evm + solana).toMap()
-    }
+    private fun reader(nodes: Nodes, clock: () -> Long = { AT }) = AddressReader(nodes, WalletSamples.catalogue, clock)
+
+    private fun evm(network: Network) = NetworkReading.Read(
+        network,
+        EvmReader(Nodes(), WalletSamples.catalogue).read(network, DEAD),
+    )
 
     private fun shown(holdings: List<Holding>) = holdings.map { "${it.coin.ticker} ${it.amount.toPlainString()}" }
 
@@ -57,67 +57,64 @@ class AddressReaderTest {
     @Test fun aBitcoinAddressIsReadOnBitcoin() {
         val nodes = Nodes()
 
-        val reading = AddressReader(nodes) { AT }.read(followed(GENESIS, AddressKind.BITCOIN))
+        val reading = reader(nodes).read(followed(GENESIS, AddressKind.BITCOIN))
 
         val bitcoin = Holding(Network.BITCOIN.coin, BigDecimal("57.82561737"))
         assertEquals(AddressReading(AT, listOf(NetworkReading.Read(Network.BITCOIN, listOf(bitcoin)))), reading)
         assertEquals(listOf(MEMPOOL), nodes.asked)
     }
 
-    @Test fun anEthereumLikeAddressIsReadOnEachOfItsFourNetworks() {
+    @Test fun anEthereumLikeAddressIsReadOnEachOfItsNetworks() {
         val nodes = Nodes()
 
-        val reading = AddressReader(nodes) { AT }.read(followed(DEAD, AddressKind.EVM))
+        val reading = reader(nodes).read(followed(DEAD, AddressKind.EVM))
 
-        val networks = listOf(Network.ETHEREUM, Network.ARBITRUM, Network.BASE, Network.BSC)
-        val evm = EvmReader(Nodes())
-        assertEquals(AddressReading(AT, networks.map { NetworkReading.Read(it, evm.read(it, DEAD)) }), reading)
+        val networks = Network.of(AddressKind.EVM)
+        assertEquals(9, networks.size)
+        assertEquals(AddressReading(AT, networks.map { evm(it) }), reading)
         val ethereum = (reading.networks.first() as NetworkReading.Read).holdings
         assertEquals(listOf("ETH", "USDT", "USDC", "DAI", "WBTC"), ethereum.map { it.coin.ticker }.take(5))
-        assertEquals(EVM_NODES.map { it.second }, nodes.asked)
+        assertEquals(WalletSamples.EVM.map { it.url }, nodes.asked)
     }
 
     @Test fun aSolanaAddressIsReadOnSolana() {
         val nodes = Nodes()
 
-        val reading = AddressReader(nodes) { AT }.read(followed(INCINERATOR, AddressKind.SOLANA))
+        val reading = reader(nodes).read(followed(JUPITER, AddressKind.SOLANA)).networks.single()
 
-        assertEquals(listOf(Network.SOLANA), reading.networks.map { it.network })
-        assertEquals(
-            listOf("SOL 0.000000000", "USDC 10.000000", "USDT 0.000000", "JUP 0.000000", "BONK 0.32877"),
-            shown((reading.networks.single() as NetworkReading.Read).holdings),
-        )
+        assertEquals(Network.SOLANA, reading.network)
+        val expected = listOf("SOL 7.047267256", "USDC 908.510455", "USDT 2547.524975")
+        assertEquals(expected, shown((reading as NetworkReading.Read).holdings))
+        assertEquals(34, reading.unlisted)
         assertEquals(List(SOLANA_CALLS.size) { SOLANA_NODE }, nodes.asked)
     }
 
-    /** Ethereum's node answers for Arbitrum and Base's times out: what the other two showed is kept. */
+    /** Ethereum's node answers for Arbitrum and Base's times out: what the others showed is kept. */
     @Test fun aNetworkThatCannotBeReadDoesNotHideTheOthers() {
-        val ethereum = EVM_NODES[0].second
-        val base = EVM_NODES[2].second
+        val (ethereum, arbitrum, base) = WalletSamples.EVM
         val nodes = Nodes(
-            changed = mapOf(ethereum to recorded("rpc-arb-dead-reply.json")),
-            failing = mapOf(base to { throw IOException("Timed out waiting for mainnet.base.org") }),
+            changed = mapOf(ethereum.url to arbitrum.reply),
+            failing = mapOf(base.url to { throw IOException("Timed out waiting for mainnet.base.org") }),
         )
 
-        val reading = AddressReader(nodes) { AT }.read(followed(DEAD, AddressKind.EVM))
+        val reading = reader(nodes).read(followed(DEAD, AddressKind.EVM))
 
         val failed = reading.networks[0] as NetworkReading.Failed
         assertEquals(Network.ETHEREUM, failed.network)
         assertTrue(failed.message, failed.message.contains("another network"))
-        val evm = EvmReader(Nodes())
-        assertEquals(NetworkReading.Read(Network.ARBITRUM, evm.read(Network.ARBITRUM, DEAD)), reading.networks[1])
+        assertEquals(evm(Network.ARBITRUM), reading.networks[1])
         assertEquals(
             NetworkReading.Failed(Network.BASE, "Timed out waiting for mainnet.base.org"),
             reading.networks[2],
         )
-        assertEquals(NetworkReading.Read(Network.BSC, evm.read(Network.BSC, DEAD)), reading.networks[3])
-        assertEquals(EVM_NODES.map { it.second }, nodes.asked)
+        assertEquals(Network.of(AddressKind.EVM).drop(3).map { evm(it) }, reading.networks.drop(3))
+        assertEquals(WalletSamples.EVM.map { it.url }, nodes.asked)
     }
 
     @Test fun aFailureWithoutAMessageIsNamedByItsKind() {
         val nodes = Nodes(failing = mapOf(MEMPOOL to { throw SocketTimeoutException() }))
 
-        val reading = AddressReader(nodes) { AT }.read(followed(GENESIS, AddressKind.BITCOIN))
+        val reading = reader(nodes).read(followed(GENESIS, AddressKind.BITCOIN))
 
         assertEquals(listOf(NetworkReading.Failed(Network.BITCOIN, "SocketTimeoutException")), reading.networks)
     }
@@ -126,11 +123,11 @@ class AddressReaderTest {
     @Test fun aReadingIsDatedWhenEveryNetworkHasAnswered() {
         val nodes = Nodes()
         var asked = 0
-        val reader = AddressReader(nodes) { nodes.asked.size.toLong().also { asked++ } }
+        val reader = reader(nodes) { nodes.asked.size.toLong().also { asked++ } }
 
-        assertEquals(EVM_NODES.size.toLong(), reader.read(followed(DEAD, AddressKind.EVM)).at)
-        val solana = reader.read(followed(INCINERATOR, AddressKind.SOLANA))
-        assertEquals(SOLANA_CALLS.size + EVM_NODES.size.toLong(), solana.at)
+        assertEquals(WalletSamples.EVM.size.toLong(), reader.read(followed(DEAD, AddressKind.EVM)).at)
+        val solana = reader.read(followed(JUPITER, AddressKind.SOLANA))
+        assertEquals(SOLANA_CALLS.size + WalletSamples.EVM.size.toLong(), solana.at)
         assertEquals(2, asked)
     }
 
@@ -138,15 +135,9 @@ class AddressReaderTest {
         const val AT = 1_765_641_600_000L
         const val GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
         const val DEAD = "0x000000000000000000000000000000000000dEaD"
-        const val INCINERATOR = "1nc1nerator11111111111111111111111111111111"
+        const val JUPITER = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"
         const val MEMPOOL = "https://mempool.space/api/address/$GENESIS"
         const val SOLANA_NODE = "https://api.mainnet-beta.solana.com"
-        val SOLANA_CALLS = listOf("balance", "usdc", "usdt", "jup", "bonk")
-        val EVM_NODES = listOf(
-            "eth" to "https://ethereum-rpc.publicnode.com",
-            "arb" to "https://arb1.arbitrum.io/rpc",
-            "base" to "https://mainnet.base.org",
-            "bsc" to "https://bsc-dataseed.bnbchain.org",
-        )
+        val SOLANA_CALLS = listOf("balance", "tokens", "tokens2022")
     }
 }

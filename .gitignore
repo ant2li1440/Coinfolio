@@ -38,3 +38,6 @@ firebase-debug.log
 # Price proxy (proxy/): Wrangler's local state and local secrets
 .wrangler/
 .dev.vars*
+
+# Python
+__pycache__/

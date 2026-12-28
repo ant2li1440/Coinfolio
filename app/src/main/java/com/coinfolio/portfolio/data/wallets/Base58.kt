@@ -25,6 +25,19 @@ internal class Base58 private constructor() {
             return zeros + digits
         }
 
+        /** [bytes] in Base58, each leading zero byte a «1». */
+        fun encode(bytes: ByteArray): String {
+            val digits = StringBuilder()
+            var number = BigInteger(1, bytes)
+            while (number.signum() > 0) {
+                val (rest, digit) = number.divideAndRemainder(BASE)
+                digits.append(ALPHABET[digit.toInt()])
+                number = rest
+            }
+            repeat(bytes.takeWhile { it == 0.toByte() }.size) { digits.append(ALPHABET[0]) }
+            return digits.reverse().toString()
+        }
+
         /** The payload of Base58Check [text]; null when it is not Base58 or its checksum does not match. */
         fun decodeChecked(text: String): ByteArray? {
             val bytes = decode(text)?.takeIf { it.size > CHECK } ?: return null

@@ -413,7 +413,7 @@
     <string name="other_wallet">Another wallet</string>
     <string name="hardware_wallets_intro">A hardware wallet is added by a public address: the device itself, its recovery phrase and keys are not needed. Copy the address in the wallet\'s app, under “Receive”.</string>
     <string name="wallet_apps_intro">A wallet app is added by a public address — no recovery phrase, no keys. Copy the address in the wallet: the “Receive” button, or the address under the account\'s name.</string>
-    <string name="wallets_how_read">Coinfolio reads Bitcoin, Ethereum, Arbitrum, Base, BSC and Solana balances from the networks\' public nodes, straight from this phone. The addresses are kept on this phone only.</string>
+    <string name="wallets_how_read">Coinfolio reads Bitcoin, Solana and nine Ethereum networks\' balances from the networks\' public nodes, straight from this phone. On the Ethereum networks it sees the largest coins\' tokens: a rare token may not be shown. The addresses are kept on this phone only.</string>
     <string name="bitcoin_many_addresses">A Bitcoin wallet often keeps its coins on several addresses at once. Coinfolio sees only the addresses added here, so the sum can be less than in the wallet itself.</string>
     <string name="no_addresses">No addresses</string>
     <plurals name="addresses_followed">
@@ -434,13 +434,17 @@
     <string name="networks_kept">Not answering now, earlier balances shown: %1$s</string>
     <string name="address_not_read_yet">Not read yet</string>
     <string name="then_empty">" · no coins"</string>
+    <plurals name="then_unlisted">
+        <item quantity="one">" · %1$d unknown token not counted"</item>
+        <item quantity="other">" · %1$d unknown tokens not counted"</item>
+    </plurals>
     <string name="then_networks_missing">" · some networks not read"</string>
     <string name="rename">Rename</string>
     <string name="stop_following">Unfollow</string>
     <string name="follow">Follow</string>
     <string name="address_hint">Address</string>
     <string name="address_name_hint">Name, if you like</string>
-    <string name="follow_address_steps">Paste a public address on Bitcoin, Ethereum (the same one serves Arbitrum, Base and BSC) or Solana.</string>
+    <string name="follow_address_steps">Paste a public address on Bitcoin, Ethereum (the same one serves Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea and zkSync) or Solana.</string>
     <string name="never_secret">Never type a recovery phrase or a private key: whoever knows them owns the wallet. Coinfolio will not take them.</string>
     <string name="address_not_kept">Paste the address once more: what is typed in this field is not kept when the screen is made again.</string>
     <string name="refused_empty">Paste an address.</string>

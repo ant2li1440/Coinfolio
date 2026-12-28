@@ -132,14 +132,19 @@ internal class WalletBlocks(
         return if (host.amountsHidden()) ExchangesScreen.PRIVATE_VALUE else Formats.money(prices.worth(reading).usd)
     }
 
-    /** When [reading] was taken, and the coins it holds without a price; or that the address is still to be read. */
+    /**
+     * When [reading] was taken, the coins it holds without a price and how many tokens the app does not know; or that
+     * the address is still to be read.
+     */
     private fun note(reading: AddressReading?, prices: WalletPrices, busy: Boolean): String {
         if (reading == null) return text(if (busy) R.string.loading_balances else R.string.address_not_read_yet)
         val unpriced = prices.worth(reading).unpriced
-        val empty = held(reading).isEmpty() && failed(reading).isEmpty()
+        val unlisted = reading.networks.filterIsInstance<NetworkReading.Read>().sumOf { it.unlisted }
+        val empty = held(reading).isEmpty() && failed(reading).isEmpty() && unlisted == 0
         return (if (busy) text(R.string.refreshing_then) else "") +
             text(R.string.updated_at, ExchangesScreen.clock(reading.at)) +
             (if (unpriced.isEmpty()) "" else text(R.string.then_no_price, unpriced.joinToString(", "))) +
+            (if (unlisted == 0) "" else Texts.plural(context, R.plurals.then_unlisted, unlisted, unlisted)) +
             (if (empty) text(R.string.then_empty) else "")
     }
 

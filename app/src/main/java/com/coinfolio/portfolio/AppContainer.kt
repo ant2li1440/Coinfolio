@@ -35,6 +35,7 @@ import com.coinfolio.portfolio.data.imports.ImportPrices
 import com.coinfolio.portfolio.data.wallets.AddressReader
 import com.coinfolio.portfolio.data.wallets.AddressSource
 import com.coinfolio.portfolio.data.wallets.HttpWalletTransport
+import com.coinfolio.portfolio.data.wallets.TokenCatalogue
 import com.coinfolio.portfolio.data.wallets.WalletBook
 import com.coinfolio.portfolio.data.wallets.WalletPricing
 import com.coinfolio.portfolio.data.wallets.WalletRepository
@@ -177,8 +178,13 @@ class AppContainer(context: Context) {
     /** The price and portfolio alerts set on this phone (checked by [PriceAlertWork]); forgotten with the account. */
     val alerts: AlertBook by lazy { AlertBook(PreferenceText(app, ALERTS, "book")) }
 
+    /** The tokens looked for at the followed addresses, from the app's own list; read when an address first is. */
+    val tokenCatalogue: TokenCatalogue by lazy {
+        TokenCatalogue { app.assets.open("wallet_tokens.txt").bufferedReader().use { it.readText() } }
+    }
+
     private val liveWalletRepository: WalletRepository by lazy {
-        walletRepository(AddressReader(HttpWalletTransport())::read, { ids ->
+        walletRepository(AddressReader(HttpWalletTransport(), tokenCatalogue)::read, { ids ->
             PriceChain.ask(currentQuoteSources.providers, ids)
         }, Dispatchers.IO)
     }

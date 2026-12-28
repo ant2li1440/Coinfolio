@@ -8,9 +8,10 @@ import org.json.JSONObject
 /**
  * The text a [WalletBook] is kept as, version 3:
  * `{"version":3,"addresses":[{"id","name","address","kind","wallet"}…],"readings":{id:{"at","networks":[…]}}}`, where
- * a network is `{"network","holdings":[…]}` or `{"network","failure","last":{"at","holdings":[…]}}` (`last` when the
- * node had answered before), and a holding is `{"ticker","priceId","decimals","amount","contract"}`: `contract` for a
- * token only, the amount written as a decimal text, so that it comes back exactly.
+ * a network is `{"network","holdings":[…],"unlisted"}` (`unlisted` when tokens the app does not know were found) or
+ * `{"network","failure","last":{"at","holdings":[…]}}` (`last` when the node had answered before), and a holding is
+ * `{"ticker","priceId","decimals","amount","contract"}`: `contract` for a token only, the amount written as a decimal
+ * text, so that it comes back exactly.
  *
  * Version 2 had no `last` and no `contract`: a token of it is one of [Tokens], the only ones then read, and gets its
  * contract by its ticker. Version 1 was version 2 without an address's `wallet` ([Wallet.id]): each address is one of
@@ -65,7 +66,9 @@ internal object WalletBookText {
             r.networks.map { n ->
                 val json = JSONObject().put("network", n.network.name)
                 when (n) {
-                    is NetworkReading.Read -> json.put("holdings", HoldingsText.encode(n.holdings))
+                    is NetworkReading.Read ->
+                        json.put("holdings", HoldingsText.encode(n.holdings))
+                            .put("unlisted", n.unlisted.takeIf { it > 0 })
                     is NetworkReading.Failed ->
                         json.put("failure", n.message).put("last", n.last?.let { HoldingsText.encode(it) })
                 }
@@ -82,7 +85,7 @@ internal object WalletBookText {
                 val last = n.optJSONObject("last")?.let { HoldingsText.last(it, network) }
                 NetworkReading.Failed(network, n.getString("failure"), last)
             } else {
-                NetworkReading.Read(network, HoldingsText.decode(holdings, network))
+                NetworkReading.Read(network, HoldingsText.decode(holdings, network), n.optInt("unlisted"))
             }
         },
     )

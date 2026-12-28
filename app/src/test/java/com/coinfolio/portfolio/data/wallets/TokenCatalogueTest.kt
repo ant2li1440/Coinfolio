@@ -1,0 +1,134 @@
+package com.coinfolio.portfolio.data.wallets
+
+import java.io.File
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The tokens the app knows: how a list of them is read, and the list the app is shipped with. */
+class TokenCatalogueTest {
+    private val shipped = TokenCatalogue { File("src/main/assets/wallet_tokens.txt").readText() }
+
+    private fun Token.shown() = "${coin.ticker} ${coin.priceId} ${coin.decimals}"
+
+    /** USDT and LINK are listed by hand too: they keep their place and their price. */
+    @Test fun theTokensListedByHandComeFirstAndOnce() {
+        val text = """
+            [ETHEREUM]
+            0xdac17f958d2ee523a2206206994597c13d831ec7	USDT	another-dollar	6
+            0x1f9840a85d5af5bf1d1762f925bdaddc4201f984	UNI	uniswap	18
+            0x514910771af9ca656af840dff83e8264ecf986ca	LINK	chainlink	18
+            0x1F9840a85d5aF5bf1D1762F925BDADdC4201F984	UNI2	uniswap-again	18
+            [LINEA]
+            0x176211869ca2b568f2a7d4ee941e073a821ee1ff	USDC	usd-coin	6
+        """.trimIndent() + "\n"
+        val catalogue = TokenCatalogue { text }
+
+        assertEquals(
+            Tokens.of(Network.ETHEREUM).map { it.shown() } + "UNI uniswap 18",
+            catalogue.of(Network.ETHEREUM).map { it.shown() },
+        )
+        assertEquals(listOf("USDC usd-coin 6"), catalogue.of(Network.LINEA).map { it.shown() })
+        assertEquals(Tokens.of(Network.BASE), catalogue.of(Network.BASE))
+        assertEquals(emptyList<Token>(), catalogue.of(Network.BITCOIN))
+    }
+
+    @Test fun tokensOfANetworkTheAppDoesNotReadAreLeftOut() {
+        val catalogue = TokenCatalogue { "[MARS]\n0x01\tMARS\tmars\t2\n[OPTIMISM]\n0x02\tOP\toptimism\t18\n" }
+        assertEquals(listOf("OP"), catalogue.of(Network.OPTIMISM).map { it.coin.ticker })
+        assertTrue(Network.entries.none { network -> catalogue.of(network).any { it.coin.ticker == "MARS" } })
+    }
+
+    /** An Ethereum-like contract is the same in any letter case; a Solana mint of other letters is another mint. */
+    @Test fun aTokenIsFoundByItsContractOnItsNetwork() {
+        val usdc = Tokens.of(Network.ETHEREUM).single { it.coin.ticker == "USDC" }
+        assertEquals(usdc, shipped.find(Network.ETHEREUM, usdc.contract))
+        assertEquals(usdc, shipped.find(Network.ETHEREUM, usdc.contract.lowercase(Locale.ROOT)))
+        assertNull(shipped.find(Network.POLYGON, usdc.contract))
+        val solana = Tokens.of(Network.SOLANA).single { it.coin.ticker == "USDC" }
+        assertEquals(solana, shipped.find(Network.SOLANA, solana.contract))
+        assertNull(shipped.find(Network.SOLANA, solana.contract.lowercase(Locale.ROOT)))
+        assertNull(shipped.find(Network.BITCOIN, usdc.contract))
+    }
+
+    @Test fun theListIsReadOnceAndOnlyWhenATokenIsAskedFor() {
+        var read = 0
+        val catalogue = TokenCatalogue { "[LINEA]\n0x02\tOP\toptimism\t18\n".also { read++ } }
+        assertEquals(0, read)
+        repeat(2) { catalogue.of(Network.LINEA) }
+        catalogue.find(Network.LINEA, "0x02")
+        assertEquals(1, read)
+    }
+
+    /** Every network's tokens of the shipped list, each a well-written contract listed once. */
+    @Test fun theShippedListIsWellWritten() {
+        val sizes = mapOf(
+            Network.BITCOIN to 0,
+            Network.ETHEREUM to 989,
+            Network.ARBITRUM to 269,
+            Network.BASE to 412,
+            Network.BSC to 696,
+            Network.POLYGON to 188,
+            Network.OPTIMISM to 91,
+            Network.AVALANCHE to 129,
+            Network.LINEA to 26,
+            Network.ZKSYNC to 37,
+            Network.SOLANA to 507,
+        )
+        assertEquals(sizes, Network.entries.associateWith { shipped.of(it).size })
+        for (network in Network.entries) {
+            val tokens = shipped.of(network)
+            val contracts = tokens.map { if (network.kind == AddressKind.EVM) it.contract.lowercase() else it.contract }
+            assertEquals(network.name, contracts.size, contracts.distinct().size)
+            for (token in tokens) {
+                val name = "$network ${token.coin.ticker} ${token.contract}"
+                val check = WalletAddresses.check(token.contract)
+                assertEquals(name, network.kind, (check as? AddressCheck.Valid)?.kind)
+                assertTrue(name, token.coin.ticker.isNotBlank() && token.coin.priceId.isNotBlank())
+                assertTrue(name, token.coin.decimals in 0..36)
+            }
+        }
+    }
+
+    /** The list's decimals were read from the networks: for the tokens listed by hand they are CoinGecko's own. */
+    @Test fun theShippedListAgreesWithTheTokensListedByHand() {
+        val lines = File("src/main/assets/wallet_tokens.txt").readLines()
+        var agreeing = 0
+        for (token in Tokens.ALL) {
+            val start = lines.indexOf("[${token.network}]")
+            val line = lines.drop(start + 1).takeWhile { !it.startsWith("[") }
+                .firstOrNull { it.substringBefore("\t").equals(token.contract, ignoreCase = true) } ?: continue
+            assertEquals(token.contract, token.coin.decimals, line.substringAfterLast("\t").toInt())
+            agreeing++
+        }
+        assertTrue("$agreeing", agreeing >= 30)
+    }
+
+    /**
+     * The tokens that stand for another coin are listed too, a bridged dollar, ether or bitcoin at the price of the
+     * coin it stands for, and a staked coin at its own.
+     */
+    @Test fun wrappedAndBridgedTokensAreListed() {
+        val expected = mapOf(
+            Network.LINEA to listOf("WETH weth 18", "USDC usd-coin 6", "USDT tether 6", "WBTC wrapped-bitcoin 8"),
+            Network.POLYGON to listOf("WETH weth 18", "USDC.E usd-coin 6", "WPOL wmatic 18"),
+            Network.OPTIMISM to listOf("USDC.E usd-coin 6", "WSTETH wrapped-steth 18"),
+            Network.AVALANCHE to listOf("BTC.B wrapped-bitcoin 8", "WAVAX wrapped-avax 18"),
+            Network.ETHEREUM to listOf("WSTETH wrapped-steth 18", "STETH staked-ether 18"),
+            Network.SOLANA to listOf("JITOSOL jito-staked-sol 9"),
+        )
+        for ((network, tokens) in expected) {
+            val shown = shipped.of(network).map { it.shown() }
+            for (token in tokens) assertTrue("$network $token", token in shown)
+        }
+    }
+
+    /** The networks' own coins, which some of them also list as a contract, are not counted a second time. */
+    @Test fun noNetworksOwnCoinIsListedAsAToken() {
+        assertNull(shipped.find(Network.POLYGON, "0x0000000000000000000000000000000000001010"))
+        assertNull(shipped.find(Network.ZKSYNC, "0x000000000000000000000000000000000000800a"))
+        assertNull(shipped.find(Network.OPTIMISM, "0xdeaddeaddeaddeaddeaddeaddeaddeaddead0000"))
+    }
+}
