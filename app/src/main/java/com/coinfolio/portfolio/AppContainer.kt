@@ -48,6 +48,10 @@ import com.coinfolio.portfolio.data.wallets.connect.TonBridge
 import com.coinfolio.portfolio.data.wallets.connect.WalletConnector
 import com.coinfolio.portfolio.data.wallets.connect.WalletRelay
 import com.coinfolio.portfolio.data.wallets.connect.WalletServers
+import com.coinfolio.portfolio.data.wallets.moves.MoveReader
+import com.coinfolio.portfolio.data.wallets.moves.MoveTeller
+import com.coinfolio.portfolio.data.wallets.moves.SilentTeller
+import com.coinfolio.portfolio.data.wallets.moves.WalletMoves
 import com.coinfolio.portfolio.data.wallets.ownIn
 import com.google.firebase.auth.FirebaseAuth
 import java.io.File
@@ -240,13 +244,31 @@ class AppContainer(context: Context) {
      */
     val walletRepository: WalletRepository get() = walletRepositoryOverride ?: liveWalletRepository
 
+    private val liveWalletMoves: WalletMoves by lazy {
+        // Patience of its own: a service that will not tell transactions now may still be asked for the balances.
+        walletMoves(MoveReader(PatientTransport(HttpWalletTransport()), tokenCatalogue), Dispatchers.IO)
+    }
+    private var walletMovesOverride: WalletMoves? = null
+
+    /** The last transfers of the followed addresses, asked of the same public nodes. */
+    val walletMoves: WalletMoves get() = walletMovesOverride ?: liveWalletMoves
+
+    private fun walletMoves(teller: MoveTeller, io: CoroutineDispatcher) =
+        WalletMoves(teller, wallets.histories, tokenCatalogue::coin, io)
+
     /**
      * Tests that must not reach the nodes or the price providers: the followed addresses, as this phone keeps them,
-     * are read by [source] and priced by [pricing], on [io].
+     * are read by [source] and priced by [pricing], on [io]; [moves] tells their last transfers, or nobody does.
      */
     @VisibleForTesting
-    fun replaceWalletNetwork(source: AddressSource, pricing: WalletPricing, io: CoroutineDispatcher) {
+    fun replaceWalletNetwork(
+        source: AddressSource,
+        pricing: WalletPricing,
+        io: CoroutineDispatcher,
+        moves: MoveTeller = SilentTeller,
+    ) {
         walletRepositoryOverride = walletRepository(source, pricing, io)
+        walletMovesOverride = walletMoves(moves, io)
     }
 
     private fun walletRepository(source: AddressSource, pricing: WalletPricing, io: CoroutineDispatcher) =

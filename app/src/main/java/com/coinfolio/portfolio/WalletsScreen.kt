@@ -8,6 +8,7 @@ import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletGroup
 import com.coinfolio.portfolio.data.wallets.WalletRepository
 import com.coinfolio.portfolio.data.wallets.WalletsState
+import com.coinfolio.portfolio.data.wallets.moves.WalletMoves
 import com.coinfolio.portfolio.ui.kit.ButtonLabel
 import com.coinfolio.portfolio.ui.kit.ButtonLook
 import com.coinfolio.portfolio.ui.kit.FormLook
@@ -89,12 +90,16 @@ internal class WalletsScreen @JvmOverloads constructor(
         host,
         blocks,
         counting,
-        WalletReading({ shown }, { refresh() }, { busy }),
+        WalletReading({ shown }, { refresh() }, { busy }, { transfers.state.value }),
         connection,
     )
     private var refreshing: Job? = null
 
+    /** Asks for the last transfers of the wallet whose page is shown. */
+    private var telling: Job? = null
+
     private val repository: WalletRepository get() = AppContainer.of(activity).walletRepository
+    private val transfers: WalletMoves get() = AppContainer.of(activity).walletMoves
 
     /**
      * The tab of [group]: what it says of its wallets, the connected ones, then every kind. The addresses are read
@@ -121,9 +126,19 @@ internal class WalletsScreen @JvmOverloads constructor(
         return WalletsPage.part(top, rows(connected), kinds(Wallet.of(group)), footer, host.look())
     }
 
-    /** The page of the wallet [id]; null when it is connected no more. Stale addresses are read again first. */
+    /**
+     * The page of the wallet [id]; null when it is connected no more. Stale addresses are read again first, and then
+     * their last transfers, which no other page needs.
+     */
     fun page(id: String): PagePart? {
         refreshStale()
+        val own = shown.of(id)
+        if (!busy && telling?.isActive != true && transfers.stale(own)) {
+            telling = host.sessionScope().launch {
+                transfers.read(own)
+                host.redraw()
+            }
+        }
         return pages.wallet(id)
     }
 
@@ -166,6 +181,7 @@ internal class WalletsScreen @JvmOverloads constructor(
                 repository.refresh()
             } finally {
                 drawing.cancel()
+                transfers.age()
                 host.redraw()
             }
         }

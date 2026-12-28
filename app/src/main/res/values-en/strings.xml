@@ -468,6 +468,14 @@
     <string name="wallet_connected">Connected · read-only</string>
     <string name="wallet_coins">Coins</string>
     <string name="wallet_coins_choice">The marked coins are part of the portfolio along with the wallet. Unmark those that should not be counted.</string>
+    <string name="wallet_moves">Recent transfers</string>
+    <string name="wallet_moves_all">Show all</string>
+    <string name="move_came">Received</string>
+    <string name="move_left">Sent out</string>
+    <string name="wallet_moves_none">Nothing has come or left yet.</string>
+    <string name="wallet_moves_dust">What came worth less than a cent is not shown: such payments are usually spam.</string>
+    <string name="wallet_moves_seen">Networks that do not tell transfers for free (Ethereum and those like it, Aptos, Starknet) and accounts followed by a key are shown by the change of their balance. The time is when the app noticed it.</string>
+    <string name="wallet_moves_failed">Could not read the transfers now: %1$s.</string>
     <string name="wallet_found">Addresses: %1$d · coins: %2$d · networks read: %3$d of %4$d</string>
     <string name="wallet_in_none">not in a portfolio</string>
     <string name="wallet_not_counted">The wallet is not part of any portfolio yet.</string>

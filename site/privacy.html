@@ -42,15 +42,16 @@ Coinbase, OKX и Kraken, курсы валют frankfurter.dev. Им перед�
 они видят IP-адрес телефона. Значки монет загружаются с CoinGecko.</li>
 <li><b>Биржи, которые вы подключили.</b> Запросы с вашим ключом идут с телефона прямо на биржу. Разработчик
 Coinfolio их не видит. Приложение принимает только ключи без права торговли и вывода.</li>
-<li><b>Публичные адреса.</b> Чтобы узнать остаток, адрес отправляется публичному сервису своей сети: mempool.space
-или blockstream.info (биткоин), узлам Ethereum, Polygon (publicnode.com), Arbitrum (arbitrum.io), Base (base.org), BNB Chain
-(bnbchain.org), Optimism (optimism.io), Avalanche (avax.network), Linea (linea.build), zkSync (zksync.io),
-Solana (solana.com), Litecoin (litecoinspace.org), Dogecoin (blockcypher.com), Tron (trongrid.io), XRP Ledger
-(xrplcluster.com), TON (toncenter.com), Cardano (koios.rest), Sui (sui.io), Aptos (aptoslabs.com) и Starknet
-(publicnode.com). Адрес вида 0x… ищется сразу в Ethereum и восьми сетях с такими же адресами. Ключ счёта (xpub и
-подобные) с телефона не уходит: приложение само вычисляет по нему адреса и спрашивает о них по одному, поэтому сервис
-может догадаться, что они принадлежат одному кошельку. Список адресов и ключей хранится на телефоне в зашифрованном
-виде. Пока подключён хотя бы один кошелёк, приложение несколько раз в сутки перечитывает остатки и в фоне.</li>
+<li><b>Публичные адреса.</b> Чтобы узнать остаток, а на странице кошелька и последние операции, адрес отправляется
+публичному сервису своей сети: mempool.space или blockstream.info (биткоин), узлам Ethereum, Polygon (publicnode.com),
+Arbitrum (arbitrum.io), Base (base.org), BNB Chain (bnbchain.org), Optimism (optimism.io), Avalanche (avax.network),
+Linea (linea.build), zkSync (zksync.io), Solana (solana.com), Litecoin (litecoinspace.org), Dogecoin
+(blockcypher.com), Tron (trongrid.io), XRP Ledger (xrplcluster.com), TON (toncenter.com), Cardano (koios.rest), Sui
+(sui.io), Aptos (aptoslabs.com) и Starknet (publicnode.com). Адрес вида 0x… ищется сразу в Ethereum и восьми сетях с
+такими же адресами. Ключ счёта (xpub и подобные) с телефона не уходит: приложение само вычисляет по нему адреса и
+спрашивает о них по одному, поэтому сервис может догадаться, что они принадлежат одному кошельку. Список адресов и
+ключей хранится на телефоне в зашифрованном виде. Пока подключён хотя бы один кошелёк, приложение несколько раз в
+сутки перечитывает остатки и в фоне.</li>
 <li><b>Подключение через приложение кошелька.</b> Phantom, Tonkeeper, SafePal или OKX Wallet передаёт адрес сам, после
 вашего согласия в нём. Ничего другого Coinfolio не просит: ни подписи, ни прав на монеты. Кошельки TON отвечают через
 свой сервер (tonapi.io, safepal.com или okx.com): он видит IP-адрес телефона и случайный номер соединения, а сам ответ

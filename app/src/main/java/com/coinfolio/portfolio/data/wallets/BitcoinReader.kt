@@ -28,18 +28,7 @@ class BitcoinReader(private val transport: WalletTransport) {
         Holding(network.coin, BigDecimal(sums(network, address).units, network.coin.decimals))
 
     /** The sums of [address], from the first of [network]'s explorers that answers; the first's failure when none. */
-    fun sums(network: Network, address: String): Sums {
-        val hosts = requireNotNull(HOSTS[network]) { "$network is not read from an explorer" }
-        var failure: IOException? = null
-        for (host in hosts) {
-            try {
-                return ask(host, address)
-            } catch (e: IOException) {
-                failure = failure ?: e
-            }
-        }
-        throw checkNotNull(failure)
-    }
+    fun sums(network: Network, address: String): Sums = asking(network) { host -> ask(host, address) }
 
     private fun ask(host: String, address: String): Sums = NodeAnswer(host).read("the address's sums") {
         val answer = JSONObject(transport.get("https://$host/api/address/$address"))
@@ -51,11 +40,25 @@ class BitcoinReader(private val transport: WalletTransport) {
         Sums(received - spent, received.signum() > 0)
     }
 
-    private companion object {
-        val HOSTS = mapOf(
+    companion object {
+        private val HOSTS = mapOf(
             Network.BITCOIN to listOf("mempool.space", "blockstream.info"),
             Network.LITECOIN to listOf("litecoinspace.org"),
         )
-        val STATS = listOf("chain_stats", "mempool_stats")
+        private val STATS = listOf("chain_stats", "mempool_stats")
+
+        /** What [question] gets from the first of [network]'s explorers that answers; the first's failure when none. */
+        internal fun <T> asking(network: Network, question: (host: String) -> T): T {
+            val hosts = requireNotNull(HOSTS[network]) { "$network is not read from an explorer" }
+            var failure: IOException? = null
+            for (host in hosts) {
+                try {
+                    return question(host)
+                } catch (e: IOException) {
+                    failure = failure ?: e
+                }
+            }
+            throw checkNotNull(failure)
+        }
     }
 }

@@ -17,11 +17,19 @@ class TokenCatalogue(text: () -> String) {
         tokens.mapValues { (network, known) -> known.associateBy { key(network, it.contract) } }
     }
 
+    private val byPrice: Map<String, Coin> by lazy {
+        (Network.entries.map { it.coin } + Network.entries.flatMap { of(it) }.map { it.coin }).asReversed()
+            .associateBy { it.priceId }
+    }
+
     /** The tokens known on [network]; none for a network without tokens. */
     fun of(network: Network): List<Token> = tokens[network].orEmpty()
 
     /** The token of [contract] on [network], in whatever letter case the network allows; null if it is not known. */
     fun find(network: Network, contract: String): Token? = byContract[network]?.get(key(network, contract))
+
+    /** The coin or token whose price id is [priceId], as the first network that has it does; null if none does. */
+    fun coin(priceId: String): Coin? = byPrice[priceId]
 
     private fun merged(listed: List<Token>): Map<Network, List<Token>> = Network.entries.associateWith { network ->
         (Tokens.of(network) + listed.filter { it.network == network }).distinctBy { key(network, it.contract) }

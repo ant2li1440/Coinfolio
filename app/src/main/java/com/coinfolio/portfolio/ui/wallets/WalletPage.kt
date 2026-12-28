@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.ui.appText
+import com.coinfolio.portfolio.ui.exchanges.Balance
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine
 import com.coinfolio.portfolio.ui.exchanges.BalanceText
 import com.coinfolio.portfolio.ui.exchanges.StateHead
@@ -62,22 +63,31 @@ class CoinChoice(val line: BalanceLine, val counted: Boolean, val choose: (Boole
  */
 class WalletWorth(val error: String?, val total: String?, val note: String, val coins: List<CoinChoice>)
 
+/** The last [lines] of what came and what left, what is to be known of them ([notes]), and how many more are [left]. */
+class WalletMovesLook(val lines: List<BalanceLine>, val notes: List<String>, val left: Int)
+
+/** «Последние операции»: what is shown of them ([look]), and the button that shows the rest ([all]), if any is left. */
+class WalletMoves(val look: WalletMovesLook, val all: PageAction?)
+
 /** The portfolio the wallet is counted in, [said] over its buttons ([actions]), and what being counted [means]. */
 class WalletPlaceLook(val said: String, val actions: List<PageAction>, val means: String?)
 
 /** The wallet's buttons: they [refresh] it, [add] an address to it, [rename] and [disconnect] it. */
 class WalletActions(val refresh: PageAction, val add: PageAction, val rename: PageAction, val disconnect: PageAction)
 
+/** The wallet's lists: what came to it and left it last ([moves], null when nothing is known) and its [addresses]. */
+class WalletLists(val moves: WalletMoves?, val addresses: List<AddressBlock>)
+
 /**
  * The page of a wallet: its [kind], what it holds ([worth]), the portfolio it is counted in ([place]), its [actions],
- * its [addresses], what is said last.
+ * its [lists], what is said last.
  */
 class WalletView(
     val kind: WalletKind,
     val worth: WalletWorth,
     val place: WalletPlaceLook,
     val actions: WalletActions,
-    val addresses: List<AddressBlock>,
+    val lists: WalletLists,
     val footer: List<String>,
 )
 
@@ -92,9 +102,10 @@ object WalletPage {
                 val kind = view.kind
                 StateHead(kind.title, appText(R.string.wallet_connected), c.positive, c, kind.brand)
                 Worth(view, look)
+                view.lists.moves?.let { Moves(it, look) }
                 WalletsHeading(appText(R.string.wallets_title), look)
                 KitHairline(c.line)
-                for (address in view.addresses) Address(address, look)
+                for (address in view.lists.addresses) Address(address, look)
                 WalletsHeading(appText(R.string.wallet_itself), look)
                 Halves(view.actions.rename, view.actions.disconnect, look)
                 for (line in view.footer) KitSpaced(line, 12.sp, c.muted)
@@ -125,6 +136,17 @@ private fun Worth(view: WalletView, look: WalletsLook) {
     KitSpaced(appText(R.string.wallet_coins_choice), 12.sp, c.muted)
     KitHairline(c.line)
     for (coin in worth.coins) Coin(coin, look)
+}
+
+/** What came to the wallet and left it last, a line each, then the way to the rest and how all this is known. */
+@Composable
+private fun Moves(moves: WalletMoves, look: WalletsLook) {
+    val c = look.text
+    WalletsHeading(appText(R.string.wallet_moves), look)
+    KitHairline(c.line)
+    for (line in moves.look.lines) Balance(line, c)
+    moves.all?.let { KitPageAction(it, look.motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))) }
+    for (note in moves.look.notes) KitSpaced(note, 12.sp, c.muted)
 }
 
 /** A coin of the wallet after its mark: one left out of the portfolio is written in the muted colour whole. */
