@@ -83,6 +83,7 @@ final class PageGraph {
     OtherAssetsScreen others() { return home.others(); }
     InsightsScreen insights() { return home.insights(); }
     ExchangesScreen exchanges() { return home.exchanges(); }
+    StakingScreen staking() { return home.staking(); }
     WalletsScreen wallets() { return home.wallets(); }
     ConnectionsScreen connections() { return home.connections(); }
     ConnectionsMemory connectionsMemory() { return home.connectionsMemory; }

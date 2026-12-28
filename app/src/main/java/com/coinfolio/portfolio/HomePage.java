@@ -59,6 +59,10 @@ final class HomePage {
         List<SectionRow> wallets();
         /** Opens the page of [exchange]: what it holds. */
         void openExchange(String exchange);
+        /** The row «Стейкинг», with what earns in the open portfolio; null, as by default, when nothing does. */
+        default PagePart staking() {
+            return null;
+        }
         /** Opens «Биржи», where exchanges are connected and disconnected. */
         void openExchangeSettings();
         /** Reads anew the balances of the connected exchanges that were read long ago, or never. */
@@ -128,6 +132,8 @@ final class HomePage {
         if (host.ledgerReady() && !host.hasRecords()) host.summary().publishExchangesAlone();
         PagePart others = host.others().entry();
         if (others != null) parts.add(others);
+        PagePart staking = host.staking();
+        if (staking != null) parts.add(staking);
         addHeading(parts);
         host.warmAnalytics();
         if (host.model().getExchangesShown()) {

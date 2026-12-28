@@ -52,6 +52,21 @@ object EarnNotes {
         return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
     }
 
+    /**
+     * As [said], for the page of the positions themselves: it misses those of a product that could not be read whether
+     * or not the total does.
+     */
+    @JvmStatic
+    fun saidOfPositions(context: Context, exchange: String, readings: List<EarnReading>): String? {
+        val (adding, telling) = readings.partition { it.adds }
+        val failed = telling.filter { it.failure != null }.joinToString(", ") { product(exchange, it.source) }
+        val lines = listOfNotNull(
+            said(context, exchange, adding),
+            if (failed.isEmpty()) null else Texts.get(context, R.string.staking_not_read, failed),
+        )
+        return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
+    }
+
     private fun notRead(context: Context, names: String, codes: List<String>): String =
         if (codes.isEmpty()) Texts.get(context, R.string.earn_not_read, names)
         else Texts.get(context, R.string.earn_not_read_code, names, codes.joinToString(", "))

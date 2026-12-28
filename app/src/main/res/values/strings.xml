@@ -522,6 +522,42 @@
     <string name="earn_kept">Сейчас не отвечает: %1$s. Монеты оттуда показаны на %2$s.</string>
     <string name="earn_not_read">Не удалось прочитать: %1$s. Монет оттуда нет в сумме.</string>
     <string name="earn_not_read_code">Не удалось прочитать: %1$s (код %2$s). Монет оттуда нет в сумме.</string>
+    <!-- «Стейкинг»: the coins of the portfolio that earn on its exchanges. -->
+    <string name="staking">Стейкинг</string>
+    <!-- What a screen reader hears for its row on the home page. %1$s: the value of the positions. -->
+    <string name="staking_said">Стейкинг: %1$s. Открыть</string>
+    <string name="staking_none">Здесь собраны монеты, которые приносят доход на подключённых биржах: Simple Earn, стейкинг, срочные вклады. Сейчас таких монет нет.</string>
+    <!-- Under the total. %1$s: how many positions there are (stakes_count). -->
+    <string name="staking_counted">%1$s. Эти монеты уже входят в стоимость портфеля.</string>
+    <plurals name="stakes_count">
+        <item quantity="one">%1$d позиция</item>
+        <item quantity="few">%1$d позиции</item>
+        <item quantity="many">%1$d позиций</item>
+        <item quantity="other">%1$d позиции</item>
+    </plurals>
+    <string name="staking_rate">Средняя ставка в год</string>
+    <string name="staking_yearly">За год при нынешних ставках</string>
+    <string name="staking_rewards">Награды по нынешней цене</string>
+    <string name="staking_next">Ближайшая разблокировка</string>
+    <!-- A position's yearly rate, and one told as two bounds. -->
+    <string name="stake_rate">%1$s годовых</string>
+    <string name="stake_rate_between">%1$s–%2$s годовых</string>
+    <!-- When the coins come back: at any time, on a day, on a day when they are put in again, or on a day gone by. -->
+    <string name="stake_open">без срока</string>
+    <string name="stake_until">разблокировка %1$s</string>
+    <string name="stake_renews">до %1$s, затем продлится</string>
+    <string name="stake_ended">срок вышел %1$s</string>
+    <!-- %1$s: what the position has brought, with its coins («0,12 USDT»). -->
+    <string name="stake_rewards">Награды: %1$s</string>
+    <!-- %1$s: the names of products («ETH Staking»). -->
+    <string name="staking_not_read">Не удалось прочитать: %1$s. Позиции оттуда могут быть устаревшими или не показаны.</string>
+    <plurals name="staking_elsewhere">
+        <item quantity="one">Ещё %1$d позиция — на биржах других портфелей.</item>
+        <item quantity="few">Ещё %1$d позиции — на биржах других портфелей.</item>
+        <item quantity="many">Ещё %1$d позиций — на биржах других портфелей.</item>
+        <item quantity="other">Ещё %1$d позиции — на биржах других портфелей.</item>
+    </plurals>
+    <string name="staking_footer">Coinfolio только показывает эти позиции: вложить или вывести монеты можно на самой бирже. Ставки и награды сообщает биржа, и они могут меняться.</string>
     <string name="coinbase_key_steps">На Coinbase: портал разработчика CDP (portal.cdp.coinbase.com) → API Keys → Create API key. Разрешения: только «View». Подходит ключ Ed25519 (по умолчанию) или ECDSA. Вставьте ID ключа (или его имя у ECDSA) и секрет целиком; у ECDSA — со строками BEGIN и END.</string>
     <string name="kraken_key_steps">На Kraken: Настройки → API → Создать ключ API (Create API key). Разрешения: только «Query Funds» (просмотр средств). Вставьте API Key и Private Key целиком. Для Coinfolio лучше создать отдельный ключ.</string>
     <string name="binance_key_steps">На Binance: Профиль → Управление API → Создать API (системный ключ). Оставьте включённым только «Включить чтение» (Enable Reading).</string>
