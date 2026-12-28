@@ -78,7 +78,7 @@ class GainsFlowTest {
     /** Goes from «Экспорт» to the picker for 2026 by [method] (a row of the methods) as [format] (0 Excel, 1 CSV). */
     private fun picker(method: Int, format: Int): Intent {
         fixture.activity.services.backupActions().chooseExport()
-        UiDialogs.choose(shown(), 2)
+        UiDialogs.choose(shown(), 3)
         assertEquals(listOf("2026"), UiDialogs.items(shown()))
         UiDialogs.choose(shown(), 0)
         UiDialogs.choose(shown(), method)

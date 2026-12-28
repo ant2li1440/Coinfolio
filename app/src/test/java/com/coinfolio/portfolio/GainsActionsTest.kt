@@ -114,6 +114,8 @@ class GainsActionsTest {
         }
         override fun requestFolder(intent: Intent) = error("not used here")
         override fun question(): KitDialog.Builder = dialogs.question()
+        override fun formLook() = kit.formLook()
+        override fun showForm(dialog: KitDialog) = dialogs.showForm(dialog)
         override fun showActions(title: String, message: String?, labels: Array<String>, actions: Array<Runnable>) =
             error("not used here")
         override fun toast(message: String) {
@@ -185,7 +187,7 @@ class GainsActionsTest {
 
     @Test fun theExportListLeadsToTheYearsNewestFirstThenToTheMethods() {
         copies.chooseExport()
-        UiDialogs.choose(shown()!!, 2)
+        UiDialogs.choose(shown()!!, 3)
         val years = shown()
 
         // 2023 had only an income: it is a year of the report too.
@@ -276,7 +278,7 @@ class GainsActionsTest {
         AppLanguage.use(true)
 
         copies.chooseExport()
-        assertEquals("Gains report for taxes — FIFO, LIFO or average", UiDialogs.items(shown()!!)[2])
+        assertEquals("Gains report for taxes — FIFO, LIFO or average", UiDialogs.items(shown()!!)[3])
         dialogs.dismissAll()
         val totals = totals()!!
         assertEquals("Gains for 2024", UiDialogs.title(totals))

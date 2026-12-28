@@ -78,6 +78,8 @@ class BackupVersionsTest {
         override fun requestFile(kind: Int, intent: Intent) = Unit
         override fun requestFolder(intent: Intent) = Unit
         override fun question(): KitDialog.Builder = dialogs.question()
+        override fun formLook() = kit.formLook()
+        override fun showForm(dialog: KitDialog) = dialogs.showForm(dialog)
         override fun showActions(title: String, message: String?, labels: Array<String>, actions: Array<Runnable>) {
             this@BackupVersionsTest.actions = actions
         }

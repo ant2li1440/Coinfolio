@@ -884,6 +884,25 @@
     <string name="export_real_data_question">Export real data?</string>
     <string name="export_real_data_message">The JSON contains real amounts, quantities and comments, even if they are hidden. Local history is not included.</string>
     <string name="do_export">Export</string>
+    <string name="export_sealed">Password-protected copy</string>
+    <string name="export_sealed_about">Password-protected copy — the same JSON, encrypted</string>
+    <string name="export_sealed_message">The file will be encrypted: nothing in it can be read without the password. You can keep it in a cloud or send it to yourself. Open it with “Import JSON” on any phone with Coinfolio.</string>
+    <string name="backup_password">Password</string>
+    <!-- %1$d: the fewest letters of a password. -->
+    <string name="backup_password_new">New password (at least %1$d characters)</string>
+    <string name="backup_password_again">Once more</string>
+    <string name="backup_password_lost">The password is not kept anywhere and cannot be recovered. A few random words are the safest.</string>
+    <string name="backup_password_optional">If you leave the fields empty, the copies have no password: anyone who opens the folder can read them.</string>
+    <string name="backup_password_short">The password is too short.</string>
+    <string name="backup_password_differs">The passwords do not match.</string>
+    <string name="backup_password_making">Preparing the protection…</string>
+    <string name="backup_password_title">Password-protected copy</string>
+    <string name="backup_password_ask">Enter the password this copy was saved with.</string>
+    <string name="backup_password_wrong">The password does not fit, or the file was changed.</string>
+    <string name="backup_open">Open</string>
+    <string name="backup_opening">Opening…</string>
+    <string name="backup_password_gone">The copy was not written: the phone did not keep the password\'s key. Start the export again.</string>
+    <string name="sealed_backup_saved">The password-protected copy is saved</string>
     <string name="excel_saved">Excel workbook saved</string>
     <string name="backup_write_failed">Could not write the backup. Choose another file.</string>
     <string name="json_backup_saved">JSON backup with purchases and fees saved</string>
@@ -1014,6 +1033,7 @@
     <string name="folder_file_changed">The file in the folder was changed.</string>
     <string name="folder_backup_check_failed">The backup in the folder failed verification.</string>
     <string name="check_space_and_folder">Check free space and access to the backup folder.</string>
+    <string name="folder_password_lost">Copies to the folder have stopped: the phone lost the key of their password. Disconnect the folder and choose it again.</string>
     <string name="folder_connected">Folder connected.</string>
     <string name="auto_backups_need_folder_access">Auto backups need permanent access to the folder.</string>
     <string name="file_request_lost">The file request was not restored. Repeat the import or export.</string>

@@ -83,7 +83,7 @@ class SettingsScreenTest {
         compose.onNodeWithTag("settings.backup").performClick()
         val dialog = shown()
         assertEquals("Резервная копия", UiDialogs.title(dialog))
-        assertEquals(listOf("Локальные версии", "Экспорт в Excel", "Экспорт JSON", "Импорт JSON",
+        assertEquals(listOf("Локальные версии", "Копия под паролем", "Экспорт JSON", "Импорт JSON", "Экспорт в Excel",
             "Импорт сделок (CSV)", "Выбрать папку для копий"), UiDialogs.items(dialog))
         assertEquals("Закрыть", UiDialogs.negative(dialog).text)
     }
@@ -93,8 +93,8 @@ class SettingsScreenTest {
         compose.onNodeWithTag("settings.backup").performClick()
         val dialog = shown()
         assertEquals("Backup", UiDialogs.title(dialog))
-        assertEquals(listOf("Local versions", "Export to Excel", "Export JSON", "Import JSON",
-            "Import trades (CSV)", "Choose a backup folder"), UiDialogs.items(dialog))
+        assertEquals(listOf("Local versions", "Password-protected copy", "Export JSON", "Import JSON",
+            "Export to Excel", "Import trades (CSV)", "Choose a backup folder"), UiDialogs.items(dialog))
         assertEquals("Close", UiDialogs.negative(dialog).text)
     }
 

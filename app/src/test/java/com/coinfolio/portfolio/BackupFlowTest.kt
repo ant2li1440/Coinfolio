@@ -85,7 +85,7 @@ class BackupFlowTest {
     @Test fun exportHoldsTheLedgerAndImportBringsTheSameRecordsBack() {
         val (buys, ops) = ledger()
         val file = File(folder.root, "copy.json")
-        fixture.activity.services.backupActions().writeExport(Uri.fromFile(file))
+        fixture.activity.services.backupActions().writeExport(Uri.fromFile(file), null)
         await("the export") { ShadowToast.getTextOfLatestToast() != null }
         assertEquals("JSON-копия с покупками и комиссиями сохранена", ShadowToast.getTextOfLatestToast())
         val copy = BackupJson.decode(file.readText())

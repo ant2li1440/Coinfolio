@@ -22,6 +22,9 @@ import java.util.concurrent.*;
 /** Private, independent per-account archives. Only the optional mirror uses a SAF grant. */
 public final class LocalBackups implements BackupStager.Archive {
     static final int LIMIT = 5_000_000; // Same maximum as manual import.
+    /** What a password's key is kept for ([keepKey]): the copies in the folder, or the export just asked for. */
+    static final String FOLDER = "folderKey", EXPORT = "exportKey";
+    private static final String KEYS_ALIAS = "coinfolio_backup_keys";
     private static final ExecutorService writer = Executors.newSingleThreadExecutor();
     private final Context app;
     final String account;
@@ -185,6 +188,36 @@ public final class LocalBackups implements BackupStager.Archive {
         schedule();
     }
 
+    /**
+     * Keeps the [key] of a password for [use] (FOLDER, EXPORT), encrypted by the phone's key store: never the password
+     * itself. Null: no password from now on.
+     */
+    void keepKey(String use, SealedBackup.Key key) {
+        prefs().edit().putBoolean(use + "Used", key != null).remove(use).commit();
+        if (key != null) keys(use).write(key.kept());
+    }
+
+    /** The key kept for [use]; null when none is, or the phone lost its own that opened it. */
+    SealedBackup.Key key(String use) {
+        String kept = keys(use).read();
+        return kept == null ? null : SealedBackup.Key.Companion.from(kept);
+    }
+
+    private SealedText keys(String use) {
+        return new SealedText(new PreferenceText(app, "archive-settings-" + account, use),
+                () -> SealedText.Companion.phoneKey(KEYS_ALIAS));
+    }
+
+    /** The key of the folder's copies, null when they have no password; one that is lost stops them. */
+    SealedBackup.Key folderKey() throws KeyLost {
+        SealedBackup.Key key = key(FOLDER);
+        if (key == null && prefs().getBoolean(FOLDER + "Used", false)) throw new KeyLost();
+        return key;
+    }
+
+    /** The copies in the folder are under a password whose key the phone no longer has. */
+    static final class KeyLost extends IOException { }
+
     boolean hasFolder() { return prefs().getString("folder", null) != null; }
     String error() { return prefs().getString("error", null); }
     void setError(String message) { prefs().edit().putString("error", message).apply(); }
@@ -195,12 +228,33 @@ public final class LocalBackups implements BackupStager.Archive {
                 && folder.equals(prefs().getString("folder", null));
     }
 
+    /** A copy's name in the folder. One under another password, or none, is another file: neither is overwritten. */
+    static String folderName(File file, SealedBackup.Key key) {
+        return "Coinfolio-" + (key == null ? "" : "protected-" + key.getName() + "-") + file.getName();
+    }
+
+    /** What the folder gets of the [copy]: itself, or it under the password of [key]. */
+    static byte[] folderBytes(byte[] copy, SealedBackup.Key key) {
+        if (key == null) return copy;
+        String text = new String(copy, StandardCharsets.UTF_8);
+        return SealedBackup.INSTANCE.seal(text, key).getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** The copy in what was [read] from the folder. */
+    static byte[] copyIn(byte[] read, SealedBackup.Key key) throws IOException {
+        if (key == null) return read;
+        String text = new String(read, StandardCharsets.UTF_8);
+        return SealedBackup.INSTANCE.open(text, key).getBytes(StandardCharsets.UTF_8);
+    }
+
     private static final Object MIRROR_LOCK = new Object();
 
     private void mirror(File file) throws Exception {
         String folder = prefs().getString("folder", null);
         if (folder == null || !mirrorAllowed(folder)) return;
-        String name = "Coinfolio-" + file.getName();
+        SealedBackup.Key key = folderKey();
+        byte[] copied = Files.readAllBytes(file.toPath());
+        String name = folderName(file, key);
         DocumentFile tree = DocumentFile.fromTreeUri(app, Uri.parse(folder));
         if (tree == null || !tree.canWrite()) throw new IOException(text(R.string.check_folder_access));
         DocumentFile target = tree.findFile(name);
@@ -210,21 +264,19 @@ public final class LocalBackups implements BackupStager.Archive {
             if (target == null) throw new IOException(text(R.string.backup_not_created));
             try (OutputStream out = app.getContentResolver().openOutputStream(target.getUri(), "w")) {
                 if (out == null) throw new IOException(text(R.string.folder_unavailable));
-                Files.copy(file.toPath(), out);
+                out.write(folderBytes(copied, key));
             } catch (IOException e) { target.delete(); throw e; }
         }
         try (InputStream in = app.getContentResolver().openInputStream(target.getUri())) {
             if (in == null) throw new IOException(text(R.string.backup_check_unavailable));
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            ByteArrayOutputStream found = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];
-            int n, size = 0;
+            int n;
             while ((n = in.read(buffer)) != -1) {
-                size += n;
-                if (size > LIMIT) throw new IOException(text(R.string.folder_file_changed));
-                digest.update(buffer, 0, n);
+                if (found.size() + n > SealedBackup.LIMIT) throw new IOException(text(R.string.folder_file_changed));
+                found.write(buffer, 0, n);
             }
-            byte[] copied = Files.readAllBytes(file.toPath());
-            if (!Arrays.equals(digest.digest(), MessageDigest.getInstance("SHA-256").digest(copied))) {
+            if (!Arrays.equals(copied, copyIn(found.toByteArray(), key))) {
                 throw new IOException(text(R.string.folder_backup_check_failed));
             }
         }
@@ -242,7 +294,8 @@ public final class LocalBackups implements BackupStager.Archive {
                 backups.setError(null);
                 return Result.success();
             } catch (Exception e) {
-                backups.setError(backups.text(R.string.check_space_and_folder));
+                backups.setError(backups.text(e instanceof KeyLost ? R.string.folder_password_lost
+                        : R.string.check_space_and_folder));
                 return getRunAttemptCount() < 3 ? Result.retry() : Result.failure();
             }
         }
