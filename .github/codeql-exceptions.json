@@ -1,0 +1,29 @@
+[
+  {
+    "rule": "java/android/cleartext-storage-database",
+    "file": "app/src/main/java/com/coinfolio/portfolio/data/HistoryQuoteStore.java",
+    "lines": [
+      "int updated=db.update(\"observation\",fields,\"account=? AND scope=? AND bucket=? AND at<=?\",",
+      "if(updated==0)db.insertWithOnConflict(\"observation\",null,fields,SQLiteDatabase.CONFLICT_IGNORE);",
+      "db.insertOrThrow(\"migration\", null, migrated);",
+      "db.insertWithOnConflict(\"attempt\", null, row, SQLiteDatabase.CONFLICT_REPLACE);",
+      "db.insertWithOnConflict(\"quote\", null,row,SQLiteDatabase.CONFLICT_IGNORE);"
+    ],
+    "reason": "Past prices, a week of the portfolio's worth and the account's id: no key, address or password. The file is in the app's private directory, left out of Android's backups and covered by the phone's own encryption (docs/security.md).",
+    "until": "2027-06-30"
+  },
+  {
+    "rule": "java/user-controlled-bypass",
+    "file": "app/src/main/java/com/coinfolio/portfolio/SignIn.java",
+    "lines": ["LoginViewModel model = loginModel();"],
+    "reason": "A sign-in link opened from outside. It signs in only when Firebase accepts its code for the address it was sent to, which is kept on the phone or asked for; the condition only leaves other links alone.",
+    "until": "2027-06-30"
+  },
+  {
+    "rule": "java/android/sensitive-communication",
+    "file": "app/src/main/java/com/coinfolio/portfolio/SettingsDialogs.java",
+    "lines": ["activity.startActivity(FeedbackLetter.intent(activity));"],
+    "reason": "The letter to the developer goes to the user's own mail app with the app's version and the phone's model, and nothing is sent until the user has seen it and sends it.",
+    "until": "2027-06-30"
+  }
+]
