@@ -25,6 +25,7 @@ import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.PageColumn;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.PageView;
+import com.coinfolio.portfolio.ui.login.Onboarding;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -57,6 +58,9 @@ public class AuroraScreenshotTest {
     @Test public void capturesNativeScreensInLightAndDark() throws Exception {
         directory = new File(instrumentation.getTargetContext().getFilesDir(), "aurora-screenshots");
         assertTrue(directory.isDirectory() || directory.mkdirs());
+        // An app just installed shows its welcome cards in place of the sign-in card until they are seen once.
+        instrumentation.getTargetContext().getSharedPreferences(Onboarding.PREFS, android.content.Context.MODE_PRIVATE)
+                .edit().putBoolean("seen", true).commit();
         for (String mode : new String[]{"light", "dark"}) {
             AuroraTheme.setMode(instrumentation.getTargetContext(), mode);
             Intent launch = new Intent(instrumentation.getTargetContext(), MainActivity.class)
@@ -64,8 +68,6 @@ public class AuroraScreenshotTest {
             activity = (MainActivity) instrumentation.startActivitySync(launch);
             instrumentation.waitForIdleSync();
             try {
-                // The first page an emulator just started draws may take it many frames.
-                awaitText("Войти через Google");
                 onMain(() -> {
                     View root = activity.getWindow().getDecorView();
                     // The sign-in page is one Compose view; its card's button is on it (LoginScreenTest taps it).
@@ -937,9 +939,9 @@ public class AuroraScreenshotTest {
     private static void write(File file, String content) throws Exception {
         try (FileOutputStream out = new FileOutputStream(file)) { out.write(content.getBytes(StandardCharsets.UTF_8)); }
     }
-    /** Waits up to twenty seconds for [text] (in any case) on screen, from a TextView or a Compose text alike. */
+    /** Waits up to five seconds for [text] (in any case) on screen, from a TextView or a Compose text alike. */
     private void awaitText(String text) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 20_000;
+        long deadline = SystemClock.uptimeMillis() + 5_000;
         java.util.concurrent.atomic.AtomicBoolean found = new java.util.concurrent.atomic.AtomicBoolean();
         while (true) {
             onMain(() -> found.set(UiNodes.texts(activity.getWindow().getDecorView()).stream()
