@@ -1,6 +1,9 @@
 package com.coinfolio.portfolio.data.wallets.connect
 
 import java.io.IOException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /**
@@ -18,8 +21,11 @@ internal interface AnswerPlace {
     suspend fun answer(asked: PendingConnection, wait: Waiting): WalletAnswer
 }
 
-/** Who waits for an answer: [still] says whether they do, [agreed] keeps the key of the wallet whose owner agreed. */
-internal class Waiting(val still: () -> Boolean, val agreed: (String) -> Unit)
+/**
+ * Who waits for an answer: [still] says whether they do, [over] whether nobody will wait for it again, and [agreed]
+ * keeps the key of the wallet whose owner agreed.
+ */
+internal class Waiting(val still: () -> Boolean, val over: () -> Boolean, val agreed: (String) -> Unit)
 
 /** A TON wallet's [bridge], where it answers a question it got whole with its link. */
 internal class TonPlace(private val bridge: TonBridge) : AnswerPlace {
@@ -50,36 +56,65 @@ internal class RelayPlace(private val relay: WalletRelay, private val card: AppC
         val question = WalletConnect(asked.keys, asked.began)
         return relay.connected(question.side()) {
             subscribe(question.pairing.name)
-            var session = asked.peer?.let(question::session)?.also { subscribe(it.name) }
-            var answer: WalletAnswer? = null
-            while (answer == null) {
-                val message = message()
-                val told = session?.takeIf { it.name == message.topic }?.let { question.told(it, message.text) }
-                val word = message.takeIf { it.topic == question.pairing.name }?.let { question.agreed(it.text) }
-                if (told != null) finish(question, session!!, told)
-                if (word is WalletConnect.Agreed.Yes) {
-                    wait.agreed(word.theirs)
-                    session = question.session(word.theirs)!!.also { subscribe(it.name) }
-                }
-                answer = told?.answer ?: (word as? WalletConnect.Agreed.No)?.answer
+            when (val word = asked.peer?.let { WalletConnect.Agreed.Yes(it) } ?: word(question, wait)) {
+                is WalletConnect.Agreed.Yes -> addresses(question, word.theirs, wait)
+                is WalletConnect.Agreed.No -> word.answer
             }
-            answer
         }
     }
 
-    /** Tells the wallet that its addresses came and the connection is over; it is no matter if that is lost. */
-    private suspend fun RelayTalk.finish(question: WalletConnect, session: SealedTopic, told: WalletConnect.Told) =
-        try {
-            publish(session.name, question.thanks(session, told), THANKS_TAG, KEPT_SECONDS)
-            publish(session.name, question.goodbye(session), GOODBYE_TAG, GOODBYE_SECONDS)
-        } catch (_: IOException) {
-            // The wallet lists the connection until its owner removes it there: this app holds no key to it any more.
+    /**
+     * The word of the wallet's owner, waited for. The first wallet that answers is the only one listened to: whoever
+     * sees the question's code later cannot put another in its place.
+     */
+    private suspend fun RelayTalk.word(question: WalletConnect, wait: Waiting): WalletConnect.Agreed {
+        var word: WalletConnect.Agreed? = null
+        while (word == null) {
+            word = message().takeIf { it.topic == question.pairing.name }?.let { question.agreed(it.text) }
         }
+        if (word is WalletConnect.Agreed.Yes) wait.agreed(word.theirs)
+        return word
+    }
+
+    /**
+     * The addresses of the wallet whose key is [theirs], waited for. The wallet is told that the connection is over
+     * when they came, and also when nobody waits for them any more.
+     */
+    private suspend fun RelayTalk.addresses(question: WalletConnect, theirs: String, wait: Waiting): WalletAnswer {
+        val session = question.session(theirs) ?: throw IOException("The wallet's key is none")
+        var told: WalletConnect.Told? = null
+        try {
+            subscribe(session.name)
+            while (told == null) {
+                told = message().takeIf { it.topic == session.name }?.let { question.told(session, theirs, it.text) }
+            }
+            lost { publish(session.name, question.thanks(session, told), THANKS_TAG, KEPT_SECONDS) }
+            return told.answer
+        } finally {
+            if (told != null || wait.over()) {
+                withContext(NonCancellable) {
+                    withTimeoutOrNull(GOODBYE_MILLIS) {
+                        lost { publish(session.name, question.goodbye(session), GOODBYE_TAG, GOODBYE_SECONDS) }
+                    }
+                }
+            }
+        }
+    }
+
+    /** It is no matter if what [say] tells the wallet is lost: it lists the connection until its owner removes it. */
+    private suspend fun lost(say: suspend () -> Unit) = try {
+        say()
+    } catch (_: IOException) {
+        // This app holds no key to the connection any more.
+    }
 
     private companion object {
         /** How long the relay keeps the question and the thanks for the addresses. */
         const val KEPT_SECONDS = 300
         const val GOODBYE_SECONDS = 86_400
+
+        /** How long the wallet is told that nobody waits for it any more. */
+        const val GOODBYE_MILLIS = 5_000L
 
         /** WalletConnect's numbers of the kinds of message. */
         const val THANKS_TAG = 1_103

@@ -12,16 +12,44 @@ import org.w3c.dom.Element
  * says the app answers so.
  */
 class BackManifestTest {
+    private val manifest = DocumentBuilderFactory.newInstance()
+        .apply { isNamespaceAware = true }
+        .newDocumentBuilder()
+        .parse(File("src/main/AndroidManifest.xml"))
+
+    private fun elements(kind: String): List<Element> =
+        manifest.getElementsByTagName(kind).let { found -> List(found.length) { found.item(it) as Element } }
+
+    private fun Element.of(name: String): String = getAttributeNS(ANDROID, name)
+
     @Test fun theManifestSaysTheAppAnswersBackAheadOfTheGesture() {
-        val manifest = DocumentBuilderFactory.newInstance()
-            .apply { isNamespaceAware = true }
-            .newDocumentBuilder()
-            .parse(File("src/main/AndroidManifest.xml"))
-        val application = manifest.getElementsByTagName("application").item(0) as Element
-        assertEquals("true", application.getAttributeNS(ANDROID, "enableOnBackInvokedCallback"))
+        assertEquals("true", elements("application").single().of("enableOnBackInvokedCallback"))
+    }
+
+    /**
+     * What the manifest promises for the safety of the data: nothing in Android's own backups, no traffic that is not
+     * encrypted, only the main screen open to other apps, and no other app's screen inside this app's task.
+     */
+    @Test fun theManifestKeepsTheDataInTheApp() {
+        val application = elements("application").single()
+        assertEquals("false", application.of("allowBackup"))
+        assertEquals("false", application.of("usesCleartextTraffic"))
+        assertEquals("Not a debuggable build", "", application.of("debuggable"))
+        val open = listOf("activity", "activity-alias", "service", "receiver", "provider").flatMap(::elements)
+            .filter { it.of("exported") != "false" }
+        assertEquals(listOf(".MainActivity"), open.map { it.of("name") })
+        assertEquals("", open.single().getAttributeNodeNS(ANDROID, "taskAffinity").value)
+    }
+
+    /** The app asks for nothing on the phone but the network and to show notifications. */
+    @Test fun theAppAsksForFewPermissions() {
+        val asked = elements("uses-permission").filter { it.getAttributeNS(TOOLS, "node") != "remove" }
+        val names = asked.map { it.of("name").removePrefix("android.permission.") }.toSet()
+        assertEquals(setOf("INTERNET", "ACCESS_NETWORK_STATE", "POST_NOTIFICATIONS"), names)
     }
 
     private companion object {
         const val ANDROID = "http://schemas.android.com/apk/res/android"
+        const val TOOLS = "http://schemas.android.com/tools"
     }
 }

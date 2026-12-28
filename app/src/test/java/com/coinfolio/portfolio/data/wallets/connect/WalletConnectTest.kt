@@ -18,7 +18,7 @@ class WalletConnectTest {
     /** Seals [text] under the topic of the question. */
     private fun answer(text: String) = asking.agreed(asking.pairing.seal(text))
     private fun told(params: String, method: String = "wc_sessionSettle") =
-        asking.told(session, session.seal("""{"id":5,"method":"$method","params":$params}"""))
+        asking.told(session, THEIRS, session.seal("""{"id":5,"method":"$method","params":$params}"""))
 
     private fun accounts(kind: String, vararg listed: String) =
         told("""{"namespaces":{"$kind":{"accounts":[${listed.joinToString { "\"$it\"" }}]}}}""")!!.answer
@@ -131,7 +131,26 @@ class WalletConnectTest {
         assertEquals(none, told("{}")!!.answer)
         assertEquals(none, told("""{"namespaces":{"eip155":{"accounts":[1]}}}""")!!.answer)
         assertNull("Something else a wallet says", told("{}", "wc_sessionPing"))
-        assertNull("Of another topic", asking.told(session, asking.pairing.seal("""{"method":"wc_sessionSettle"}""")))
+        val elsewhere = asking.pairing.seal("""{"method":"wc_sessionSettle"}""")
+        assertNull("Of another topic", asking.told(session, THEIRS, elsewhere))
+    }
+
+    /** The session names the wallet that settles it: it must be the one whose owner agreed. */
+    @Test fun addressesOfAnotherWalletAreNotTaken() {
+        fun by(key: String) = told(
+            """{"controller":{"publicKey":"$key"},"namespaces":{"eip155":{"accounts":["eip155:1:$EVM"]}}}""",
+        )
+        assertEquals(WalletAnswer.Shown(listOf(EVM)), by(THEIRS)!!.answer)
+        assertEquals(WalletAnswer.Shown(listOf(EVM)), by(THEIRS.uppercase())!!.answer)
+        assertNull(by(hex(keys.public)))
+        assertNull(by("ab".repeat(32)))
+    }
+
+    /** What the relay hands back of this app's own words is no answer of the wallet's. */
+    @Test fun ourOwnWordsHandedBackAreNoAnswer() {
+        assertNull(asking.told(session, THEIRS, asking.goodbye(session)))
+        assertNull(asking.told(session, THEIRS, asking.thanks(session, told("{}")!!)))
+        assertNull(asking.agreed(asking.proposal(WalletSide.CARD, "app.test://w")))
     }
 
     @Test fun theWalletIsThankedAndTheConnectionEnded() {

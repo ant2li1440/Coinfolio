@@ -2,11 +2,34 @@ package com.coinfolio.portfolio.data.wallets.connect
 
 import com.coinfolio.portfolio.data.wallets.WalletTransport
 import java.io.BufferedReader
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONException
 import org.json.JSONObject
+
+/**
+ * [stream] up to [most] bytes; what is longer is an [IOException], so that no server can fill the phone's memory. A
+ * bridge says a few bytes every few seconds, and one answer.
+ */
+internal class Capped(stream: InputStream, private val most: Int = MOST) : FilterInputStream(stream) {
+    private var came = 0
+
+    override fun read(): Int = super.read().also { if (it >= 0) count(1) }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) count(it) }
+
+    private fun count(more: Int) {
+        came += more
+        if (came > most) throw IOException("The server said too much")
+    }
+
+    private companion object {
+        const val MOST = 1024 * 1024
+    }
+}
 
 /**
  * The bridge at [url]: a public server of a TON wallet where it and an app leave messages for each other, each sealed
@@ -69,7 +92,7 @@ class TonBridge(
                 connection.disconnect()
                 throw IOException("HTTP $status from the bridge")
             }
-            return connection.inputStream.bufferedReader()
+            return Capped(connection.inputStream).bufferedReader()
         }
     }
 }

@@ -124,6 +124,16 @@ class TonConnectTest {
         assertEquals(3, asked)
     }
 
+    /** A bridge cannot fill the phone's memory with a line that never ends. */
+    @Test fun aBridgeThatSaysTooMuchIsAFailure() {
+        val stream = ByteArray(20) { 'x'.code.toByte() }
+        assertEquals(20, Capped(stream.inputStream(), 20).readBytes().size)
+        assertThrows(IOException::class.java) { Capped(stream.inputStream(), 19).bufferedReader().readLine() }
+        val single = Capped(stream.inputStream(), 1)
+        single.read()
+        assertThrows(IOException::class.java) { single.read() }
+    }
+
     @Test fun aMessageIsLeftForTheOtherBox() {
         bridge("").send(ton.box, WALLET, "c2VhbGVk")
         assertEquals(listOf("https://bridge.test/bridge/message?client_id=$BOX&to=$WALLET&ttl=300" to "c2VhbGVk"), sent)

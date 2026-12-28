@@ -124,6 +124,52 @@ class RelayConnectorTest {
         assertEquals(WalletAnswer.Shown(listOf(EVM)), connected.answer)
     }
 
+    /** The first wallet whose owner agrees is the only one listened to, also when the app was closed meanwhile. */
+    @Test fun anotherAnswerToTheSameCodeIsNotTaken() = runTest {
+        val before = connector()
+        val uri = left(before)
+        side.accept(uri)
+        val listening = async { before.listen() }
+        runCurrent()
+        side.intrude(uri)
+        side.refuse(uri, code = 5000)
+        runCurrent()
+        assertTrue("Waited for still", listening.isActive)
+        listening.cancel()
+        runCurrent()
+        side.intrude(uri)
+        side.settle(uri, shown)
+        assertEquals(WalletAnswer.Shown(listOf(EVM)), connector().listen()!!.answer)
+    }
+
+    /** Given up between the two parts of the answer: the wallet does not keep a connection nobody uses. */
+    @Test fun aWalletIsToldWhenNobodyWaitsAnyMore() = runTest {
+        val connector = connector()
+        val uri = left(connector)
+        side.accept(uri)
+        val listening = async { connector.listen() }
+        runCurrent()
+        connector.cancel()
+        listening.cancel()
+        runCurrent()
+        assertEquals(listOf(1112 to "wc_sessionDelete"), side.heard(uri).map { it.first to it.second["method"] })
+        assertTrue(side.lines.isEmpty())
+        side.settle(uri, shown)
+        assertNull(connector().listen())
+    }
+
+    /** A screen that is only made again goes on waiting: the wallet hears no goodbye. */
+    @Test fun aWalletStillWaitedForHearsNothing() = runTest {
+        val connector = connector()
+        val uri = left(connector)
+        side.accept(uri)
+        val listening = async { connector.listen() }
+        runCurrent()
+        listening.cancel()
+        runCurrent()
+        assertEquals(emptyList<Any>(), side.heard(uri))
+    }
+
     @Test fun aLineThatBreaksIsOpenedAgain() = runTest {
         val connector = connector()
         val uri = left(connector)

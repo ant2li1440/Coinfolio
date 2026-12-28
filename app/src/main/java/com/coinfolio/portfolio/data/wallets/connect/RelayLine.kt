@@ -18,14 +18,22 @@ interface RelayLine : Closeable {
     suspend fun next(): String
 }
 
-/** The line to the web socket at [url]. What was sent before it is closed still goes out. */
+/**
+ * The line to the web socket at [url]. What was sent before it is closed still goes out. A server that says more than
+ * any wallet's answer takes, in one text or in many nobody read yet, is hung up on: it cannot fill the phone's memory.
+ */
 class SocketLine(url: String, client: OkHttpClient = shared) : RelayLine {
-    private val heard = Channel<String>(Channel.UNLIMITED)
+    private val heard = Channel<String>(MOST_UNREAD)
     private val socket = client.newWebSocket(
         Request.Builder().url(url).build(),
         object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket, text: String) {
-                heard.trySend(text)
+                val fits = text.length <= LONGEST
+                val kept = if (fits) heard.trySend(text) else null
+                // One that came after this side closed the line is no matter: the last words still go out on it.
+                if (kept != null && (kept.isSuccess || kept.isClosed)) return
+                heard.close(IOException("The relay said too much"))
+                webSocket.cancel()
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -54,6 +62,10 @@ class SocketLine(url: String, client: OkHttpClient = shared) : RelayLine {
         /** The usual end of a web socket. */
         const val OVER = 1_000
         const val CONNECT_SECONDS = 15L
+
+        /** Longer than any wallet's answer, and more texts than come before the app reads one. */
+        const val LONGEST = 512 * 1024
+        const val MOST_UNREAD = 64
 
         /** How often the server is asked whether it is still there; a line it does not answer on is broken. */
         const val PING_SECONDS = 20L
