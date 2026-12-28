@@ -29,6 +29,7 @@ class ProxyPrices(
         val sources = LinkedHashMap<String, PriceSource>()
         val quotedAt = LinkedHashMap<String, Long>()
         val changes = LinkedHashMap<String, Double>()
+        val supplies = LinkedHashMap<String, Double>()
         for (batch in ids.toList().chunked(BATCH)) {
             val url = "$address/v1/markets?ids=" + URLEncoder.encode(batch.joinToString(","), "UTF-8")
             val answer = CoinGeckoClient.parseMarkets(http.get(url, token), batch)
@@ -37,8 +38,9 @@ class ProxyPrices(
             sources.putAll(answer.sources)
             quotedAt.putAll(answer.quotedAt)
             changes.putAll(answer.changes)
+            supplies.putAll(answer.supplies)
         }
-        return CoinGeckoClient.MarketSnapshot(prices, ranks, sources, quotedAt, changes)
+        return CoinGeckoClient.MarketSnapshot(prices, ranks, sources, quotedAt, changes, supplies)
     }
 
     companion object {

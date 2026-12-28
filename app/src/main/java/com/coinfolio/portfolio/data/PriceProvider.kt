@@ -30,8 +30,8 @@ enum class PriceSource(val key: String, val title: String) {
  * Asks price providers in turn, each only for the coins the ones before it left without a price.
  *
  * The first provider is the main source: its error is the refresh's failure unless the others priced
- * every coin, its answer counts even when it priced nothing, and its market-cap ranks are kept. The others
- * are fallbacks: an error or an empty answer from one leaves no trace, and only the coins it was asked
+ * every coin, its answer counts even when it priced nothing, and its market-cap ranks and supplies are kept. The
+ * others are fallbacks: an error or an empty answer from one leaves no trace, and only the coins it was asked
  * for are taken from it. Each price keeps the source, quote time and 24-hour change its provider gave it.
  */
 object PriceChain {
@@ -51,7 +51,7 @@ object PriceChain {
         for (fallback in providers.drop(1)) found.fill(ids, fallback)
         if (found.prices.isNotEmpty() && found.prices.keys.containsAll(ids)) failure = null
         val any = first != null || found.prices.isNotEmpty()
-        return Answer(if (any) found.snapshot(first?.ranks ?: emptyMap()) else null, failure)
+        return Answer(if (any) found.snapshot(first) else null, failure)
     }
 
     /** The prices gathered so far, with where, when and how each moved; starts from the main answer. */
@@ -80,7 +80,9 @@ object PriceChain {
             answer.changes[id]?.let { changes[id] = it }
         }
 
-        fun snapshot(ranks: Map<String, Int>) =
-            CoinGeckoClient.MarketSnapshot(prices, ranks, sources, quotedAt, changes)
+        /** All of it with the ranks and the supplies [first] gave. */
+        fun snapshot(first: CoinGeckoClient.MarketSnapshot?) = CoinGeckoClient.MarketSnapshot(
+            prices, first?.ranks.orEmpty(), sources, quotedAt, changes, first?.supplies.orEmpty(),
+        )
     }
 }

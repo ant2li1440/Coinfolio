@@ -10,13 +10,16 @@ const GOOD_TOKEN = 'a-good-token';
 const BITCOIN = {
   id: 'bitcoin', symbol: 'btc', name: 'Bitcoin', current_price: 64000.5, market_cap_rank: 1,
   price_change_percentage_24h: -1.25, last_updated: '2026-12-12T10:00:00.000Z',
-  image: 'https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png', total_volume: 123,
+  image: 'https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png', circulating_supply: 19990000,
+  total_volume: 123,
 };
 const ETHEREUM = {
   id: 'ethereum', current_price: 3100, market_cap_rank: 2, price_change_percentage_24h: 2.5,
   last_updated: '2026-12-12T10:00:01.000Z', image: 'https://coin-images.coingecko.com/coins/images/279/large/e.png',
 };
-const APP_FIELDS = ['id', 'current_price', 'market_cap_rank', 'price_change_percentage_24h', 'last_updated', 'image'];
+const APP_FIELDS = [
+  'id', 'current_price', 'market_cap_rank', 'price_change_percentage_24h', 'last_updated', 'image', 'circulating_supply',
+];
 
 /** What the app gets of a CoinGecko row: its fields only. */
 function seen(row) {

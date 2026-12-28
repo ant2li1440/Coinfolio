@@ -90,6 +90,18 @@ class CoinGeckoParsingTest {
         assertEquals(mapOf("bitcoin" to -2.5), snapshot.changes)
     }
 
+    @Test fun howManyCirculateIsKeptAlsoWithoutAPrice() {
+        val snapshot = CoinGeckoClient.parseMarkets(
+            """[{"id":"bitcoin","current_price":68400.12,"circulating_supply":19990000.5},
+            {"id":"ethereum","current_price":3140,"circulating_supply":null},
+            {"id":"solana","current_price":152,"circulating_supply":"5"},
+            {"id":"dogecoin","current_price":0.4,"circulating_supply":0},
+            {"id":"unpriced-token","current_price":null,"circulating_supply":12}]""",
+            listOf("bitcoin", "ethereum", "solana", "dogecoin", "unpriced-token"),
+        )
+        assertEquals(mapOf("bitcoin" to 19_990_000.5, "unpriced-token" to 12.0), snapshot.supplies)
+    }
+
     @Test fun aMarketsAnswerThatIsNotWhatWasAskedIsRefusedWhole() {
         val ids = listOf("bitcoin")
         val answers = listOf(
