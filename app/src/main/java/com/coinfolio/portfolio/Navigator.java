@@ -1,8 +1,11 @@
 package com.coinfolio.portfolio;
 
+import com.coinfolio.portfolio.data.wallets.Wallet;
 import com.coinfolio.portfolio.ui.nav.BottomBar;
 import com.coinfolio.portfolio.ui.nav.PageRoute;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -23,10 +26,11 @@ final class Navigator {
     /** The next page change goes back, so it slides the other way. */
     boolean backwardMotion;
     /**
-     * The page of an exchange that [exchangeCoin] was opened from, as a section: Back from that coin's page goes
-     * there. Null for a coin opened from anywhere else. Not kept across a recreation: Back then goes home.
+     * The sections under the page on display, the nearest last, for a page opened over another one than home: the page
+     * of an exchange or of a wallet under a coin opened from it, «Биржи и кошельки» under the page of a wallet. Back
+     * goes through them, then home. Not kept across a recreation: Back then goes home.
      */
-    private String exchangePage, exchangeCoin;
+    private final List<String> under = new ArrayList<>();
 
     /** No coin page or coin history is open. */
     private boolean noCoin() {
@@ -48,17 +52,32 @@ final class Navigator {
         return PageRoute.exchangeOf(selectedSection);
     }
 
+    /** The connected wallet whose page is the section on display (with or without a coin over it); null for any other. */
+    String wallet() {
+        return PageRoute.walletOf(selectedSection);
+    }
+
+    /** The kind of wallet that the page on display connects; null for any other page. */
+    Wallet connecting() {
+        return PageRoute.connectOf(selectedSection);
+    }
+
+    /** The page of an exchange, of a connected wallet, or one that connects a wallet. */
+    private boolean account() {
+        return exchange() != null || wallet() != null || connecting() != null;
+    }
+
     /** A page reached from the portfolio, so the «Портфель» tab stays lit under it. */
     boolean underPortfolio() {
         return assetHistoryCoin != null || "history".equals(selectedSection) || "today".equals(selectedSection)
                 || "insights".equals(selectedSection) || "exchanges".equals(selectedSection)
-                || "other".equals(selectedSection) || exchange() != null;
+                || "other".equals(selectedSection) || account();
     }
 
     /** A page with a back header: no search or actions in its brand row. */
     boolean subpage() {
         return "today".equals(selectedSection) || "insights".equals(selectedSection)
-                || "exchanges".equals(selectedSection) || "other".equals(selectedSection) || exchange() != null;
+                || "exchanges".equals(selectedSection) || "other".equals(selectedSection) || account();
     }
 
     /** [section] is on display, with no coin page or coin history over it. */
@@ -79,12 +98,14 @@ final class Navigator {
     }
 
     /**
-     * The kind of page on display, for the statistics of use: the section, «coin», «coin_history» or «exchange»; never
-     * which coin or which exchange.
+     * The kind of page on display, for the statistics of use: the section, «coin», «coin_history», «exchange»,
+     * «wallet» or «connect_wallet»; never which coin, exchange or wallet.
      */
     String screenName() {
         if (assetHistoryCoin != null) return "coin_history";
         if (selectedCoinId != null) return "coin";
+        if (wallet() != null) return "wallet";
+        if (connecting() != null) return "connect_wallet";
         return exchange() != null ? "exchange" : selectedSection;
     }
 
@@ -108,8 +129,23 @@ final class Navigator {
         assetHistoryCoin = null;
         selectedCoinId = null;
         selectedSection = section;
-        exchangePage = null;
-        exchangeCoin = null;
+        under.clear();
+    }
+
+    /** Opens [section] over the page on display: Back returns to that page. */
+    void openOver(String section) {
+        if (section.equals(selectedSection) && noCoin()) return;
+        List<String> below = home() ? new ArrayList<>() : new ArrayList<>(under);
+        if (!home()) below.add(selectedSection);
+        open(section);
+        under.addAll(below);
+    }
+
+    /** Opens [section] in place of the page on display: Back goes where it went from that page. */
+    void replace(String section) {
+        List<String> below = new ArrayList<>(under);
+        open(section);
+        under.addAll(below);
     }
 
     /** A tap on a bottom tab; false when it is not a tab or already on display. */
@@ -121,12 +157,14 @@ final class Navigator {
     }
 
     /**
-     * Opens the page of [coin]; true when another coin was on display before. Opened from the page of an exchange, the
-     * coin is over that page ([back]).
+     * Opens the page of [coin]; true when another coin was on display before. Opened from the page of an exchange or of
+     * a wallet, the coin is over that page ([back]).
      */
     boolean openCoin(String coin) {
-        if (noCoin()) exchangePage = exchange() == null ? null : selectedSection;
-        exchangeCoin = exchangePage == null ? null : coin;
+        if (noCoin()) {
+            if (exchange() != null || wallet() != null) under.add(selectedSection);
+            else under.clear();
+        }
         assetHistoryCoin = null;
         selectedSection = "portfolio";
         boolean other = !Objects.equals(selectedCoinId, coin);
@@ -141,17 +179,20 @@ final class Navigator {
 
     /** The page on display is that of a coin opened from the page of an exchange: Back goes to that page. */
     boolean overExchange() {
-        return assetHistoryCoin == null && selectedCoinId != null && selectedCoinId.equals(exchangeCoin);
+        return assetHistoryCoin == null && selectedCoinId != null && !under.isEmpty()
+                && PageRoute.exchangeOf(under.get(under.size() - 1)) != null;
     }
 
     /**
-     * One step back: from a coin's history to its page, from the page of a coin opened from an exchange's page to that
-     * page, from anything else to the home list.
+     * One step back: from a coin's history to its page, from a page opened over another one to that one, from anything
+     * else to the home list.
      */
     void back() {
         backwardMotion = true;
         String history = assetHistoryCoin;
-        open(overExchange() ? exchangePage : "portfolio");
+        List<String> below = history == null ? new ArrayList<>(under) : new ArrayList<>();
+        open(below.isEmpty() ? "portfolio" : below.remove(below.size() - 1));
+        under.addAll(below);
         selectedCoinId = history;
     }
 }

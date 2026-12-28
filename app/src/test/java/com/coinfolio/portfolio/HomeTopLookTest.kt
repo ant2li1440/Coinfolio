@@ -91,7 +91,7 @@ class HomeTopLookTest {
         override fun list() = null
         override fun padding() = padding
         override fun warmAnalytics() = Unit
-        override fun addresses() = error("not asked")
+        override fun wallets() = error("not asked")
         override fun openExchange(exchange: String) = Unit
         override fun openExchangeSettings() = Unit
         override fun refreshExchanges() = Unit

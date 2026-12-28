@@ -1,6 +1,7 @@
 package com.coinfolio.portfolio.ui.nav
 
 import com.coinfolio.portfolio.data.Exchanges
+import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.domain.Portfolio
 
 /**
@@ -47,15 +48,29 @@ data class PageRoute(
         /** The pages of the exchanges, one each: what each holds. */
         private val EXCHANGE_PAGES = Exchanges.ALL.map { EXCHANGE_PREFIX + it }
 
+        private const val CONNECT_PREFIX = "connect/"
+
+        /** The pages that connect a wallet, one for each kind of wallet. */
+        private val CONNECT_PAGES = Wallet.entries.map { CONNECT_PREFIX + it.id }
+
+        /** The argument of a connected wallet's route: the wallet's id in the book, a number. */
+        const val WALLET_ARGUMENT = "wallet"
+
+        /** The route pattern of a connected wallet's page. */
+        const val WALLET = "wallet/{$WALLET_ARGUMENT}"
+
+        private const val WALLET_PREFIX = "wallet/"
+
         /**
          * The sections a route can name: the bottom tabs, the pages under the portfolio («exchanges» is where
-         * exchanges are connected), then the page of each exchange.
+         * exchanges and wallets are connected), then the page of each exchange and the page that connects each kind of
+         * wallet. The page of a connected wallet is a section too, with a route of its own pattern ([WALLET]).
          */
         @JvmField
         val SECTIONS = listOf(
             "portfolio", "analytics", "purchases", "settings",
             "history", "today", "insights", "exchanges", "other",
-        ) + EXCHANGE_PAGES
+        ) + EXCHANGE_PAGES + CONNECT_PAGES
 
         /** The section that is the page of [exchange] (binance: «exchange/binance»). */
         @JvmStatic
@@ -65,6 +80,24 @@ data class PageRoute(
         @JvmStatic
         fun exchangeOf(section: String?): String? =
             section?.takeIf { it in EXCHANGE_PAGES }?.removePrefix(EXCHANGE_PREFIX)
+
+        /** The section that is the page of the connected wallet [id]: «wallet/3». */
+        @JvmStatic
+        fun wallet(id: String): String = WALLET_PREFIX + id
+
+        /** The connected wallet whose page [section] is; null for any other section. */
+        @JvmStatic
+        fun walletOf(section: String?): String? = section?.takeIf { it.startsWith(WALLET_PREFIX) }
+            ?.removePrefix(WALLET_PREFIX)?.takeIf { id -> id.isNotEmpty() && id.all { it in '0'..'9' } }
+
+        /** The section that is the page that connects a wallet of [wallet]'s kind: «connect/metamask». */
+        @JvmStatic
+        fun connect(wallet: Wallet): String = CONNECT_PREFIX + wallet.id
+
+        /** The kind of wallet that the page [section] connects; null for any other section. */
+        @JvmStatic
+        fun connectOf(section: String?): Wallet? =
+            section?.takeIf { it in CONNECT_PAGES }?.let { Wallet.of(it.removePrefix(CONNECT_PREFIX)) }
 
         private const val COIN_PREFIX = "coin/"
         private const val HISTORY_SUFFIX = "/history"
@@ -100,7 +133,7 @@ data class PageRoute(
         @JvmStatic
         fun parse(route: String?): PageRoute? = when {
             route == null -> null
-            route in SECTIONS -> PageRoute(route)
+            route in SECTIONS || walletOf(route) != null -> PageRoute(route)
             route.startsWith(COIN_PREFIX) -> coinPage(route.removePrefix(COIN_PREFIX))
             else -> null
         }

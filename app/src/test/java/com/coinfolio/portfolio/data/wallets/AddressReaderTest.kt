@@ -57,7 +57,7 @@ class AddressReaderTest {
 
     private fun shown(holdings: List<Holding>) = holdings.map { "${it.coin.ticker} ${it.amount.toPlainString()}" }
 
-    private fun followed(address: String, kind: AddressKind) = FollowedAddress("1", "", address, kind)
+    private fun followed(address: String, kind: AddressKind) = FollowedAddress("1", "", address, kind, "1")
 
     @Test fun aBitcoinAddressIsReadOnBitcoin() {
         val nodes = Nodes()

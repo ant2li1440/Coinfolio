@@ -10,10 +10,9 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.wallets.AddressReading
+import com.coinfolio.portfolio.data.wallets.ConnectedWallet
 import com.coinfolio.portfolio.data.wallets.Wallet
-import com.coinfolio.portfolio.data.wallets.WalletBook
-import com.coinfolio.portfolio.data.wallets.WalletGroup
-import com.coinfolio.portfolio.ui.exchanges.ExchangesColors
+import com.coinfolio.portfolio.ui.kit.PagePart
 import java.time.Duration
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
@@ -53,16 +52,7 @@ class WalletFormMemoryTest {
     /** The memory of the activity as it is now: another one after a recreation. */
     private var memory = FormMemory()
 
-    private val host = object : WalletsHost {
-        override fun amountsHidden() = false
-        override fun colors() = ExchangesColors(kit.ink, kit.muted, kit.line, kit.positive, kit.negative)
-        override fun buttonLook() = kit.pageButtonLook(0)
-        override fun formLook() = kit.formLook()
-        override fun motion() = kit.motion()
-        override fun question(): KitDialog.Builder = dialogs.question()
-        override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
-        override fun sessionScope() = account.scope()
-        override fun redraw() = Unit
+    private val host = object : TestWalletsHost(kit, dialogs, account) {
         override fun forms() = memory
     }
     private val screen = WalletsScreen(activity, host)
@@ -98,15 +88,19 @@ class WalletFormMemoryTest {
         return dialog
     }
 
-    /** The form opened by the button said as [button] on the tab of [group]. */
-    private fun form(button: String, group: WalletGroup = WalletGroup.APP): Dialog {
+    /** The form opened by the button said as [button] on [part]. */
+    private fun form(button: String, part: PagePart = screen.page("1")!!): Dialog {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
-        val page = LinearLayout(activity).also { it.addPart(screen.part(group)) }
+        val page = LinearLayout(activity).also { it.addPart(part) }
         activity.setContentView(page)
         settle()
-        assertTrue(UiNodes.find(page, button)!!.click())
+        assertTrue(UiNodes.all(page, whole = true).first { it.description == button }.click())
         return drawn(ShadowDialog.getLatestDialog())
     }
+
+    /** The follow form of the page that connects a wallet of [wallet]'s kind. */
+    private fun followForm(wallet: Wallet = Wallet.OTHER) =
+        form("Добавить адрес вручную", screen.pages.connection(wallet))
 
     private fun fields(form: Dialog): List<UiFields.Field> = UiFields.all(form.window!!.decorView)
 
@@ -133,13 +127,13 @@ class WalletFormMemoryTest {
         dialogs.dismissAll()
         memory = FormMemory()
         memory.restore(state)
-        memory.reopen { kind, args -> if (kind == WalletForms.KIND) screen.reopen(args) }
+        memory.reopen { kind, args -> if (kind == WalletForms.KIND) screen.pages.reopen(args) }
         settle()
         return ShadowDialog.getLatestDialog()?.takeIf { it !== before && it.isShowing }?.let(::drawn)
     }
 
     @Test fun theFollowFormOpensAgainWithTheNameButNotTheAddress() {
-        val form = form("Добавить адрес: Другой кошелёк")
+        val form = followForm()
         fields(form)[0].type(GENESIS)
         fields(form)[1].type("Cold")
         settle()
@@ -157,7 +151,7 @@ class WalletFormMemoryTest {
 
     /** The follow form of a wallet opens again as that wallet's: the address then followed is its own. */
     @Test fun theFollowFormOfAWalletOpensAgainForThatWallet() {
-        val form = form("Добавить адрес Ledger", WalletGroup.HARDWARE)
+        val form = followForm(Wallet.LEDGER)
         fields(form)[1].type("Cold")
         settle()
 
@@ -167,11 +161,50 @@ class WalletFormMemoryTest {
         fields(again)[0].type(GENESIS)
         assertTrue(UiDialogs.positive(again).press())
         settle()
-        assertEquals(listOf("Cold" to Wallet.LEDGER), repository.state.value.addresses.map { it.name to it.wallet })
+        assertEquals(listOf("Cold" to "1"), repository.state.value.addresses.map { it.name to it.owner })
+        assertEquals(listOf(ConnectedWallet("1", Wallet.LEDGER)), repository.state.value.wallets)
+    }
+
+    /** The follow form of a connected wallet's page opens again for it, or for a new one if it is connected no more. */
+    @Test fun theFollowFormOfAConnectedWalletOpensAgainForIt() {
+        follow(GENESIS, "Cold")
+        form("Добавить адрес")
+        val again = checkNotNull(recreated())
+        fields(again)[0].type(EVM)
+        assertTrue(UiDialogs.positive(again).press())
+        settle()
+        assertEquals(listOf("1", "1"), repository.state.value.addresses.map { it.owner })
+
+        form("Добавить адрес")
+        repository.change { it.disconnect("1") }
+        val later = checkNotNull(recreated())
+        fields(later)[0].type(GENESIS)
+        assertTrue(UiDialogs.positive(later).press())
+        settle()
+        val wallet = repository.state.value.wallets.single()
+        assertEquals("A new wallet of the same kind", Wallet.OTHER, wallet.wallet)
+        assertEquals(listOf(GENESIS to wallet.id), repository.state.value.addresses.map { it.address to it.owner })
+    }
+
+    /** The form that renames a wallet is told from the one that renames an address with the same number. */
+    @Test fun theRenameFormOfAWalletOpensAgainForThatWallet() {
+        follow(GENESIS, "Cold")
+        val form = form("Переименовать «Другой кошелёк»")
+        fields(form)[0].type("Сейф")
+        settle()
+
+        val again = checkNotNull(recreated())
+
+        assertEquals("Название кошелька", UiDialogs.title(again))
+        assertEquals(listOf("Сейф"), fields(again).map { it.text })
+        assertTrue(UiDialogs.positive(again).press())
+        settle()
+        assertEquals(listOf("Сейф"), repository.state.value.wallets.map { it.name })
+        assertEquals("The address keeps its own", listOf("Cold"), repository.state.value.addresses.map { it.name })
     }
 
     @Test fun aFollowFormOpenedAnewDoesNotSayTheAddressWasNotKept() {
-        val form = form("Добавить адрес: Другой кошелёк")
+        val form = followForm()
 
         assertFalse(texts(form).contains(ADDRESS_NOT_KEPT))
     }
@@ -202,8 +235,7 @@ class WalletFormMemoryTest {
         assertNull(recreated())
     }
 
-    private fun follow(address: String, name: String) =
-        (repository.follow(address, name) as WalletBook.Follow.Followed).address
+    private fun follow(address: String, name: String) = repository.followed(address, name)
 
     companion object {
         const val SETTLE_STEPS = 10

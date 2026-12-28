@@ -23,16 +23,37 @@ fun interface WalletPricing {
 }
 
 /**
- * The followed [addresses], what each showed when last read ([readings], by address id), the [prices] of their coins,
- * whether a refresh is [refreshing], and why the prices of the last refresh could not be fetched ([priceFailure]).
+ * The connected [wallets], the followed [addresses] of them, what each showed when last read ([readings], by address
+ * id), the [prices] of their coins, whether a refresh is [refreshing], and why the prices of the last refresh could not
+ * be fetched ([priceFailure]).
  */
 data class WalletsState(
+    val wallets: List<ConnectedWallet> = emptyList(),
     val addresses: List<FollowedAddress> = emptyList(),
     val readings: Map<String, AddressReading> = emptyMap(),
     val prices: WalletPrices? = null,
     val refreshing: Boolean = false,
     val priceFailure: String? = null,
-)
+) {
+    /** The addresses followed of the wallet [id]. */
+    fun of(id: String): List<FollowedAddress> = addresses.filter { it.owner == id }
+
+    /**
+     * The followed account that [address] is one of the addresses of, when it was followed before the account was: its
+     * coins are the account's, and are counted once, with it. Null for an address of its own.
+     */
+    fun account(address: FollowedAddress): FollowedAddress? = if (address.isAccount) {
+        null
+    } else {
+        addresses.firstOrNull { it.isAccount && readings[it.id]?.uses(address.address) == true }
+    }
+
+    /** What the wallet [id] holds, all its addresses together. */
+    fun holdings(id: String): WalletHoldings {
+        val counted = of(id).filter { account(it) == null }
+        return WalletHoldings.of(counted.map { readings[it.id] })
+    }
+}
 
 /**
  * The followed addresses as the screen sees them: what is in [book], and a refresh that reads every address in turn,
@@ -62,25 +83,18 @@ class WalletRepository(
     /** What the screen shows; changes after each address read and after the prices. */
     val state: StateFlow<WalletsState> = mutable
 
-    /** Follows [typed] under [name] as an address of [wallet] on the network [told], as [WalletBook.follow]. */
-    fun follow(
-        typed: String,
-        name: String,
-        wallet: Wallet = Wallet.OTHER,
-        told: AddressKind? = null,
-    ): WalletBook.Follow = book.follow(typed, name, wallet, told).also { publish() }
-
-    /** Renames the address [id], as [WalletBook.rename]. */
-    fun rename(id: String, name: String): Boolean = book.rename(id, name).also { publish() }
-
-    /** Marks the address [id] as an address of [wallet], as [WalletBook.mark]. */
-    fun mark(id: String, wallet: Wallet): Boolean = book.mark(id, wallet).also { publish() }
+    /** Follows [typed] under [name] as one of the wallet [choice] on the network [told], as [WalletBook.follow]. */
+    fun follow(typed: String, name: String, choice: WalletChoice, told: AddressKind? = null): WalletBook.Follow =
+        book.follow(typed, name, choice, told).also { publish() }
 
     /** Stops following the address [id]. */
     fun forget(id: String) {
         book.forget(id)
         publish()
     }
+
+    /** Makes [change] in the book, as renaming or disconnecting a wallet in it, and shows what became of it. */
+    fun <T> change(change: (WalletBook) -> T): T = change(book).also { publish() }
 
     /** Forgets every address and the prices: another account signs in on this phone. */
     fun forgetAll() {
@@ -103,7 +117,7 @@ class WalletRepository(
         mutable.update { it.copy(refreshing = true, priceFailure = null) }
         try {
             withContext(io) {
-                for (address in book.addresses()) {
+                for (address in book.addresses) {
                     ensureActive()
                     if (signedOutSince(started)) return@withContext
                     val reading = runInterruptible { source.read(address) }
@@ -128,7 +142,7 @@ class WalletRepository(
      */
     private fun price(started: Int) {
         val ids = synchronized(lock) {
-            book.addresses().mapNotNull { book.reading(it.id) }
+            book.addresses.mapNotNull { book.reading(it.id) }
                 .flatMap { it.networks }
                 .flatMap { it.held.filter { holding -> holding.amount.signum() > 0 } }
                 .map { it.coin.priceId }
@@ -149,10 +163,10 @@ class WalletRepository(
 
     private fun publish() {
         val shown = synchronized(lock) {
-            val addresses = book.addresses()
+            val addresses = book.addresses
             val readings = addresses.mapNotNull { a -> book.reading(a.id)?.let { a.id to it } }.toMap()
-            Triple(addresses, readings, prices)
+            WalletsState(book.wallets, addresses, readings, prices)
         }
-        mutable.update { it.copy(addresses = shown.first, readings = shown.second, prices = shown.third) }
+        mutable.update { shown.copy(refreshing = it.refreshing, priceFailure = it.priceFailure) }
     }
 }

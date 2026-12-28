@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import com.coinfolio.portfolio.HistoryScreen.Page
+import com.coinfolio.portfolio.data.wallets.Wallet
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -92,8 +93,10 @@ class LargeTypeTest {
         val last = count - 1
         val hidden = text.getLineBottom(last) - text.size.height
         val below = hidden > (text.getLineBottom(last) - text.getLineTop(last)) * PART_BELOW
-        // A line ends where a word does: at a space, never inside a word or a number.
-        val broken = lines.dropLast(1).any { it.lastOrNull()?.isWhitespace() != true }
+        // A line ends where a word does: at a space, never inside a word or a number. A public address is one word
+        // longer than any line: it goes on to the next one.
+        val whole = text.layoutInput.text.length >= ADDRESS_LETTERS && text.layoutInput.text.none(Char::isWhitespace)
+        val broken = !whole && lines.dropLast(1).any { it.lastOrNull()?.isWhitespace() != true }
         // An amount shortened with «…» says another amount.
         val number = shortened && text.layoutInput.text.any(Char::isDigit)
         val shown = lines.joinToString(" | ")
@@ -140,6 +143,8 @@ class LargeTypeTest {
                     wrong += faults(name)
                 }
             }
+            // The page of a connected wallet needs one: never read, so nothing is asked of the network.
+            AppContainer.of(fixture.activity).walletRepository.followed(ADDRESS, "Основной", Wallet.LEDGER)
             for (section in SECTIONS) {
                 show(section)
                 val name = "$language-${section.replace('/', '-')}"
@@ -167,6 +172,9 @@ class LargeTypeTest {
         /** How far down a page each picture kept in SCREENS_OUT is from the last: most of a screen. */
         private const val PAGE_PART = 0.7f
 
+        /** A text without a space at least this long is an address, or a key: no word of the app is. */
+        private const val ADDRESS_LETTERS = 26
+
         /**
          * The pages opened as HistoryScreen opens them: the home page, a coin's page, «История» and «Аналитика»
          * (each of its tabs).
@@ -178,8 +186,13 @@ class LargeTypeTest {
             Page.ANALYTICS to null,
         )
 
+        private const val ADDRESS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+
         /** The other pages, as the navigation names them. */
         private val SECTIONS =
-            listOf("purchases", "settings", "today", "insights", "exchanges", "exchange/binance", "other")
+            listOf(
+                "purchases", "settings", "today", "insights", "exchanges", "exchange/binance", "other",
+                "connect/ledger", "wallet/1",
+            )
     }
 }

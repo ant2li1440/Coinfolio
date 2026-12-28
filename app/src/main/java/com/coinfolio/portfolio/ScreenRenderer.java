@@ -157,6 +157,14 @@ final class ScreenRenderer {
         } else if (nav.exchange() != null) {
             header.addBack(parts, Exchanges.title(nav.exchange()));
             parts.add(pages.exchanges().exchangePart(nav.exchange()));
+        } else if (nav.wallet() != null) {
+            String title = pages.wallets().getPages().title(nav.wallet());
+            PagePart wallet = pages.wallets().page(nav.wallet());
+            header.addBack(parts, title == null ? text(R.string.connections_title) : title);
+            if (wallet != null) parts.add(wallet);
+        } else if (nav.connecting() != null) {
+            header.addBack(parts, text(R.string.connect_wallet));
+            parts.add(pages.wallets().getPages().connection(nav.connecting()));
         } else if ("exchanges".equals(section)) {
             header.addBack(parts, text(R.string.connections_title));
             pages.connections().addTo(parts);

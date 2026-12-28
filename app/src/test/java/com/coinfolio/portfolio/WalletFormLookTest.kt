@@ -10,7 +10,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.data.wallets.Wallet
-import com.coinfolio.portfolio.ui.exchanges.ExchangesColors
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Duration
@@ -46,18 +45,7 @@ class WalletFormLookTest {
     private val kit = ViewKit(activity, motion, CoinLogoLoader(activity)) { false }
     private val dialogs = AccountDialogs(activity, kit, motion) { false }
 
-    private val host = object : WalletsHost {
-        override fun amountsHidden() = false
-        override fun colors() = ExchangesColors(kit.ink, kit.muted, kit.line, kit.positive, kit.negative)
-        override fun buttonLook() = kit.pageButtonLook(0)
-        override fun formLook() = kit.formLook()
-        override fun motion() = kit.motion()
-        override fun question(): KitDialog.Builder = dialogs.question()
-        override fun showForm(dialog: Dialog) = dialogs.showForm(dialog)
-        override fun sessionScope() = session.scope()
-        override fun redraw() = Unit
-        override fun forms() = FormMemory()
-    }
+    private val host = TestWalletsHost(kit, dialogs, session)
 
     @Before fun russian() = AppLanguage.use(false)
 
@@ -84,7 +72,7 @@ class WalletFormLookTest {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         AuroraTheme.setMode(activity, theme)
         kit.setPalette(AuroraTheme.palette(activity))
-        WalletForms(activity, host, {}, {}).follow(Wallet.OTHER)
+        FollowForm(activity, host).ask(Wallet.OTHER)
         WindowFrames.drawAfterLayout(ShadowDialog.getLatestDialog().window!!)
         settle()
         if (network) {

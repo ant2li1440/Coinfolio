@@ -26,7 +26,11 @@ class WalletBookTest {
     }
 
     private fun followed(id: String, name: String, address: String, kind: AddressKind) =
-        WalletBook.Follow.Followed(FollowedAddress(id, name, address, kind))
+        WalletBook.Follow.Followed(FollowedAddress(id, name, address, kind, id))
+
+    /** Follows [typed] as the only address of a new wallet of no kind, whose id is then the address's own. */
+    private fun WalletBook.follow(typed: String, name: String) =
+        follow(typed, name, WalletChoice.New(Wallet.OTHER))
 
     private fun holding(ticker: String, priceId: String, decimals: Int, amount: String, contract: String? = null) =
         Holding(Coin(ticker, priceId, decimals), BigDecimal(amount), contract)
@@ -48,7 +52,7 @@ class WalletBookTest {
             ),
             results,
         )
-        assertEquals(results.map { (it as WalletBook.Follow.Followed).address }, book.addresses())
+        assertEquals(results.map { (it as WalletBook.Follow.Followed).address }, book.addresses)
     }
 
     /** Recovery words, a private key, an xpub, nothing: refused before anything is written. */
@@ -71,7 +75,7 @@ class WalletBookTest {
         )
         assertEquals(0, store.writes)
         assertNull(store.text)
-        assertEquals(emptyList<FollowedAddress>(), book.addresses())
+        assertEquals(emptyList<FollowedAddress>(), book.addresses)
     }
 
     /** The same address typed in another letter case is the same address. */
@@ -89,7 +93,7 @@ class WalletBookTest {
             ),
             listOf(book.follow(EVM_UPPER, "Again"), book.follow(EVM, ""), book.follow(SEGWIT, "Again")),
         )
-        assertEquals(listOf(evm, segwit), book.addresses())
+        assertEquals(listOf(evm, segwit), book.addresses)
         assertEquals(2, store.writes)
     }
 
@@ -124,12 +128,12 @@ class WalletBookTest {
         assertEquals(followed("1", forty, EVM, AddressKind.EVM), book.follow(EVM, " $forty "))
         assertFalse(book.rename("1", forty + "n"))
         assertFalse(book.rename("2", "Other"))
-        assertEquals(listOf(forty), book.addresses().map { it.name })
+        assertEquals(listOf(forty), book.addresses.map { it.name })
         assertEquals(1, store.writes)
         assertTrue(book.rename("1", "  Cold  "))
         assertTrue(book.rename("1", forty))
         assertTrue(book.rename("1", " "))
-        assertEquals(listOf(FollowedAddress("1", "", EVM, AddressKind.EVM)), book.addresses())
+        assertEquals(listOf(FollowedAddress("1", "", EVM, AddressKind.EVM, "1")), book.addresses)
     }
 
     @Test fun atMostTwentyAddressesAreFollowed() {
@@ -141,7 +145,7 @@ class WalletBookTest {
         book.forget("5")
         assertEquals(followed("21", "", SOLANA, AddressKind.SOLANA), book.follow(SOLANA, ""))
         assertEquals(WalletBook.Follow.TooMany, book.follow(SEGWIT, ""))
-        assertEquals(ADDRESS_LIMIT, book.addresses().size)
+        assertEquals(ADDRESS_LIMIT, book.addresses.size)
     }
 
     /**
@@ -175,10 +179,11 @@ class WalletBookTest {
     @Test fun theBookComesBackFromItsText() {
         val store = Memory()
         val book = WalletBook(store)
-        val account = (book.follow(XPUB, "", Wallet.TREZOR) as WalletBook.Follow.Followed).address
-        val evm = (book.follow(EVM, "Ledger", Wallet.LEDGER) as WalletBook.Follow.Followed).address
-        val solana = (book.follow(SOLANA, "", Wallet.PHANTOM) as WalletBook.Follow.Followed).address
+        val account = (book.follow(XPUB, "", WalletChoice.New(Wallet.TREZOR)) as WalletBook.Follow.Followed).address
+        val evm = (book.follow(EVM, "Ledger", WalletChoice.New(Wallet.LEDGER)) as WalletBook.Follow.Followed).address
+        val solana = (book.follow(SOLANA, "", WalletChoice.New(Wallet.PHANTOM)) as WalletBook.Follow.Followed).address
         book.follow(SEGWIT, "Never read")
+        assertTrue(book.renameWallet("2", " Cold "))
         val evmReading = AddressReading(
             AT,
             listOf(
@@ -217,9 +222,14 @@ class WalletBookTest {
 
         val again = WalletBook(Memory(store.text))
 
-        assertEquals(book.addresses(), again.addresses())
-        val wallets = listOf(Wallet.TREZOR, Wallet.LEDGER, Wallet.PHANTOM, Wallet.OTHER)
-        assertEquals(wallets, again.addresses().map { it.wallet })
+        assertEquals(book.addresses, again.addresses)
+        val wallets = listOf(
+            ConnectedWallet("1", Wallet.TREZOR),
+            ConnectedWallet("2", Wallet.LEDGER, "Cold"),
+            ConnectedWallet("3", Wallet.PHANTOM),
+            ConnectedWallet("4", Wallet.OTHER),
+        )
+        assertEquals(wallets, again.wallets)
         assertEquals(evmReading, again.reading(evm.id))
         assertEquals(solanaReading, again.reading(solana.id))
         assertEquals(accountReading, again.reading(account.id))
@@ -234,11 +244,12 @@ class WalletBookTest {
 
         assertEquals(
             listOf(
-                FollowedAddress("1", "Ledger", SEGWIT, AddressKind.BITCOIN),
-                FollowedAddress("3", "", EVM, AddressKind.EVM),
+                FollowedAddress("1", "Ledger", SEGWIT, AddressKind.BITCOIN, "1"),
+                FollowedAddress("3", "", EVM, AddressKind.EVM, "1"),
             ),
-            book.addresses(),
+            book.addresses,
         )
+        assertEquals(listOf(ConnectedWallet("1", Wallet.OTHER)), book.wallets)
         assertEquals(
             AddressReading(
                 AT,
@@ -264,51 +275,69 @@ class WalletBookTest {
             ),
             book.reading("3"),
         )
-        assertEquals(followed("4", "", SOLANA, AddressKind.SOLANA), book.follow(SOLANA, ""))
+        val next = WalletBook.Follow.Followed(FollowedAddress("4", "", SOLANA, AddressKind.SOLANA, "2"))
+        assertEquals(next, book.follow(SOLANA, ""))
     }
 
     /**
-     * The migration from version 1: its text, read and written again, is the same text in version 3, each address
-     * one of «another wallet», the token with its contract, amounts included (one satoshi as `0.00000001`, not
+     * The migration from version 1: its text, read and written again, is the same text in version 4, the addresses
+     * those of one wallet of no kind, the token with its contract, amounts included (one satoshi as `0.00000001`, not
      * `1E-8`); read once more, it gives the same addresses and readings, worth the same to the cent.
      */
-    @Test fun aBookOfVersionOneIsWrittenAsVersionThreeWithNothingLost() {
+    @Test fun aBookOfVersionOneIsWrittenAsVersionFourWithNothingLost() {
         val old = WalletBookText.decode(VERSION_ONE)
 
         val text = WalletBookText.encode(old)
 
-        val expected = VERSION_ONE.replace("\"version\": 1", "\"version\": 3")
-            .replace("\"kind\": \"BITCOIN\"", "\"kind\": \"BITCOIN\", \"wallet\": \"other\"")
-            .replace("\"kind\": \"EVM\"", "\"kind\": \"EVM\", \"wallet\": \"other\"")
+        val expected = VERSION_ONE
+            .replace("\"version\": 1", """"version": 4, "wallets": [{"id": "1", "kind": "other", "name": ""}]""")
+            .replace("\"kind\": \"BITCOIN\"", "\"kind\": \"BITCOIN\", \"owner\": \"1\"")
+            .replace("\"kind\": \"EVM\"", "\"kind\": \"EVM\", \"owner\": \"1\"")
             .replace("\"amount\": \"10.000000\"", "\"amount\": \"10.000000\", \"contract\": \"$USDC\"")
         assertTrue(text, JSONObject(expected).similar(JSONObject(text)))
         val migrated = WalletBookText.decode(text)
         assertEquals(old, migrated)
-        assertEquals(listOf(Wallet.OTHER, Wallet.OTHER), migrated.addresses.map { it.wallet })
-        val prices = WalletPrices(AT, mapOf("bitcoin" to BTC_USD, "ethereum" to ETH_USD, "usd-coin" to 1.0))
-        assertEquals(listOf(ONE_SATOSHI * BTC_USD, ETH_USD * 1.5 + 10.0), worths(old, prices))
-        assertEquals(worths(old, prices), worths(migrated, prices))
+        assertEquals(listOf(ONE_SATOSHI * BTC_USD, ETH_USD * 1.5 + 10.0), worths(old, PRICES))
+        assertEquals(worths(old, PRICES), worths(migrated, PRICES))
     }
 
     /**
-     * The migration from version 2, as the last released version wrote it: every wallet, name, address and amount
-     * stays, each token gets the contract it was read by, and the text written is version 3 of the same.
+     * The migration from versions 2 and 3, as the released versions wrote them: every name, address and amount stays,
+     * each address one of the wallet of its kind, and each token of version 2 gets the contract it was read by.
      */
-    @Test fun aBookOfVersionTwoIsWrittenAsVersionThreeWithNothingLost() {
+    @Test fun aBookOfVersionTwoOrThreeIsWrittenAsVersionFourWithNothingLost() {
         val versionTwo = VERSION_ONE.replace("\"version\": 1", "\"version\": 2")
             .replace("\"kind\": \"BITCOIN\"", "\"kind\": \"BITCOIN\", \"wallet\": \"trezor\"")
             .replace("\"kind\": \"EVM\"", "\"kind\": \"EVM\", \"wallet\": \"metamask\"")
-
-        val old = WalletBookText.decode(versionTwo)
-        val text = WalletBookText.encode(old)
-
-        val expected = versionTwo.replace("\"version\": 2", "\"version\": 3")
+        val versionThree = versionTwo.replace("\"version\": 2", "\"version\": 3")
             .replace("\"amount\": \"10.000000\"", "\"amount\": \"10.000000\", \"contract\": \"$USDC\"")
-        assertTrue(text, JSONObject(expected).similar(JSONObject(text)))
-        assertEquals(old, WalletBookText.decode(text))
-        assertEquals(listOf(Wallet.TREZOR, Wallet.METAMASK), old.addresses.map { it.wallet })
-        val prices = WalletPrices(AT, mapOf("bitcoin" to BTC_USD, "ethereum" to ETH_USD, "usd-coin" to 1.0))
-        assertEquals(listOf(ONE_SATOSHI * BTC_USD, ETH_USD * 1.5 + 10.0), worths(old, prices))
+        val wallets = """[{"id": "1", "kind": "trezor", "name": ""}, {"id": "2", "kind": "metamask", "name": ""}]"""
+        val versionFour = versionThree.replace("\"version\": 3", "\"version\": 4, \"wallets\": $wallets")
+            .replace("\"wallet\": \"trezor\"", "\"owner\": \"1\"")
+            .replace("\"wallet\": \"metamask\"", "\"owner\": \"2\"")
+
+        for (before in listOf(versionTwo, versionThree, versionFour)) {
+            val old = WalletBookText.decode(before)
+            val text = WalletBookText.encode(old)
+
+            assertTrue(text, JSONObject(versionFour).similar(JSONObject(text)))
+            assertEquals(old, WalletBookText.decode(text))
+            assertEquals(listOf(Wallet.TREZOR, Wallet.METAMASK), old.wallets.map { it.wallet })
+            assertEquals(listOf("1", "2"), old.addresses.map { it.owner })
+            assertEquals(listOf(ONE_SATOSHI * BTC_USD, ETH_USD * 1.5 + 10.0), worths(old, PRICES))
+        }
+    }
+
+    /** Before version 4 the addresses marked with one kind were shown together: they are one wallet's from then on. */
+    @Test fun addressesOfOneKindBecomeThoseOfOneWallet() {
+        val both = VERSION_ONE.replace("\"version\": 1", "\"version\": 3")
+            .replace("\"kind\": \"BITCOIN\"", "\"kind\": \"BITCOIN\", \"wallet\": \"ledger\"")
+            .replace("\"kind\": \"EVM\"", "\"kind\": \"EVM\", \"wallet\": \"ledger\"")
+
+        val book = WalletBook(Memory(both))
+
+        assertEquals(listOf(ConnectedWallet("1", Wallet.LEDGER)), book.wallets)
+        assertEquals(listOf("1", "1"), book.addresses.map { it.owner })
     }
 
     /** Every token the versions before 3 read gets its own contract by its ticker, and a network's coin none. */
@@ -349,53 +378,93 @@ class WalletBookTest {
         assertEquals(spent, book.reading("1"))
     }
 
-    /** The first change of a book of version 1 writes it in version 3: what it had before is all there after. */
+    /** The first change of a book of version 1 writes it in version 4: what it had before is all there after. */
     @Test fun aBookOfVersionOneKeepsEverythingWhenItIsChanged() {
         val store = Memory(VERSION_ONE)
         val book = WalletBook(store)
         val before = listOf(book.reading("1"), book.reading("3"))
 
-        assertTrue(book.mark("1", Wallet.LEDGER))
+        assertEquals("2", book.move("1", WalletChoice.New(Wallet.LEDGER)))
 
-        assertEquals(3, JSONObject(store.text.orEmpty()).getInt("version"))
+        assertEquals(4, JSONObject(store.text.orEmpty()).getInt("version"))
         val again = WalletBook(Memory(store.text))
         assertEquals(
             listOf(
-                FollowedAddress("1", "Ledger", SEGWIT, AddressKind.BITCOIN, Wallet.LEDGER),
-                FollowedAddress("3", "", EVM, AddressKind.EVM, Wallet.OTHER),
+                FollowedAddress("1", "Ledger", SEGWIT, AddressKind.BITCOIN, "2"),
+                FollowedAddress("3", "", EVM, AddressKind.EVM, "1"),
             ),
-            again.addresses(),
+            again.addresses,
         )
+        assertEquals(listOf(ConnectedWallet("1", Wallet.OTHER), ConnectedWallet("2", Wallet.LEDGER)), again.wallets)
         assertEquals(before, listOf(again.reading("1"), again.reading("3")))
     }
 
-    /** An address is followed as its wallet's, and marked as another's later: its name and reading stay. */
-    @Test fun anAddressIsOfTheWalletItWasFollowedOrMarkedAs() {
+    /** An address is one of the wallet it was followed for, or moved to since: its name and reading stay. */
+    @Test fun anAddressIsOfTheWalletItWasFollowedForOrMovedTo() {
         val store = Memory()
         val book = WalletBook(store)
-        val trezor = (book.follow(SEGWIT, "Savings", Wallet.TREZOR) as WalletBook.Follow.Followed).address
-        book.follow(EVM, "")
+        val trezor = (book.follow(SEGWIT, "Savings", WalletChoice.New(Wallet.TREZOR)) as WalletBook.Follow.Followed)
+            .address
+        book.follow(EVM, "", WalletChoice.Connected(trezor.owner))
         val reading = AddressReading(AT, listOf(NetworkReading.Read(Network.BITCOIN, emptyList())))
         book.keep(trezor, reading)
 
-        assertEquals(listOf(Wallet.TREZOR, Wallet.OTHER), book.addresses().map { it.wallet })
-        assertTrue(book.mark("2", Wallet.METAMASK))
-        assertTrue(book.mark("1", Wallet.OTHER_DEVICE))
+        assertEquals(listOf(ConnectedWallet("1", Wallet.TREZOR)), book.wallets)
+        assertEquals(listOf("1", "1"), book.addresses.map { it.owner })
+        assertEquals("2", book.move("2", WalletChoice.New(Wallet.METAMASK)))
+        assertEquals("3", book.move("1", WalletChoice.New(Wallet.OTHER_DEVICE)))
         val writes = store.writes
-        assertFalse("No such address", book.mark("9", Wallet.LEDGER))
+        assertNull("No such address", book.move("9", WalletChoice.New(Wallet.LEDGER)))
 
         assertEquals(writes, store.writes)
         val again = WalletBook(Memory(store.text))
         assertEquals(
             listOf(
-                FollowedAddress("1", "Savings", SEGWIT, AddressKind.BITCOIN, Wallet.OTHER_DEVICE),
-                FollowedAddress("2", "", EVM, AddressKind.EVM, Wallet.METAMASK),
+                FollowedAddress("1", "Savings", SEGWIT, AddressKind.BITCOIN, "3"),
+                FollowedAddress("2", "", EVM, AddressKind.EVM, "2"),
             ),
-            again.addresses(),
+            again.addresses,
         )
+        // The Trezor has no address any more: it is connected no more.
+        val left = listOf(ConnectedWallet("2", Wallet.METAMASK), ConnectedWallet("3", Wallet.OTHER_DEVICE))
+        assertEquals(left, again.wallets)
         assertEquals(reading, again.reading("1"))
         // The same address is not followed again as another wallet's.
-        assertEquals(WalletBook.Follow.AlreadyFollowed(again.addresses()[0]), again.follow(SEGWIT, "", Wallet.LEDGER))
+        val ledger = WalletChoice.New(Wallet.LEDGER)
+        assertEquals(WalletBook.Follow.AlreadyFollowed(again.addresses[0]), again.follow(SEGWIT, "", ledger))
+        assertEquals(left, again.wallets)
+    }
+
+    /** Several wallets of one kind are connected at once, each with its name; one is disconnected with all it had. */
+    @Test fun aWalletIsRenamedAndDisconnectedOnItsOwn() {
+        val store = Memory()
+        val book = WalletBook(store)
+        val ledger = WalletChoice.New(Wallet.LEDGER)
+        val first = (book.follow(SEGWIT, "", ledger) as WalletBook.Follow.Followed).address
+        book.follow(EVM, "", ledger)
+        book.follow(SOLANA, "", WalletChoice.Connected("1"))
+        val reading = AddressReading(AT, listOf(NetworkReading.Read(Network.BITCOIN, emptyList())))
+        book.keep(first, reading)
+
+        assertTrue(book.renameWallet("1", "  Savings "))
+        val writes = store.writes
+        assertFalse(book.renameWallet("1", "n".repeat(NAME_LIMIT + 1)))
+        assertFalse("No such wallet", book.renameWallet("7", "Other"))
+        assertEquals(writes, store.writes)
+        val both = listOf(ConnectedWallet("1", Wallet.LEDGER, "Savings"), ConnectedWallet("2", Wallet.LEDGER))
+        assertEquals(both, WalletBook(Memory(store.text)).wallets)
+
+        book.disconnect("1")
+
+        val again = WalletBook(Memory(store.text))
+        assertEquals(both.drop(1), again.wallets)
+        assertEquals(listOf(EVM), again.addresses.map { it.address })
+        assertNull(again.reading(first.id))
+        // Its last address forgotten, the wallet goes too, and an address for it is a new wallet's.
+        again.forget("2")
+        assertEquals(emptyList<ConnectedWallet>(), again.wallets)
+        val gone = again.follow(EVM, "", WalletChoice.Connected("2")) as WalletBook.Follow.Followed
+        assertEquals(listOf(ConnectedWallet(gone.address.owner, Wallet.OTHER)), again.wallets)
     }
 
     /** Every wallet has an id of its own, the text's; the two groups have a wallet for «another one» each. */
@@ -416,7 +485,9 @@ class WalletBookTest {
             "",
             "nonsense",
             "[]",
-            VERSION_ONE.replace("\"version\": 1", "\"version\": 4"),
+            VERSION_ONE.replace("\"version\": 1", "\"version\": 5"),
+            VERSION_ONE.replace("\"version\": 1", "\"version\": 4, \"wallets\": []")
+                .replace("\"kind\": \"EVM\"", "\"kind\": \"EVM\", \"owner\": \"1\""),
             VERSION_ONE.replace("\"version\": 1", "\"version\": 0"),
             VERSION_ONE.replace("\"version\": 1,", ""),
             VERSION_ONE.replace("\"0.00000001\"", "\"0,00000001\""),
@@ -427,15 +498,15 @@ class WalletBookTest {
         for (text in damaged) {
             val store = Memory(text)
             val book = WalletBook(store)
-            assertEquals(text, emptyList<FollowedAddress>(), book.addresses())
+            assertEquals(text, emptyList<FollowedAddress>(), book.addresses)
             assertEquals(text, followed("1", "", EVM, AddressKind.EVM), book.follow(EVM, ""))
-            assertEquals(text, book.addresses(), WalletBook(Memory(store.text)).addresses())
+            assertEquals(text, book.addresses, WalletBook(Memory(store.text)).addresses)
         }
     }
 
     /**
-     * An address of a kind, or a network, that a later version added is left out, with what it showed; an address of
-     * a wallet that a later version added stays, as another wallet's.
+     * An address of a kind, or a network, that a later version added is left out, with what it showed; a wallet of a
+     * kind that a later version added stays, as another wallet.
      */
     @Test fun whatThisVersionDoesNotKnowIsLeftOut() {
         val later = VERSION_ONE.replace("\"version\": 1", "\"version\": 2")
@@ -445,7 +516,8 @@ class WalletBookTest {
             .replace("\"readings\": {", "\"readings\": {\"7\": {\"at\": 0, \"networks\": []}, ")
         val book = WalletBook(Memory(later))
 
-        assertEquals(listOf(FollowedAddress("3", "", EVM, AddressKind.EVM)), book.addresses())
+        assertEquals(listOf(ConnectedWallet("1", Wallet.OTHER)), book.wallets)
+        assertEquals(listOf(FollowedAddress("3", "", EVM, AddressKind.EVM, "1")), book.addresses)
         assertNull(book.reading("1"))
         assertNull(book.reading("7"))
         assertEquals(listOf(Network.ETHEREUM), book.reading("3")?.networks?.map { it.network })
@@ -457,10 +529,11 @@ class WalletBookTest {
 
         book.forgetAll()
 
-        assertEquals(emptyList<FollowedAddress>(), book.addresses())
+        assertEquals(emptyList<FollowedAddress>(), book.addresses)
+        assertEquals(emptyList<ConnectedWallet>(), book.wallets)
         assertNull(book.reading("1"))
         val again = WalletBook(Memory(store.text))
-        assertEquals(emptyList<FollowedAddress>(), again.addresses())
+        assertEquals(emptyList<FollowedAddress>(), again.addresses)
         assertNull(again.reading("3"))
     }
 
@@ -471,6 +544,7 @@ class WalletBookTest {
         book.addresses.map { prices.worth(book.readings.getValue(it.id)).usd }
 
     private companion object {
+        val PRICES get() = WalletPrices(AT, mapOf("bitcoin" to BTC_USD, "ethereum" to ETH_USD, "usd-coin" to 1.0))
         const val BTC_USD = 100_000.0
         const val ETH_USD = 4_000.0
         const val ONE_SATOSHI = 0.00000001

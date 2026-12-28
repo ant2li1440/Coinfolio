@@ -4,10 +4,10 @@ package com.coinfolio.portfolio.data.wallets
 enum class WalletGroup { HARDWARE, APP }
 
 /**
- * The wallet an address is marked as coming from, so that the addresses are sorted as their owner thinks of them: the
- * hardware wallets apart from the wallet apps. It is only a mark: an address is read the same way whatever its wallet,
- * from the nodes of its networks. [id] is what the book's text keeps; [title] is the wallet's own name, none for
- * «another one» of its [group].
+ * A kind of wallet, so that the connected ones are sorted as their owner thinks of them: the hardware wallets apart
+ * from the wallet apps. The kind tells how a wallet is connected, never how its addresses are read: that is the same
+ * for all, from the nodes of their networks. [id] is what the book's text keeps; [title] is the wallet's own name, none
+ * for «another one» of its [group].
  */
 enum class Wallet(val id: String, val title: String?, val group: WalletGroup) {
     LEDGER("ledger", "Ledger", WalletGroup.HARDWARE),
@@ -22,18 +22,35 @@ enum class Wallet(val id: String, val title: String?, val group: WalletGroup) {
     PHANTOM("phantom", "Phantom", WalletGroup.APP),
     EXODUS("exodus", "Exodus", WalletGroup.APP),
     RABBY("rabby", "Rabby", WalletGroup.APP),
+    COINBASE("coinbase", "Coinbase Wallet", WalletGroup.APP),
     OKX("okx", "OKX Wallet", WalletGroup.APP),
+    TONKEEPER("tonkeeper", "Tonkeeper", WalletGroup.APP),
     OTHER("other", null, WalletGroup.APP),
     ;
 
     companion object {
         /**
-         * The wallet kept as [id]. An address without one (followed before addresses had wallets) or with one this
-         * version does not know is [OTHER]'s: it stays followed, and its owner can mark it anew.
+         * The kind kept as [id]. One this version does not know, or none (kept before addresses had wallets), is
+         * [OTHER]: the wallet stays connected.
          */
         fun of(id: String?): Wallet = entries.firstOrNull { it.id == id } ?: OTHER
 
         /** The wallets of [group], in the order they are offered. */
         fun of(group: WalletGroup): List<Wallet> = entries.filter { it.group == group }
     }
+}
+
+/**
+ * A wallet connected to the app: the Ledger, the MetaMask… whose addresses are followed ([FollowedAddress.owner]).
+ * [name] is what its owner calls it, possibly nothing. Several of one kind may be connected.
+ */
+data class ConnectedWallet(val id: String, val wallet: Wallet, val name: String = "")
+
+/** The wallet an address is followed as one of. */
+sealed interface WalletChoice {
+    /** The connected wallet [id]. */
+    data class Connected(val id: String) : WalletChoice
+
+    /** One more wallet of the kind [wallet], connected with this address. */
+    data class New(val wallet: Wallet) : WalletChoice
 }

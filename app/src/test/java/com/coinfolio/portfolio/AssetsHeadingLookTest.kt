@@ -64,7 +64,7 @@ class AssetsHeadingLookTest {
         override fun list() = null
         override fun padding() = Rect()
         override fun warmAnalytics() = Unit
-        override fun addresses() = error("not asked")
+        override fun wallets() = error("not asked")
         override fun openExchange(exchange: String) = Unit
         override fun openExchangeSettings() = Unit
         override fun refreshExchanges() = Unit

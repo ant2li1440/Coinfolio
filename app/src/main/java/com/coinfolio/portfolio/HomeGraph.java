@@ -3,15 +3,18 @@ package com.coinfolio.portfolio;
 import com.coinfolio.portfolio.data.CloudRepository;
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.data.imports.Tickers;
+import com.coinfolio.portfolio.data.wallets.Wallet;
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors;
 import com.coinfolio.portfolio.ui.kit.ButtonLook;
 import com.coinfolio.portfolio.ui.kit.FormLook;
 import com.coinfolio.portfolio.ui.kit.HeadingEye;
+import com.coinfolio.portfolio.ui.kit.KitColors;
 import com.coinfolio.portfolio.ui.nav.PageRoute;
 import com.coinfolio.portfolio.domain.*;
 import com.coinfolio.portfolio.ui.asset.AssetTab;
 import com.coinfolio.portfolio.ui.portfolio.PortfolioViewModel;
 import com.coinfolio.portfolio.ui.portfolio.SectionRow;
+import com.coinfolio.portfolio.ui.wallets.WalletsLook;
 import android.app.Dialog;
 import android.graphics.Rect;
 import android.widget.*;
@@ -48,11 +51,8 @@ final class HomeGraph {
             @Override public RowsList list(){return a.services.frame().rowsList;}
             @Override public Rect padding(){return a.services.frame().padding();}
             @Override public void warmAnalytics(){a.pages.analyticsPage().scheduleWarm();}
-            /** A row of an address opens «Биржи и кошельки» on the tab of its wallet. */
-            @Override public List<SectionRow> addresses(){
-                return wallets().homeRows(group->{connections().show(group);openExchangeSettings();});
-            }
-            /** «Биржи и кошельки»: where exchanges are connected and addresses of wallets are followed. */
+            @Override public List<SectionRow> wallets(){return HomeGraph.this.wallets().homeRows();}
+            /** «Биржи и кошельки»: where exchanges and wallets are connected. */
             @Override public void openExchangeSettings(){a.nav.selectedSection="exchanges";render();}
             @Override public void refreshExchanges(){exchanges().refreshStale();}
             @Override public void refreshCountedExchanges(){exchanges().refreshCounted();}
@@ -116,31 +116,44 @@ final class HomeGraph {
         return connectionsScreen;
     }
 
-    /** The wallets' tabs of «Биржи и кошельки» and the addresses' rows of the home page; created with the activity. */
+    /** The wallets' tabs of «Биржи и кошельки», their pages and their rows of the home page; created with the activity. */
     private WalletsScreen walletsScreen;
 
     WalletsScreen wallets(){
         if(walletsScreen!=null)return walletsScreen;
         walletsScreen=new WalletsScreen(a,new WalletsHost(){
             @Override public boolean amountsHidden(){return a.amounts.balancesHidden;}
-            @Override public ExchangesColors colors(){
+            @Override public WalletsLook look(){
                 ViewKit kit=a.kit;
-                return new ExchangesColors(kit.ink,kit.muted,kit.line,kit.positive,
+                ExchangesColors text=new ExchangesColors(kit.ink,kit.muted,kit.line,kit.positive,
                         a.amounts.balancesHidden?kit.muted:kit.negative);
+                return new WalletsLook(text,KitColors.from(kit.palette),kit.motion());
             }
-            @Override public ButtonLook buttonLook(){return a.kit.pageButtonLook(0);}
+            @Override public ButtonLook buttonLook(boolean main){return a.kit.pageButtonLook(main?1:0);}
             @Override public FormLook formLook(){return a.kit.formLook();}
-            @Override public java.util.function.BooleanSupplier motion(){return a.kit.motion();}
             @Override public KitDialog.Builder question(){return a.dialogs().question();}
             @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
             @Override public kotlinx.coroutines.CoroutineScope sessionScope(){return a.account.scope();}
             @Override public void redraw(){
-                if("exchanges".equals(a.nav.selectedSection)||a.nav.home())a.requestRender();
+                if("exchanges".equals(a.nav.selectedSection)||a.nav.wallet()!=null||a.nav.connecting()!=null
+                        ||a.nav.home())a.requestRender();
             }
             @Override public FormMemory forms(){return a.formMemory;}
+            @Override public void openWallet(String id){
+                String page=PageRoute.wallet(id);
+                if(a.nav.wallet()!=null||a.nav.connecting()!=null)a.nav.replace(page);
+                else a.nav.openOver(page);
+                a.render();
+            }
+            @Override public void openConnection(Wallet wallet){
+                a.nav.openOver(PageRoute.connect(wallet));
+                a.render();
+            }
+            @Override public void back(){
+                a.nav.back();
+                a.render();
+            }
         });
-        // An address marked as a wallet of the other tab is shown there.
-        walletsScreen.setMoved(group->connections().show(group));
         return walletsScreen;
     }
 

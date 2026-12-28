@@ -40,23 +40,23 @@ class SoldCoins(val link: String, val toggle: Runnable, val rows: List<SectionRo
 
 /**
  * The sections under the coins on the home page, drawn by Compose as one part of the page: «Проданные монеты» and
- * «Адреса». The part goes under the coins, or, under a long portfolio's list, is the list's last item. (The connected
+ * «Кошельки». The part goes under the coins, or, under a long portfolio's list, is the list's last item. (The connected
  * exchanges have a list of their own, [HomeExchanges].)
  */
 object HomeSections {
     /**
      * «Проданные монеты» with its link and, opened, the coins, when there are coins sold out ([sold] is not null);
-     * then «Адреса» with a row for each followed address, when there is one ([addresses] is not empty). With neither
+     * then «Кошельки» with a row for each connected wallet, when there is one ([wallets] is not empty). With neither
      * it is empty. [press] shrinks what is held.
      */
     @JvmStatic
-    fun part(sold: SoldCoins?, addresses: List<SectionRow>, colors: KitColors, press: Boolean): PagePart =
+    fun part(sold: SoldCoins?, wallets: List<SectionRow>, colors: KitColors, press: Boolean): PagePart =
         object : PagePart {
             @Composable
             override fun Content() {
                 Column(Modifier.fillMaxWidth()) {
                     if (sold != null) Sold(sold, colors, press)
-                    if (addresses.isNotEmpty()) Rows(R.string.wallets_title, addresses, colors, press)
+                    if (wallets.isNotEmpty()) Rows(R.string.wallets_section, wallets, colors, press)
                 }
             }
         }

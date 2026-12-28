@@ -15,7 +15,7 @@ import java.util.function.Consumer
  * «Биржи и кошельки» (in the settings) under its heading: a search, and under it three tabs of which one is shown, the
  * exchanges (ExchangesScreen), the hardware wallets and the wallet apps (WalletsScreen). Once something is typed in
  * the search, the tabs give way to what it finds in all three, each under its heading: the exchanges and wallets
- * whose name has it, and the wallets with an address whose name or text has it.
+ * whose name has it, and the connected wallets with an address whose name or text has it.
  *
  * What is typed changes only what is under the search, so the field keeps its cursor as letters are typed; when the
  * whole page is drawn again (an address was read, an exchange connected) the new field takes the cursor back
@@ -43,14 +43,6 @@ internal class ConnectionsScreen(
         parts.add(kit.fieldPart(text(R.string.connections_find), field(), words, KitKeyboard.TEXT))
         under.show(shown())
         parts.add(under)
-    }
-
-    /**
-     * The tab of the wallets of [group] is the one shown from now on: an address of it is to be seen there. What is
-     * searched for stays: an address marked as another wallet's among what was found is found under that wallet.
-     */
-    fun show(group: WalletGroup) {
-        memory.tab = WalletGroup.entries.indexOf(group) + 1
     }
 
     /** Before the page is drawn again: whether its search has the cursor. */

@@ -7,6 +7,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.wallets.AddressReading
+import com.coinfolio.portfolio.data.wallets.ConnectedWallet
+import com.coinfolio.portfolio.data.wallets.FollowedAddress
 import com.coinfolio.portfolio.data.wallets.Holding
 import com.coinfolio.portfolio.data.wallets.Network
 import com.coinfolio.portfolio.data.wallets.NetworkReading
@@ -38,9 +40,9 @@ import org.robolectric.shadows.ShadowDialog
  * «Биржи и кошельки» (in the settings) in the real MainActivity with the fixture's portfolio and a connected Binance,
  * the nodes and the prices replaced by fakes (a Bitcoin address holds 0.5 BTC): under its heading a search, then
  * three tabs, the exchanges, the hardware wallets and the wallet apps, of which one is shown; what is typed in the
- * search finds exchanges and wallets of all three, and the addresses of the wallets, at once and with the cursor
- * kept; an address's row on the home page opens the tab of its wallet; the tab and the search come back with a
- * screen created again.
+ * search finds exchanges and wallets of all three, and the connected wallets by their addresses, at once and with the
+ * cursor kept; a wallet is connected from its row, and its page and Back go the way one came; the tab and the search
+ * come back with a screen created again.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -153,7 +155,7 @@ class ConnectionsScreenTest {
         assertFalse(tab("Криптокошельки")!!.selected)
         assertTrue(texts.any { it.startsWith("Подключение только для чтения") })
         assertFalse("No wallet among the exchanges", texts.contains("Ledger") || texts.contains("MetaMask"))
-        assertFalse("Nor what the addresses say", texts.any { it.startsWith("Балансы адресов") })
+        assertFalse("Nor what the wallets say", texts.any { it.startsWith("Балансы кошельков") })
     }
 
     @Test fun aTabTappedShowsItsWalletsInPlaceOfTheExchanges() {
@@ -165,7 +167,7 @@ class ConnectionsScreenTest {
         assertFalse(tab("Биржи")!!.selected)
         var texts = texts()
         assertEquals(listOf("Ledger", "Trezor"), order(texts, "Ledger", "Trezor", "Binance", "MetaMask"))
-        assertTrue(texts.any { it.startsWith("Аппаратный кошелёк добавляется публичным адресом") })
+        assertTrue(texts.any { it.startsWith("Выберите кошелёк, чтобы подключить его") })
         assertFalse(texts.any { it.startsWith("Подключение только для чтения") })
 
         assertTrue(tab("Криптокошельки")!!.click())
@@ -202,25 +204,25 @@ class ConnectionsScreenTest {
         open()
         type("zzz")
         val texts = texts()
-        val said = "Ничего не найдено. Если кошелька нет в списке, добавьте его адрес в «Другой кошелёк»."
+        val said = "Ничего не найдено. Если кошелька нет в списке, выберите «Другой кошелёк»."
         assertEquals(said, texts.last { it != "Назад" && !it.startsWith("Синхрон") })
         assertFalse(texts.contains("БИРЖИ") || texts.contains("Binance"))
     }
 
-    /** An address is found by its name or its text, under its wallet; nothing is read again for the search. */
-    @Test fun anAddressIsFoundByItsNameOrItsTextUnderItsWallet() {
-        repository.follow(GENESIS, "Cold", Wallet.TREZOR)
+    /** A connected wallet is found by its address's name or text; nothing is read again for the search. */
+    @Test fun aConnectedWalletIsFoundByItsAddresses() {
+        repository.followed(GENESIS, "Cold", Wallet.TREZOR)
         open()
         val reads = read
         assertTrue("Read when the page is shown, whichever tab is open", reads > 0)
-        type("col")
-        val byName = texts().dropWhile { it != "АППАРАТНЫЕ КОШЕЛЬКИ" }
-        assertEquals(listOf("АППАРАТНЫЕ КОШЕЛЬКИ", "Trezor", "1 АДРЕС", "Cold"), byName.take(FOUND_HEAD))
-        assertFalse(texts().contains("БИРЖИ") || texts().contains("КРИПТОКОШЕЛЬКИ"))
-        assertTrue("With what it is worth", byName.contains(Formats.money(0.5 * BTC_USD)))
-
-        type(GENESIS.takeLast(6))
-        assertEquals(listOf("АППАРАТНЫЕ КОШЕЛЬКИ", "Trezor"), texts().dropWhile { it != "АППАРАТНЫЕ КОШЕЛЬКИ" }.take(2))
+        for (query in listOf("col", GENESIS.takeLast(6))) {
+            type(query)
+            val found = texts().dropWhile { it != "АППАРАТНЫЕ КОШЕЛЬКИ" }
+            assertEquals(query, listOf("АППАРАТНЫЕ КОШЕЛЬКИ", "ПОДКЛЮЧЕНЫ", "Trezor"), found.take(FOUND_HEAD))
+            assertFalse("Not a kind to connect", found.contains("ПОДКЛЮЧИТЬ КОШЕЛЁК"))
+            assertFalse(texts().contains("БИРЖИ") || texts().contains("КРИПТОКОШЕЛЬКИ"))
+            assertTrue("With what it is worth", found.contains(Formats.money(0.5 * BTC_USD)))
+        }
         assertEquals("Nothing is read for a search", reads, read)
         assertEquals("Read once", 1, reads)
     }
@@ -251,63 +253,89 @@ class ConnectionsScreenTest {
         assertTrue(tab("Аппаратные")!!.selected)
     }
 
+    /** The control described as [said]; what is under a page's fold is there too. */
+    private fun tap(said: String) {
+        val control = UiNodes.all(page(), whole = true).first { it.description == said }
+        assertTrue(said, control.click())
+        idle()
+    }
+
+    private fun section() = fixture.get("selectedSection")
+
+    private fun back() {
+        activity.onBackPressedDispatcher.onBackPressed()
+        idle()
+    }
+
     /**
-     * An address marked as another wallet's among what the search found stays found, under its new wallet; the tab
-     * of that wallet is the one shown once the search is emptied.
+     * A wallet is connected from its row: the page that connects it, its form, the wallet's own page with what it
+     * holds. Back then goes to «Биржи и кошельки» on the tab it was opened from, where the wallet is among the
+     * connected ones, and from there home.
      */
-    @Test fun anAddressMarkedAmongWhatWasFoundStaysFoundUnderItsNewWallet() {
-        repository.follow(GENESIS, "Cold", Wallet.TREZOR)
+    @Test fun aWalletIsConnectedFromItsRowAndBackGoesTheWayOneCame() {
         open()
-        type("cold")
-        val move = UiNodes.all(page(), whole = true).first { it.description == "Перенести «Cold» в другой кошелёк" }
-        assertTrue(move.click())
+        assertTrue(tab("Аппаратные")!!.click())
         idle()
-        val ask = ShadowDialog.getLatestDialog()
-        assertEquals("Trezor", UiDialogs.items(ask)[UiDialogs.chosen(ask)])
-        assertTrue(UiDialogs.choose(ask, UiDialogs.items(ask).indexOf("MetaMask")))
+        tap("Ledger: Подключить. По публичному адресу")
+        assertEquals("connect/ledger", section())
+        assertTrue(texts().containsAll(listOf("Подключить кошелёк", "Ledger", "Добавить адрес вручную")))
+
+        tap("Добавить адрес вручную")
+        val form = ShadowDialog.getLatestDialog()
+        UiFields.all(form.window!!.decorView)[0].type(GENESIS)
+        assertTrue(UiDialogs.positive(form).press())
         idle()
-        assertEquals("cold", field().text)
-        val found = texts().dropWhile { it != "КРИПТОКОШЕЛЬКИ" }
-        assertEquals(listOf("КРИПТОКОШЕЛЬКИ", "MetaMask", "1 АДРЕС", "Cold"), found.take(FOUND_HEAD))
-        assertFalse(texts().contains("АППАРАТНЫЕ КОШЕЛЬКИ"))
-        type("")
-        assertTrue(tab("Криптокошельки")!!.selected)
+        assertFalse(form.isShowing)
+        assertEquals("wallet/1", section())
+        assertTrue(texts().toString(), texts().containsAll(listOf("ПОДКЛЮЧЁН · ТОЛЬКО ЧТЕНИЕ", "BTC", GENESIS)))
+        assertEquals(1, read)
+
+        back()
+        assertEquals("exchanges", section())
+        assertTrue(tab("Аппаратные")!!.selected)
+        assertEquals(listOf("ПОДКЛЮЧЕНЫ", "Ledger", "ПОДКЛЮЧИТЬ КОШЕЛЁК", "Ledger", "Trezor"),
+            order(texts(), "ПОДКЛЮЧЕНЫ", "ПОДКЛЮЧИТЬ КОШЕЛЁК", "Ledger", "Trezor"))
+        back()
+        assertEquals("portfolio", section())
     }
 
-    /** A row of «Адреса» on the home page opens the page on the tab of the address's wallet, the search empty. */
-    @Test fun anAddressesRowOfTheHomePageOpensTheTabOfItsWallet() {
-        repository.follow(GENESIS, "Cold", Wallet.TREZOR)
+    /** Disconnected on its page, the wallet leaves it for the page it was opened from. */
+    @Test fun aWalletDisconnectedLeavesItsPage() {
+        repository.followed(GENESIS, "Cold", Wallet.TREZOR)
         open()
-        type("okx")
-        val home = open("portfolio")
-        val row = UiNodes.all(home, whole = true).first { it.description.startsWith("Cold: ") }
-        assertTrue(row.click())
+        assertTrue(tab("Аппаратные")!!.click())
         idle()
-        assertEquals("exchanges", fixture.get("selectedSection"))
-        assertEquals("", field().text)
-        assertTrue(tab("Аппаратные")!!.selected)
-        val texts = texts()
-        val place = texts.indexOf("Cold")
-        assertTrue(texts.toString(), place in (texts.indexOf("Trezor") + 1) until texts.indexOf("Tangem"))
+        tap(UiNodes.all(page(), whole = true).first { it.description.startsWith("Trezor: \$") }.description)
+        assertEquals("wallet/1", section())
+        tap("Отключить Trezor")
+        assertTrue(UiDialogs.positive(ShadowDialog.getLatestDialog()).press())
+        idle()
+        assertEquals("exchanges", section())
+        assertFalse(texts().contains("ПОДКЛЮЧЕНЫ"))
+        assertEquals(emptyList<FollowedAddress>(), repository.state.value.addresses)
     }
 
-    /** An address marked as a wallet of the other tab is shown there: the page goes to that tab. */
-    @Test fun anAddressMarkedAsAWalletOfAnotherTabTakesThePageThere() {
-        repository.follow(GENESIS, "Cold")
+    /** An address moved to another wallet: that wallet's page takes the place of the one it left. */
+    @Test fun anAddressMovedOpensThePageOfItsNewWallet() {
+        repository.followed(GENESIS, "Cold", Wallet.TREZOR)
         open()
-        assertTrue(tab("Криптокошельки")!!.click())
-        idle()
-        val move = UiNodes.all(page(), whole = true).first { it.description == "Перенести «Cold» в другой кошелёк" }
-        assertTrue(move.click())
-        idle()
+        open("wallet/1")
+        tap("Перенести «Cold» в другой кошелёк")
         val ask = ShadowDialog.getLatestDialog()
-        assertTrue(UiDialogs.choose(ask, UiDialogs.items(ask).indexOf("Ledger")))
+        assertTrue(UiDialogs.choose(ask, UiDialogs.items(ask).indexOf("Новый: MetaMask")))
         idle()
-        assertEquals(listOf(Wallet.LEDGER), repository.state.value.addresses.map { it.wallet })
-        assertTrue(tab("Аппаратные")!!.selected)
-        val texts = texts()
-        val place = texts.indexOf("Cold")
-        assertTrue(texts.toString(), place in (texts.indexOf("Ledger") + 1) until texts.indexOf("Trezor"))
+        assertEquals("wallet/2", section())
+        assertEquals(listOf(ConnectedWallet("2", Wallet.METAMASK)), repository.state.value.wallets)
+        assertTrue("Its heading too", texts().count { it == "MetaMask" } >= 2)
+    }
+
+    /** The page of a wallet connected no more, as one signed out leaves it, is empty and still goes back. */
+    @Test fun thePageOfAWalletConnectedNoMoreIsEmpty() {
+        open("wallet/7")
+        assertTrue(texts().toString(), texts().contains("Биржи и кошельки"))
+        assertFalse(texts().contains("ПОДКЛЮЧЁН · ТОЛЬКО ЧТЕНИЕ"))
+        back()
+        assertEquals("portfolio", section())
     }
 
     /** Turned, or brought back by the system: the new screen has the tab and the search of the old one. */
@@ -350,8 +378,8 @@ class ConnectionsScreenTest {
         const val GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
         const val LAST_TAB = 2
 
-        /** A section's heading, a wallet's title and state, and the name of its first address. */
-        const val FOUND_HEAD = 4
+        /** The heading of the section, that of the connected wallets, and the first of them. */
+        const val FOUND_HEAD = 3
         val BTC = Network.BITCOIN.coin
         val HALF = BigDecimal("0.5")
 
