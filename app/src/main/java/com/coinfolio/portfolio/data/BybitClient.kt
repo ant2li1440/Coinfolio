@@ -3,7 +3,6 @@ package com.coinfolio.portfolio.data
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.Exchanges.BYBIT
 import com.coinfolio.portfolio.data.Exchanges.Credentials
-import com.coinfolio.portfolio.data.Exchanges.ExchangeException
 import com.coinfolio.portfolio.data.Exchanges.KeyNotReadOnly
 import com.coinfolio.portfolio.data.Exchanges.STABLE
 import com.coinfolio.portfolio.data.Exchanges.binanceSignature
@@ -29,8 +28,13 @@ internal class BybitClient(private val c: Credentials) : Exchanges.Client {
         if (server > 0) offset = server - System.currentTimeMillis()
     }
 
+    /** The "result" of a public GET of [path] with [query], which no key is sent with. */
+    internal fun public(path: String, query: String): JSONObject =
+        result(request("$BYBIT_API$path?$query", "GET", emptyMap(), BYBIT))
+
     /** The "result" of a signed GET of [path] with [query], or the error Bybit gave in its place. */
-    private fun signed(path: String, query: String = ""): JSONObject {
+    internal fun signed(path: String, query: String = ""): JSONObject {
+        if (offset == 0L) syncClock()
         val stamp = (System.currentTimeMillis() + offset).toString()
         val url = BYBIT_API + path + (if (query.isEmpty()) "" else "?$query")
         val body = request(url, "GET", mapOf(
@@ -47,7 +51,6 @@ internal class BybitClient(private val c: Credentials) : Exchanges.Client {
     }
 
     override fun balances(): Map<String, Double> {
-        if (offset == 0L) syncClock()
         val out = LinkedHashMap<String, Double>()
         val unified = signed("/v5/account/wallet-balance", "accountType=UNIFIED").optJSONArray("list") ?: JSONArray()
         for (i in 0 until unified.length()) out.add(unified.optJSONObject(i)?.optJSONArray("coin"), "walletBalance")
@@ -56,31 +59,7 @@ internal class BybitClient(private val c: Credentials) : Exchanges.Client {
         return out
     }
 
-    override fun earn(): List<EarnSource> = listOf(
-        EarnSource("FlexibleSaving") { positions("FlexibleSaving", EarnKind.FLEXIBLE) },
-        EarnSource("OnChain") { positions("OnChain", EarnKind.STAKING) },
-    )
-
-    /** The positions of an earn [category]; none in an account Bybit does not offer it to. */
-    private fun positions(category: String, kind: EarnKind): List<EarnPosition> {
-        if (offset == 0L) syncClock()
-        val list = try {
-            signed("/v5/earn/position", "category=$category").rows("list")
-        } catch (e: ExchangeException) {
-            if (e.code in NOT_OFFERED) emptyList() else throw e
-        }
-        return list.map { row ->
-            val asset = row.optString("coin")
-            // Coins in flexible savings come back at any time, whatever day the answer names.
-            val until = if (kind == EarnKind.FLEXIBLE) null else row.time("settlementTime")
-            val brought = maxOf(row.number("claimableYield"), row.number("totalPnl"))
-            val renews = row.optString("autoReinvest").ifEmpty { null }?.let { it == "Enable" }
-            EarnPosition(
-                asset, row.number("amount"), kind,
-                EarnTerms(until = until, renews = renews), reward(asset, brought),
-            )
-        }
-    }
+    override fun earn(): List<EarnSource> = BybitEarn(this).sources()
 
     /** Adds each row of [list] that names a coin and holds a positive [amount] of it. */
     private fun MutableMap<String, Double>.add(list: JSONArray?, amount: String) {
@@ -107,9 +86,6 @@ internal class BybitClient(private val c: Credentials) : Exchanges.Client {
     }
 
     companion object {
-        /** Bybit's codes for a product it does not offer this account, by its region or its kind. */
-        private val NOT_OFFERED = setOf("180004", "180024", "180027")
-
         /** Bybit's code for a key without the permission a request needs: for the earn products, "Earn". */
         const val NO_PERMISSION = "10005"
 

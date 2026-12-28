@@ -47,6 +47,9 @@ internal class KrakenClient(private val c: Credentials) : Exchanges.Client {
     /** Read before anything is sent: a secret that is not base64 is refused without a request. */
     private val secret = decodeSecret(c.secret)
 
+    /** What Kraken's own names of its assets stand for, asked for once. */
+    private val names: Map<String, String> by lazy(::assetNames)
+
     /** The whole answer to a private [method] with [params], signed with the key. */
     private fun post(method: String, params: List<Pair<String, String>>): JSONObject {
         val nonce = NONCE.updateAndGet { maxOf(it + 1, System.currentTimeMillis() * NONCE_SCALE) }.toString()
@@ -78,7 +81,6 @@ internal class KrakenClient(private val c: Credentials) : Exchanges.Client {
 
     override fun balances(): Map<String, Double> {
         val held = result(post("Balance", emptyList()))
-        val names = names()
         val out = LinkedHashMap<String, Double>()
         for (code in held.keys()) {
             val amount = held.optString(code).toDoubleOrNull() ?: continue
@@ -90,7 +92,6 @@ internal class KrakenClient(private val c: Credentials) : Exchanges.Client {
 
     /** USD prices of the last trades of the public pairs: to USD, USDT or USDC, or through bitcoin. */
     override fun prices(assets: Set<String>): Map<String, Double> {
-        val names = names()
         val pairs = public("AssetPairs")
         val tickers = public("Ticker")
         val last = HashMap<Pair<String, String>, Double>()
@@ -105,8 +106,11 @@ internal class KrakenClient(private val c: Credentials) : Exchanges.Client {
         return assets.mapNotNull { a -> price(a, last)?.let { a to it } }.toMap()
     }
 
+    override fun earn(): List<EarnSource> =
+        KrakenEarn({ method, params -> result(post(method, params)) }, { asset(it, names) }).sources()
+
     /** Kraken's own names of its assets ("XXBT" is "XBT", "ZUSD" is "USD"). */
-    private fun names(): Map<String, String> {
+    private fun assetNames(): Map<String, String> {
         val assets = public("Assets")
         return assets.keys().asSequence().associateWith { assets.optJSONObject(it)?.optString("altname") ?: it }
     }
@@ -188,6 +192,7 @@ internal class KrakenClient(private val c: Credentials) : Exchanges.Client {
                 "EAPI:Invalid nonce" -> UserTexts.get(R.string.exchange_kraken_nonce)
                 else -> UserTexts.get(R.string.exchange_http_error_code, Exchanges.title(KRAKEN), HTTP_OK, code) + "."
             },
+            code,
         )
 
         private fun form(params: List<Pair<String, String>>) =

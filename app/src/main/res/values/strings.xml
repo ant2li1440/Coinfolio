@@ -517,11 +517,11 @@
     <string name="disconnect_exchange_message">Ключ будет удалён с телефона. Сам ключ на бирже останется — его можно удалить в настройках API биржи.</string>
     <string name="okx_key_steps">На OKX: Профиль → API → Создать ключ API. Разрешения: только «Чтение». Задайте фразу-пароль (passphrase) и сохраните ключ.</string>
     <string name="bybit_key_steps">На Bybit: Профиль → API → Создать новый ключ → Системный ключ API. Разрешения: «Только чтение» (Read-Only). Отметьте и «Earn», если храните монеты в Earn.</string>
-    <!-- On an exchange's page, when its earn products (Simple Earn, savings, staking) could not be read. -->
+    <!-- On an exchange's page, when some of its earn products (%1$s: their names) could not be read. -->
     <string name="earn_needs_permission">Ключ Bybit не показывает Earn. Если у вас там есть монеты, создайте ключ «Только чтение» с отмеченным разрешением «Earn».</string>
-    <string name="earn_kept">Earn сейчас не отвечает. Монеты в нём показаны на %1$s.</string>
-    <string name="earn_not_read">Earn прочитать не удалось: монет в нём нет в сумме.</string>
-    <string name="earn_not_read_code">Earn прочитать не удалось (код %1$s): монет в нём нет в сумме.</string>
+    <string name="earn_kept">Сейчас не отвечает: %1$s. Монеты оттуда показаны на %2$s.</string>
+    <string name="earn_not_read">Не удалось прочитать: %1$s. Монет оттуда нет в сумме.</string>
+    <string name="earn_not_read_code">Не удалось прочитать: %1$s (код %2$s). Монет оттуда нет в сумме.</string>
     <string name="coinbase_key_steps">На Coinbase: портал разработчика CDP (portal.cdp.coinbase.com) → API Keys → Create API key. Разрешения: только «View». Подходит ключ Ed25519 (по умолчанию) или ECDSA. Вставьте ID ключа (или его имя у ECDSA) и секрет целиком; у ECDSA — со строками BEGIN и END.</string>
     <string name="kraken_key_steps">На Kraken: Настройки → API → Создать ключ API (Create API key). Разрешения: только «Query Funds» (просмотр средств). Вставьте API Key и Private Key целиком. Для Coinfolio лучше создать отдельный ключ.</string>
     <string name="binance_key_steps">На Binance: Профиль → Управление API → Создать API (системный ключ). Оставьте включённым только «Включить чтение» (Enable Reading).</string>

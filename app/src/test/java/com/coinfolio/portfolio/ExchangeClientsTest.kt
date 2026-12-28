@@ -125,6 +125,11 @@ class ExchangeClientsTest {
         answer("/sapi/v1/simple-earn/flexible/position", """{"rows":[{"asset":"BTC","totalAmount":"1"}],"total":1}""")
         answer("/sapi/v1/simple-earn/locked/position", """{"rows":[{"asset":"DOT","amount":"10"}],"total":1}""")
         answer("/api/v3/ticker/price", """[{"symbol":"BTCUSDT","price":"60000"},{"symbol":"LDOUSDT","price":"2"}]""")
+        for (path in listOf("onchain-yields/locked/position", "soft-staking/list")) {
+            answer("/sapi/v1/$path", """{"rows":[],"total":0}""")
+        }
+        answer("/sapi/v2/eth-staking/account", "{}")
+        answer("/sapi/v1/sol-staking/account", "{}")
     }
 
     /** What [exchange] holds now, its earn products not read [before]. */
@@ -142,7 +147,9 @@ class ExchangeClientsTest {
             listOf(
                 "GET /api/v3/time", "GET /api/v3/account", "GET /api/v3/ticker/price",
                 "POST /sapi/v1/asset/get-funding-asset", "GET /sapi/v1/simple-earn/flexible/position",
-                "GET /sapi/v1/simple-earn/locked/position",
+                "GET /sapi/v1/simple-earn/locked/position", "GET /sapi/v1/onchain-yields/locked/position",
+                "GET /sapi/v2/eth-staking/account", "GET /sapi/v1/sol-staking/account",
+                "GET /sapi/v1/soft-staking/list",
             ),
             sent.map { "${it.first} ${URI(it.second).path}" },
         )
@@ -173,9 +180,9 @@ class ExchangeClientsTest {
 
         // Only the product that failed is missing, and it is told; the other one is read.
         assertEquals(listOf("BTC" to 0.75, "USDT" to 153.0, "SOL" to 3.0, "DOT" to 10.0), unknown.balances.toList())
-        assertEquals(listOf(0L to "-1002", NOW to null), unknown.earn.map { it.at to it.failure })
+        assertEquals(listOf(0L to "-1002", NOW to null), unknown.earn.take(2).map { it.at to it.failure })
         assertEquals(first.balances, kept.balances)
-        assertEquals(listOf(NOW to "-1002", NOW + 1 to null), kept.earn.map { it.at to it.failure })
+        assertEquals(listOf(NOW to "-1002", NOW + 1 to null), kept.earn.take(2).map { it.at to it.failure })
     }
 
     @Test fun binancePositionsAreReadPageByPage() {
@@ -207,14 +214,17 @@ class ExchangeClientsTest {
                 """"autoSubscribe":false}],"total":1}""",
         )
 
-        val (flexible, locked) = held(Exchanges.BINANCE, binance).earn.map { it.positions.single() }
+        val (flexible, locked) = held(Exchanges.BINANCE, binance).earn.take(2).map { it.positions.single() }
 
         assertEquals(listOf(EarnKind.FLEXIBLE, EarnKind.LOCKED), listOf(flexible.kind, locked.kind))
-        assertEquals(listOf(0.02599895, null, null, true), flexible.terms.run { listOf(rate, since, until, renews) })
+        assertEquals(
+            listOf(0.02599895, null, null, true),
+            flexible.terms.run { listOf(rate?.yearly, since, until, renews) },
+        )
         assertEquals(listOf("USDT" to 0.45459183), flexible.rewards.map { it.asset to it.amount })
         assertEquals(
             listOf(0.2032, 1_646_182_276_000L, 1_651_536_000_000L, false),
-            locked.terms.run { listOf(rate, since, until, renews) },
+            locked.terms.run { listOf(rate?.yearly, since, until, renews) },
         )
         assertEquals(listOf("AXS" to 5.17181528, "BNB" to 3.98), locked.rewards.map { it.asset to it.amount })
     }
@@ -313,13 +323,17 @@ class ExchangeClientsTest {
             """{"code":"0","data":[{"ccy":"BTC","bal":"0.5"},{"ccy":"USDT","bal":"10"}]}""",
         )
         answer("/api/v5/finance/savings/balance", """{"code":"0","data":[{"ccy":"USDT","amt":"5"}]}""")
+        for (path in listOf("savings/lending-rate-history", "staking-defi/orders-active", "staking-defi/eth/balance")) {
+            answer("/api/v5/finance/$path", """{"code":"0","data":[]}""")
+        }
+        answer("/api/v5/finance/staking-defi/sol/balance", """{"code":"0","data":[]}""")
 
         assertEquals(listOf("BTC" to 0.75, "USDT" to 15.0), held(Exchanges.OKX, okx).balances.toList())
 
         answer("/api/v5/finance/savings/balance", """{"code":"50120","msg":"no savings"}""")
         val failed = held(Exchanges.OKX, okx)
         assertEquals(listOf("BTC" to 0.75, "USDT" to 10.0), failed.balances.toList())
-        assertEquals("50120", failed.earn.single().failure)
+        assertEquals(listOf("50120", null, null, null), failed.earn.map { it.failure })
     }
 
     @Test fun okxErrorsSayWhatTheUserCanDo() {

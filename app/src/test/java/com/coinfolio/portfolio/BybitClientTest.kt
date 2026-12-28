@@ -115,6 +115,8 @@ class BybitClientTest {
             """{"accountType":"FUND","balance":[{"coin":"USDT","walletBalance":"50"},""" +
                 """{"coin":"ETH","walletBalance":"2"},{"coin":"DOGE","walletBalance":""}]}""",
         )
+        answer("/v5/earn/product", """{"list":[]}""")
+        answer("/v5/earn/fixed-term/position", """{"list":[]}""")
     }
 
     @Test fun balancesAddTheUnifiedFundingAndEarnAccounts() {
@@ -134,7 +136,10 @@ class BybitClientTest {
                 "/v5/account/wallet-balance?accountType=UNIFIED",
                 "/v5/asset/transfer/query-account-coins-balance?accountType=FUND",
                 "/v5/earn/position?category=FlexibleSaving",
+                "/v5/earn/product?category=FlexibleSaving&coin=USDT",
                 "/v5/earn/position?category=OnChain",
+                "/v5/earn/product?category=OnChain&coin=ETH",
+                "/v5/earn/fixed-term/position",
             ),
             sent.map { it.second.removePrefix("https://api.bybit.com") },
         )
@@ -150,9 +155,10 @@ class BybitClientTest {
         answers["/v5/earn/position"] = {
             Exchanges.Reply(200, """{"retCode":10005,"retMsg":"Permission denied","result":{}}""")
         }
+        answers["/v5/earn/fixed-term/position"] = answers.getValue("/v5/earn/position")
         val held = client.holdings(NOW, emptyList())
         assertEquals(listOf("BTC" to 0.5, "USDT" to 150.25, "ETH" to 2.0), held.balances.toList())
-        assertEquals(listOf(BybitClient.NO_PERMISSION, BybitClient.NO_PERMISSION), held.earn.map { it.failure })
+        assertEquals(List(3) { BybitClient.NO_PERMISSION }, held.earn.map { it.failure })
     }
 
     @Test fun anAccountWithoutAProductHasNothingInIt() {

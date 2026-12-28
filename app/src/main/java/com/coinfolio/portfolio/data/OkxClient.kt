@@ -33,6 +33,14 @@ internal class OkxClient(private val c: Credentials) : Exchanges.Client {
         return json.optJSONArray("data") ?: JSONArray()
     }
 
+    /** The data of a public GET of [path], which no key is sent with. */
+    internal fun public(path: String): JSONArray {
+        val body = request("$OKX_API$path", "GET", emptyMap(), OKX)
+        val json = JSONObject(body)
+        if (json.optString("code") != "0") throw explain(OKX, 200, body)
+        return json.optJSONArray("data") ?: JSONArray()
+    }
+
     override fun verify() {
         val perm = signed("/api/v5/account/config").optJSONObject(0)?.optString("perm") ?: ""
         if (!okxReadOnly(perm)) {
@@ -56,17 +64,7 @@ internal class OkxClient(private val c: Credentials) : Exchanges.Client {
         return out
     }
 
-    override fun earn(): List<EarnSource> = listOf(
-        EarnSource("savings") { signed("/api/v5/finance/savings/balance").rows().map(::savings) },
-    )
-
-    /** Coins lent out in Simple Earn. The "rate" among them is only the least the user would lend at, so no rate. */
-    private fun savings(row: JSONObject): EarnPosition {
-        val asset = row.optString("ccy")
-        return EarnPosition(
-            asset, row.number("amt"), EarnKind.FLEXIBLE, rewards = reward(asset, row.number("earnings")),
-        )
-    }
+    override fun earn(): List<EarnSource> = OkxEarn(this).sources()
 
     override fun prices(assets: Set<String>): Map<String, Double> {
         val json = JSONObject(request("$OKX_API/api/v5/market/tickers?instType=SPOT", "GET", emptyMap(), OKX))
