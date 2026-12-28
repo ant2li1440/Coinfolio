@@ -32,7 +32,7 @@ base=$(sed -n 's/^def lastHandVersionCode = \([0-9][0-9]*\)$/\1/p' app/build.gra
 [[ -n "$base" ]] || fail 'app/build.gradle has no lastHandVersionCode.'
 export COINFOLIO_BUILD_NUMBER=$GITHUB_RUN_NUMBER
 version_code=$((base + GITHUB_RUN_NUMBER))
-tools="$ANDROID_HOME/build-tools/34.0.0"
+tools="$ANDROID_HOME/build-tools/36.0.0"
 
 umask 077
 configs=(app/src/debug/google-services.json app/src/release/google-services.json)

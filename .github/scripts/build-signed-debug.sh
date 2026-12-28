@@ -59,7 +59,7 @@ expected_sha256=$(sha256sum "$certificate" | cut -d ' ' -f 1)
 sh ./gradlew --no-daemon "${tasks[@]}"
 unset COINFOLIO_DEBUG_KEYSTORE_PASSWORD
 for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk; do
-    if ! signer_info=$("$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$apk"); then
+    if ! signer_info=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"); then
         fail "Android rejected the signature of $apk."
     fi
     signers=$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {n++} END {print n+0}' <<< "$signer_info")

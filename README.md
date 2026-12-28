@@ -53,7 +53,7 @@ Android-приложение для личного учёта криптопор
 
 ## Сборка
 
-Нужно: JDK 17+, Android SDK (platform 35, build-tools 34). Gradle скачивается wrapper'ом.
+Нужно: JDK 17+, Android SDK (platform 36, build-tools 36). Gradle скачивается wrapper'ом.
 
 1. Положите `google-services.json` своего проекта Firebase в `app/` (файл не хранится в git).
 2. Укажите путь к SDK в `local.properties` (`sdk.dir=...`) или переменной `ANDROID_HOME`.

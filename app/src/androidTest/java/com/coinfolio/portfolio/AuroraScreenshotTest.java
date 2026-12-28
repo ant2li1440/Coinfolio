@@ -25,6 +25,7 @@ import com.coinfolio.portfolio.ui.kit.KitPages;
 import com.coinfolio.portfolio.ui.kit.PageColumn;
 import com.coinfolio.portfolio.ui.kit.PagePart;
 import com.coinfolio.portfolio.ui.kit.PageView;
+import com.coinfolio.portfolio.ui.login.Onboarding;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -57,6 +58,9 @@ public class AuroraScreenshotTest {
     @Test public void capturesNativeScreensInLightAndDark() throws Exception {
         directory = new File(instrumentation.getTargetContext().getFilesDir(), "aurora-screenshots");
         assertTrue(directory.isDirectory() || directory.mkdirs());
+        // An app just installed shows its welcome cards in place of the sign-in card until they are seen once.
+        instrumentation.getTargetContext().getSharedPreferences(Onboarding.PREFS, android.content.Context.MODE_PRIVATE)
+                .edit().putBoolean("seen", true).commit();
         for (String mode : new String[]{"light", "dark"}) {
             AuroraTheme.setMode(instrumentation.getTargetContext(), mode);
             Intent launch = new Intent(instrumentation.getTargetContext(), MainActivity.class)

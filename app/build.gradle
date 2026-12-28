@@ -71,12 +71,13 @@ if (!(walletConnectProject ==~ /([0-9a-f]{32})?/)) {
 
 android {
     namespace 'com.coinfolio.portfolio'
-    compileSdk 35
+    compileSdk 36
+    buildToolsVersion '36.0.0'
 
     defaultConfig {
         applicationId 'com.coinfolio.portfolio'
         minSdk 26
-        targetSdk 35
+        targetSdk 36
         versionCode lastHandVersionCode + (buildNumber ? buildNumber.toInteger() : 0)
         versionName '3.2.2'
         testInstrumentationRunner 'com.coinfolio.portfolio.RussianTestRunner'
@@ -128,6 +129,8 @@ android {
         checkReleaseBuilds false
         // Every text a person reads comes from res/values*/strings.xml (stage 5).
         error 'HardcodedText'
+        // It offers shorter names for the same calls and finds no mistakes; its dozens of lines hid what does.
+        disable 'UseKtx'
     }
     // The app shows its texts in the language chosen in it, not only the phone's (Texts): an App Bundle keeps every
     // language in each install, so the other one is there when the choice changes.

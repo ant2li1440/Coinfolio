@@ -62,7 +62,7 @@ jobs:
       - name: Set up Android SDK and Command-line Tools
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
-          packages: 'platforms;android-35 build-tools;34.0.0'
+          packages: 'platforms;android-36 build-tools;36.0.0'
 
       - name: Build, sign and verify the AAB and APK; send the AAB to Google Play
         shell: bash
