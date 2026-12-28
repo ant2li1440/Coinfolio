@@ -83,8 +83,10 @@ data class AddressReading(val at: Long, val networks: List<NetworkReading>) {
  * read. A wallet is there as long as an address of it is. Kept only on this phone, as one text in [store] (never in the
  * cloud), and forgotten when another account signs in. Only what [WalletAddresses] accepts as a public address is ever
  * kept: recovery words or a private key typed by mistake are refused before anything is written.
+ *
+ * What the addresses held over time is kept beside, in [histories], as long as each is followed.
  */
-class WalletBook(private val store: Store) {
+class WalletBook(private val store: Store, private val histories: WalletHistories? = null) {
     /** Where the book's text is kept. */
     interface Store {
         fun read(): String?
@@ -191,17 +193,24 @@ class WalletBook(private val store: Store) {
     @Synchronized fun keep(address: FollowedAddress, reading: AddressReading) {
         val followed = book.addresses.any { it.id == address.id && it.address == address.address }
         if (!followed) return
-        save(book.copy(readings = book.readings + (address.id to reading.after(book.readings[address.id]))))
+        val now = reading.after(book.readings[address.id])
+        save(book.copy(readings = book.readings + (address.id to now)))
+        histories?.saw(address.id, now)
     }
 
     /** Forgets every followed address and what it showed: another account signs in on this phone. */
     @Synchronized fun forgetAll() {
         save(WalletBookText.Book())
+        histories?.forgetAll()
     }
 
     private fun save(changed: WalletBookText.Book) {
+        val before = book.addresses.mapTo(HashSet()) { it.id }
+        val now = changed.addresses.mapTo(HashSet()) { it.id }
         store.write(WalletBookText.encode(changed))
         loaded = changed
+        // An address followed from now on may get the id of one that is gone: nothing of that one may be left to it.
+        for (id in (before - now) + (now - before)) histories?.forget(id)
     }
 
     companion object {

@@ -39,6 +39,7 @@ import com.coinfolio.portfolio.data.wallets.HttpWalletTransport
 import com.coinfolio.portfolio.data.wallets.PatientTransport
 import com.coinfolio.portfolio.data.wallets.TokenCatalogue
 import com.coinfolio.portfolio.data.wallets.WalletBook
+import com.coinfolio.portfolio.data.wallets.WalletHistories
 import com.coinfolio.portfolio.data.wallets.WalletPricing
 import com.coinfolio.portfolio.data.wallets.WalletRepository
 import com.coinfolio.portfolio.data.wallets.connect.AppCard
@@ -183,7 +184,8 @@ class AppContainer(context: Context) {
 
     /** The public addresses followed on this phone and what they showed; forgotten when another account signs in. */
     val wallets: WalletBook by lazy {
-        WalletBook(SealedText(PreferenceText(app, WALLETS, "book")) { SealedText.phoneKey(WALLETS) })
+        val book = SealedText(PreferenceText(app, WALLETS, "book")) { SealedText.phoneKey(WALLETS) }
+        WalletBook(book, WalletHistories(File(app.filesDir, "wallet-history")))
     }
 
     /** Asks the wallets' apps for public addresses; the connection under way is kept encrypted, like the addresses. */
