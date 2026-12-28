@@ -45,8 +45,9 @@ internal fun wholeOf(text: String, key: String): BigInteger {
 }
 
 /**
- * What an address holds on [network]: [coins] of the network's own coin (its smallest units), then each token of
- * [catalogue] among [held] (whole tokens by contract), in the catalogue's order; the other tokens are only counted.
+ * What an address holds on [network]: [coins] of the network's own coin and each token of [catalogue] among [held],
+ * in the catalogue's order; the other tokens of [held] are only counted. Amounts are in smallest units, tokens' by
+ * contract.
  */
 internal fun known(
     network: Network,
@@ -54,9 +55,28 @@ internal fun known(
     held: Map<String, BigDecimal>,
     catalogue: TokenCatalogue,
 ): NetworkReading.Read {
+    val units = held.mapNotNull { (contract, units) -> catalogue.find(network, contract)?.let { it to units } }.toMap()
     val tokens = catalogue.of(network).mapNotNull { token ->
-        held[token.contract]?.let { Holding(token.coin, it, token.contract) }
+        units[token]?.let { Holding(token.coin, it.movePointLeft(token.coin.decimals), token.contract) }
     }
     val coin = Holding(network.coin, BigDecimal(coins, network.coin.decimals))
     return NetworkReading.Read(network, listOf(coin) + tokens, unlisted = held.size - tokens.size)
+}
+
+/** The most pages of an address's tokens that are read. */
+private const val PAGES = 10
+
+/**
+ * The tokens an address holds, by contract, in smallest units: [page] tells those from the one numbered so, at most
+ * [size] at a time, and is asked until it tells fewer. What an address holds none of is left out. More than [PAGES]
+ * pages fail as a `check`: a part of them must not be taken for all.
+ */
+internal fun paged(size: Int, page: (Int) -> List<Pair<String, BigDecimal>>): Map<String, BigDecimal> {
+    val held = LinkedHashMap<String, BigDecimal>()
+    repeat(PAGES) { number ->
+        val told = page(number * size)
+        told.forEach { (contract, units) -> held.merge(contract, units, BigDecimal::add) }
+        if (told.size < size) return held.filterValues { it.signum() > 0 }
+    }
+    error("more than ${PAGES * size} tokens")
 }

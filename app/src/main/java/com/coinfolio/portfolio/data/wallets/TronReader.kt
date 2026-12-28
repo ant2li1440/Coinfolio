@@ -38,14 +38,12 @@ class TronReader(private val transport: WalletTransport, private val catalogue: 
     private fun units(json: JSONObject, key: String): BigInteger =
         if (json.has(key)) json.whole(key) else BigInteger.ZERO
 
-    /** The TRC-20 tokens of [account], by contract: whole tokens of a known one, smallest units of another. */
+    /** The TRC-20 tokens of [account] in their smallest units, by contract. */
     private fun tokens(account: JSONObject): Map<String, BigDecimal> =
         account.optJSONArray("trc20")?.objects().orEmpty()
             .flatMap { entry -> entry.keys().asSequence().map { it to wholeOf(entry.getString(it), it) }.toList() }
             .filter { (_, units) -> units.signum() > 0 }
-            .associate { (contract, units) ->
-                contract to BigDecimal(units, catalogue.find(Network.TRON, contract)?.coin?.decimals ?: 0)
-            }
+            .associate { (contract, units) -> contract to BigDecimal(units) }
 
     /** [address] as TronGrid names an account: its payload in hex. */
     private fun hex(address: String): String =

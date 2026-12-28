@@ -63,6 +63,11 @@ class TokensTest {
                 "Dogecoin DOGECOIN DOGE dogecoin 8",
                 "Tron TRON TRX tron 6",
                 "XRP Ledger XRP XRP ripple 6",
+                "TON TON TON the-open-network 9",
+                "Cardano CARDANO ADA cardano 6",
+                "Sui SUI SUI sui 9",
+                "Aptos APTOS APT aptos 8",
+                "Starknet STARKNET STRK starknet 18",
             ),
             Network.entries.map { "${it.title} ${it.kind} ${it.coin.ticker} ${it.coin.priceId} ${it.coin.decimals}" },
         )

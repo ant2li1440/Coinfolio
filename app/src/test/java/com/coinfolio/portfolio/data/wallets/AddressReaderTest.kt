@@ -109,6 +109,46 @@ class AddressReaderTest {
         }
     }
 
+    /** So has each of these, whose recordings are answered in the order asked. */
+    @Test fun theNewestAddressesAreReadOnTheirNetworks() {
+        val expected = listOf(
+            Newest(
+                followed("UQABSTaF0A-Vq-fLE2wooBSuru2SvyE9GDq-7o3Fgi1six6U", AddressKind.TON),
+                listOf("ton-account", "ton-jettons"),
+                "TON 0.000000000",
+            ),
+            Newest(
+                followed("stake1u88m78vj7slcj06ehaux88exyaw3ysvqdeh66dwjc7e69xcy4y6ev", AddressKind.CARDANO),
+                listOf("koios-account", "koios-account-assets"),
+                "ADA 41.679169",
+            ),
+            Newest(
+                followed("0x2f7fe60029c6cea307f1b1ef07a42b6a41055b46c95379d5636143f7451b584e", AddressKind.SUI),
+                listOf("sui-coins-reply", "sui-stakes-reply"),
+                "SUI 105.657274956",
+            ),
+            Newest(
+                followed("0x799ba07d4f98882e5885be0156e812457e76211e8cb6fd47aeb221449580cd8e", AddressKind.APTOS),
+                listOf("aptos-coins-reply", "aptos-pools-reply", "aptos-stake-reply"),
+                "APT 14.08399837",
+            ),
+            Newest(
+                followed("0x01176a1bd84444c89232ec27754698e5d2e7e1a7f1539f12027f28b23ec9f3d8", AddressKind.STARKNET),
+                listOf("starknet-reply"),
+                "STRK 3201778.796507253055329060",
+            ),
+        )
+        for (newest in expected) {
+            val node = ScriptedNode(*newest.recordings.map { WalletSamples.text("$it.json") }.toTypedArray())
+            val reading = AddressReader(node, WalletSamples.catalogue) { AT }.read(newest.address).networks.single()
+            assertEquals(Network.of(newest.address.kind).single(), reading.network)
+            assertEquals(newest.coin, shown((reading as NetworkReading.Read).holdings).first())
+        }
+    }
+
+    /** An address with the recordings its network answers with, and its first holding. */
+    private class Newest(val address: FollowedAddress, val recordings: List<String>, val coin: String)
+
     /** Ethereum's node answers for Arbitrum and Base's times out: what the others showed is kept. */
     @Test fun aNetworkThatCannotBeReadDoesNotHideTheOthers() {
         val (ethereum, arbitrum, base) = WalletSamples.EVM

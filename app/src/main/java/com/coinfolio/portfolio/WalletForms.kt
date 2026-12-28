@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.DialogInterface
 import android.os.Bundle
 import androidx.annotation.StringRes
+import com.coinfolio.portfolio.data.wallets.AddressKind
 import com.coinfolio.portfolio.data.wallets.FollowedAddress
 import com.coinfolio.portfolio.data.wallets.Refusal
 import com.coinfolio.portfolio.data.wallets.Wallet
@@ -64,18 +65,21 @@ internal class WalletForms(
             ),
         )
         val session = host.sessionScope()
-        dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE) {
-            val result = if (session.isActive) repository.follow(address.text, name.text, wallet) else null
+        fun add(told: AddressKind?) {
+            val result = if (session.isActive) repository.follow(address.text, name.text, wallet, told) else null
             if (result == null || result is WalletBook.Follow.Followed) {
                 dialog.dismiss()
                 host.redraw()
                 if (result != null) followed()
             } else {
-                if (result is WalletBook.Follow.NotAnAddress && result.refusal in SECRETS) address.fill("")
+                val refused = (result as? WalletBook.Follow.NotAnAddress)?.refusal
+                if (refused in SECRETS) address.fill("")
+                if (refused == Refusal.UNCLEAR) NetworkQuestion(activity, host).ask({ address.fill("") }, ::add)
                 tint.tone = FormTone.NEGATIVE
-                status.setText(refusal(result))
+                status.setText(if (refused == Refusal.UNCLEAR) null else refusal(result))
             }
         }
+        dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE) { add(null) }
         host.showForm(dialog)
         kept.shown(dialog)
     }
@@ -174,6 +178,7 @@ internal class WalletForms(
         Refusal.TEST_NETWORK -> R.string.refused_test_network
         Refusal.HIDDEN -> R.string.refused_hidden
         Refusal.CHECKSUM -> R.string.refused_checksum
+        Refusal.UNCLEAR -> R.string.which_network_note
         Refusal.UNKNOWN -> R.string.refused_unknown
     }
 
