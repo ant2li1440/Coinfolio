@@ -24,7 +24,8 @@ import org.robolectric.annotation.GraphicsMode
  * Pages in the languages that change them most, pixel for pixel as the window shows them: in Hebrew and Arabic
  * mirrored whole (the tabs, the tables' columns, the arrows, the risk scale, the header picture) but for the charts,
  * where time runs from left to right, and the amounts, whose signs stay before them; in German with its longer words;
- * in Hindi with letters drawn together; in Japanese without spaces. Recorded in languages/.
+ * in Hindi with letters drawn together; in Japanese without spaces. Coins' logos are not loaded (the loader is
+ * closed), so a coin's sign is its letter, as before a logo comes. Recorded in languages/.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-hdpi")
@@ -45,6 +46,8 @@ class LanguageLookTest {
 
     private fun start(language: Language) {
         screen.start("light", language)
+        // A logo fetched from the network would come at any time.
+        (screen.fixture.get("logos") as CoinLogoLoader).close()
         // The header picture is another at each launch: always the same one here.
         LivingArt.setMode(screen.fixture.activity, LivingArt.MODE_FIXED)
     }
