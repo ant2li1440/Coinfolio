@@ -2,7 +2,6 @@ package com.coinfolio.portfolio.data
 
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.Exchanges.Credentials
-import com.coinfolio.portfolio.data.Exchanges.ExchangeException
 import com.coinfolio.portfolio.data.Exchanges.KeyNotReadOnly
 import com.coinfolio.portfolio.data.Exchanges.OKX
 import com.coinfolio.portfolio.data.Exchanges.STABLE
@@ -54,13 +53,19 @@ internal class OkxClient(private val c: Credentials) : Exchanges.Client {
         for (i in 0 until funding.length()) {
             funding.getJSONObject(i).let { add(it.optString("ccy"), it.number("bal")) }
         }
-        try {
-            val savings = signed("/api/v5/finance/savings/balance")
-            for (i in 0 until savings.length()) {
-                savings.getJSONObject(i).let { add(it.optString("ccy"), it.number("amt")) }
-            }
-        } catch (ignored: ExchangeException) {}
         return out
+    }
+
+    override fun earn(): List<EarnSource> = listOf(
+        EarnSource("savings") { signed("/api/v5/finance/savings/balance").rows().map(::savings) },
+    )
+
+    /** Coins lent out in Simple Earn. The "rate" among them is only the least the user would lend at, so no rate. */
+    private fun savings(row: JSONObject): EarnPosition {
+        val asset = row.optString("ccy")
+        return EarnPosition(
+            asset, row.number("amt"), EarnKind.FLEXIBLE, rewards = reward(asset, row.number("earnings")),
+        )
     }
 
     override fun prices(assets: Set<String>): Map<String, Double> {

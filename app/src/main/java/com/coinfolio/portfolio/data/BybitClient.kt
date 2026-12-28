@@ -53,13 +53,33 @@ internal class BybitClient(private val c: Credentials) : Exchanges.Client {
         for (i in 0 until unified.length()) out.add(unified.optJSONObject(i)?.optJSONArray("coin"), "walletBalance")
         out.add(signed("/v5/asset/transfer/query-account-coins-balance", "accountType=FUND").optJSONArray("balance"),
             "walletBalance")
-        // Earn is optional: an account without it, or a key without its permission, simply has none.
-        for (category in EARN) {
-            try {
-                out.add(signed("/v5/earn/position", "category=$category").optJSONArray("list"), "amount")
-            } catch (ignored: ExchangeException) {}
-        }
         return out
+    }
+
+    override fun earn(): List<EarnSource> = listOf(
+        EarnSource("FlexibleSaving") { positions("FlexibleSaving", EarnKind.FLEXIBLE) },
+        EarnSource("OnChain") { positions("OnChain", EarnKind.STAKING) },
+    )
+
+    /** The positions of an earn [category]; none in an account Bybit does not offer it to. */
+    private fun positions(category: String, kind: EarnKind): List<EarnPosition> {
+        if (offset == 0L) syncClock()
+        val list = try {
+            signed("/v5/earn/position", "category=$category").rows("list")
+        } catch (e: ExchangeException) {
+            if (e.code in NOT_OFFERED) emptyList() else throw e
+        }
+        return list.map { row ->
+            val asset = row.optString("coin")
+            // Coins in flexible savings come back at any time, whatever day the answer names.
+            val until = if (kind == EarnKind.FLEXIBLE) null else row.time("settlementTime")
+            val brought = maxOf(row.number("claimableYield"), row.number("totalPnl"))
+            val renews = row.optString("autoReinvest").ifEmpty { null }?.let { it == "Enable" }
+            EarnPosition(
+                asset, row.number("amount"), kind,
+                EarnTerms(until = until, renews = renews), reward(asset, brought),
+            )
+        }
     }
 
     /** Adds each row of [list] that names a coin and holds a positive [amount] of it. */
@@ -87,7 +107,11 @@ internal class BybitClient(private val c: Credentials) : Exchanges.Client {
     }
 
     companion object {
-        private val EARN = listOf("FlexibleSaving", "OnChain")
+        /** Bybit's codes for a product it does not offer this account, by its region or its kind. */
+        private val NOT_OFFERED = setOf("180004", "180024", "180027")
+
+        /** Bybit's code for a key without the permission a request needs: for the earn products, "Earn". */
+        const val NO_PERMISSION = "10005"
 
         /** Hex HMAC-SHA256 of the time, key, receive window and query, as Bybit's V5 API signs a GET. */
         fun signature(timestamp: String, key: String, query: String, secret: String) =

@@ -45,8 +45,8 @@ object Exchanges {
 
     class Credentials(val key: String, val secret: String, val passphrase: String = "")
 
-    /** A problem the user can act on; [message] is a Russian interface text. */
-    open class ExchangeException(message: String) : IOException(message)
+    /** A problem the user can act on; [message] is an interface text, [code] the exchange's own code of it, if any. */
+    open class ExchangeException(message: String, val code: String = "") : IOException(message)
 
     /** The key may do more than read: it is not used. */
     class KeyNotReadOnly(message: String) : ExchangeException(message)
@@ -55,7 +55,13 @@ object Exchanges {
         val value: Double? get() = price?.let { it * quantity }
     }
 
-    class Snapshot(val exchange: String, val at: Long, val balances: List<Balance>) {
+    /** [balances] are all the coins held, those in earn products too; [earn] tells of the latter once more. */
+    class Snapshot(
+        val exchange: String,
+        val at: Long,
+        val balances: List<Balance>,
+        val earn: List<EarnReading> = emptyList(),
+    ) {
         /** Sum of the priced balances; [unpriced] lists assets without a USD price. */
         val total: Double get() = balances.sumOf { it.value ?: 0.0 }
         val unpriced: List<String> get() = balances.filter { it.price == null }.map { it.asset }
@@ -203,6 +209,7 @@ object Exchanges {
                 } else {
                     UserTexts.get(R.string.exchange_http_error_code, title(exchange), status, code)
                 }) + (text?.let { ": $it" } ?: "") + ".",
+                code,
             )
         }
     }
@@ -213,8 +220,13 @@ object Exchanges {
     internal interface Client {
         /** Throws an ExchangeException the user can act on when the key is refused or allows more than reading. */
         fun verify()
+
+        /** The ordinary balances: without what [earn] tells of, unless the exchange counts it among them itself. */
         fun balances(): Map<String, Double>
         fun prices(assets: Set<String>): Map<String, Double>
+
+        /** The earn products that are read one by one; none where the balances hold them all. */
+        fun earn(): List<EarnSource> = emptyList()
     }
 
     /** The client of [exchange] with [credentials]. */
@@ -227,13 +239,17 @@ object Exchanges {
             else -> BinanceClient(credentials)
         }
 
-    /** What [client] holds, priced where it can be, the largest value first and the unpriced last. */
-    internal fun load(exchange: String, client: Client): Snapshot {
-        val balances = client.balances()
-        val prices = client.prices(balances.keys)
-        return Snapshot(exchange, System.currentTimeMillis(),
-            balances.map { (asset, quantity) -> Balance(asset, quantity, prices[asset]) }
-                .sortedByDescending { it.value ?: -1.0 })
+    /**
+     * What [client] holds, priced where it can be, the largest value first and the unpriced last. An earn product that
+     * does not answer is as [before] told.
+     */
+    internal fun load(exchange: String, client: Client, before: Snapshot? = null): Snapshot {
+        val held = client.holdings(System.currentTimeMillis(), before?.earn.orEmpty())
+        val prices = client.prices(held.balances.keys)
+        val balances = held.balances.map { (asset, quantity) -> Balance(asset, quantity, prices[asset]) }
+        return Snapshot(
+            exchange, System.currentTimeMillis(), balances.sortedByDescending { it.value ?: -1.0 }, held.earn,
+        )
     }
 
     /** Tickers counted as US dollars, at 1: dollars themselves and the coins pegged to them. */
@@ -248,15 +264,18 @@ object Exchanges {
         client(exchange, credentials).verify()
         ExchangeKeys.save(c, exchange, credentials)
         ExchangeKeyCheck(prefs(c)).passed(exchange)
-        return refresh(c, exchange)
+        // Nothing of the last snapshot is kept: the new key may be of another account.
+        return refresh(c, exchange, null)
     }
 
-    @JvmStatic fun refresh(c: Context, exchange: String): Snapshot {
+    @JvmStatic fun refresh(c: Context, exchange: String): Snapshot = refresh(c, exchange, last(c, exchange))
+
+    private fun refresh(c: Context, exchange: String, before: Snapshot?): Snapshot {
         val credentials = ExchangeKeys.load(c, exchange)
             ?: throw ExchangeException(UserTexts.get(R.string.exchange_not_connected, title(exchange)))
         val client = client(exchange, credentials)
         ExchangeKeyCheck(prefs(c)).again(exchange, client)
-        return load(exchange, client).also { keep(c, it) }
+        return load(exchange, client, before).also { keep(c, it) }
     }
 
     /** Keeps [snapshot] as what its exchange holds now, and in the exchange's history where it shows a change. */
@@ -361,7 +380,7 @@ object Exchanges {
                 put(JSONObject().put("asset", b.asset).put("quantity", b.quantity)
                     .put("price", b.price ?: JSONObject.NULL))
             }
-        })
+        }).put("earn", EarnJson.write(s.earn))
         prefs(c).edit().putString("snapshot/${s.exchange}", json.toString()).apply()
     }
 
@@ -373,7 +392,7 @@ object Exchanges {
                 val o = a.getJSONObject(i)
                 val price = if (o.isNull("price")) null else o.getDouble("price")
                 Balance(o.getString("asset"), o.getDouble("quantity"), price)
-            })
+            }, EarnJson.read(json.optJSONArray("earn")))
         } catch (e: JSONException) { null }
     }
 }

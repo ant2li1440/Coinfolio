@@ -229,7 +229,7 @@ class ExchangeConnectFieldsTest {
         assertEquals("Подключить Bybit", UiDialogs.title(form))
         val said = listOf(
             "На Bybit: Профиль → API → Создать новый ключ → Системный ключ API. " +
-                "Разрешения: «Только чтение» (Read-Only).",
+                "Разрешения: «Только чтение» (Read-Only). Отметьте и «Earn», если храните монеты в Earn.",
             "Ключ с правом торговли или вывода Coinfolio не примет.",
             "API Key",
             "Secret Key",

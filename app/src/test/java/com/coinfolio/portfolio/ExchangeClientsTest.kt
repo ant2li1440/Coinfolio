@@ -1,6 +1,9 @@
 package com.coinfolio.portfolio
 
+import com.coinfolio.portfolio.data.EarnKind
+import com.coinfolio.portfolio.data.EarnReading
 import com.coinfolio.portfolio.data.Exchanges
+import com.coinfolio.portfolio.data.holdings
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.URI
@@ -119,35 +122,101 @@ class ExchangeClientsTest {
             "/sapi/v1/asset/get-funding-asset",
             """[{"asset":"USDT","free":"50","locked":"1","freeze":"2"},{"asset":"SOL","free":"3"}]""",
         )
-        answer("/sapi/v1/simple-earn/flexible/position", """{"rows":[{"asset":"BTC","totalAmount":"1"}]}""")
-        answer("/sapi/v1/simple-earn/locked/position", """{"rows":[{"asset":"DOT","amount":"10"}]}""")
+        answer("/sapi/v1/simple-earn/flexible/position", """{"rows":[{"asset":"BTC","totalAmount":"1"}],"total":1}""")
+        answer("/sapi/v1/simple-earn/locked/position", """{"rows":[{"asset":"DOT","amount":"10"}],"total":1}""")
+        answer("/api/v3/ticker/price", """[{"symbol":"BTCUSDT","price":"60000"},{"symbol":"LDOUSDT","price":"2"}]""")
     }
+
+    /** What [exchange] holds now, its earn products not read [before]. */
+    private fun held(exchange: String, key: Exchanges.Credentials, before: List<EarnReading> = emptyList()) =
+        Exchanges.client(exchange, key).holdings(NOW, before)
 
     @Test fun binanceBalancesAddSpotFundingAndEarnLeavingOutReceiptsAndZeros() {
         binanceHoldings()
 
-        val held = Exchanges.client(Exchanges.BINANCE, binance).balances()
+        val held = held(Exchanges.BINANCE, binance).balances
 
         // LDBTC is the receipt for the flexible BTC counted from Simple Earn.
         assertEquals(listOf("BTC" to 1.75, "USDT" to 153.0, "SOL" to 3.0, "DOT" to 10.0), held.toList())
         assertEquals(
             listOf(
-                "GET /api/v3/time", "GET /api/v3/account", "POST /sapi/v1/asset/get-funding-asset",
-                "GET /sapi/v1/simple-earn/flexible/position", "GET /sapi/v1/simple-earn/locked/position",
+                "GET /api/v3/time", "GET /api/v3/account", "GET /api/v3/ticker/price",
+                "POST /sapi/v1/asset/get-funding-asset", "GET /sapi/v1/simple-earn/flexible/position",
+                "GET /sapi/v1/simple-earn/locked/position",
             ),
             sent.map { "${it.first} ${URI(it.second).path}" },
         )
         assertEquals("true", query(sent[1].second)["omitZeroBalances"])
-        assertEquals("100", query(sent[3].second)["size"])
+        assertEquals("100", query(sent[4].second)["size"])
     }
 
-    @Test fun binanceEarnThatCannotBeReadIsLeftOut() {
+    /** LDO is a coin of its own; LDLDO is the receipt for LDO in Simple Earn. */
+    @Test fun aCoinWhoseNameBeginsAsAReceiptsIsKept() {
         binanceHoldings()
+        answer(
+            "/api/v3/account",
+            """{"balances":[{"asset":"LDO","free":"7","locked":"0"},{"asset":"LDLDO","free":"5","locked":"0"}]}""",
+        )
+        answer("/sapi/v1/asset/get-funding-asset", "[]")
+        answer("/sapi/v1/simple-earn/flexible/position", """{"rows":[{"asset":"LDO","totalAmount":"5"}],"total":1}""")
+
+        assertEquals(listOf("LDO" to 12.0, "DOT" to 10.0), held(Exchanges.BINANCE, binance).balances.toList())
+    }
+
+    @Test fun binanceEarnThatCannotBeReadKeepsWhatItHeld() {
+        binanceHoldings()
+        val first = held(Exchanges.BINANCE, binance)
         answer("/sapi/v1/simple-earn/flexible/position", """{"code":-1002,"msg":"unauthorized"}""", status = 401)
 
-        val held = Exchanges.client(Exchanges.BINANCE, binance).balances()
+        val unknown = held(Exchanges.BINANCE, binance)
+        val kept = Exchanges.client(Exchanges.BINANCE, binance).holdings(NOW + 1, first.earn)
 
-        assertEquals(listOf("BTC" to 0.75, "USDT" to 153.0, "SOL" to 3.0), held.toList())
+        // Only the product that failed is missing, and it is told; the other one is read.
+        assertEquals(listOf("BTC" to 0.75, "USDT" to 153.0, "SOL" to 3.0, "DOT" to 10.0), unknown.balances.toList())
+        assertEquals(listOf(0L to "-1002", NOW to null), unknown.earn.map { it.at to it.failure })
+        assertEquals(first.balances, kept.balances)
+        assertEquals(listOf(NOW to "-1002", NOW + 1 to null), kept.earn.map { it.at to it.failure })
+    }
+
+    @Test fun binancePositionsAreReadPageByPage() {
+        binanceHoldings()
+        val path = "/sapi/v1/simple-earn/locked/position"
+        answers[path] = {
+            val page = query(sent.last().second).getValue("current").toInt()
+            val rows = List(if (page == 1) 100 else 20) { """{"asset":"DOT","amount":"1"}""" }
+            Exchanges.Reply(200, """{"rows":[${rows.joinToString(",")}],"total":120}""")
+        }
+
+        assertEquals(120.0, held(Exchanges.BINANCE, binance).balances.getValue("DOT"), 0.0)
+        assertEquals(listOf("1", "2"), sent.filter { path in it.second }.map { query(it.second)["current"] })
+    }
+
+    /** The answers are those of Binance's documentation. */
+    @Test fun binancePositionsTellTheirTerms() {
+        binanceHoldings()
+        answer(
+            "/sapi/v1/simple-earn/flexible/position",
+            """{"rows":[{"totalAmount":"75.46","latestAnnualPercentageRate":"0.02599895","asset":"USDT",""" +
+                """"cumulativeTotalRewards":"0.45459183","autoSubscribe":true}],"total":1}""",
+        )
+        answer(
+            "/sapi/v1/simple-earn/locked/position",
+            """{"rows":[{"positionId":123123,"asset":"AXS","amount":"122.09202928","purchaseTime":1646182276000,""" +
+                """"duration":"60","rewardAsset":"AXS","APY":"0.2032","rewardAmt":"5.17181528",""" +
+                """"boostRewardAsset":"BNB","totalBoostRewardAmt":"3.98","deliverDate":1651536000000,""" +
+                """"autoSubscribe":false}],"total":1}""",
+        )
+
+        val (flexible, locked) = held(Exchanges.BINANCE, binance).earn.map { it.positions.single() }
+
+        assertEquals(listOf(EarnKind.FLEXIBLE, EarnKind.LOCKED), listOf(flexible.kind, locked.kind))
+        assertEquals(listOf(0.02599895, null, null, true), flexible.terms.run { listOf(rate, since, until, renews) })
+        assertEquals(listOf("USDT" to 0.45459183), flexible.rewards.map { it.asset to it.amount })
+        assertEquals(
+            listOf(0.2032, 1_646_182_276_000L, 1_651_536_000_000L, false),
+            locked.terms.run { listOf(rate, since, until, renews) },
+        )
+        assertEquals(listOf("AXS" to 5.17181528, "BNB" to 3.98), locked.rewards.map { it.asset to it.amount })
     }
 
     @Test fun binancePricesComeFromUsdtPairsAndStablecoinsAreOneDollar() {
@@ -245,10 +314,12 @@ class ExchangeClientsTest {
         )
         answer("/api/v5/finance/savings/balance", """{"code":"0","data":[{"ccy":"USDT","amt":"5"}]}""")
 
-        assertEquals(listOf("BTC" to 0.75, "USDT" to 15.0), Exchanges.client(Exchanges.OKX, okx).balances().toList())
+        assertEquals(listOf("BTC" to 0.75, "USDT" to 15.0), held(Exchanges.OKX, okx).balances.toList())
 
         answer("/api/v5/finance/savings/balance", """{"code":"50120","msg":"no savings"}""")
-        assertEquals(listOf("BTC" to 0.75, "USDT" to 10.0), Exchanges.client(Exchanges.OKX, okx).balances().toList())
+        val failed = held(Exchanges.OKX, okx)
+        assertEquals(listOf("BTC" to 0.75, "USDT" to 10.0), failed.balances.toList())
+        assertEquals("50120", failed.earn.single().failure)
     }
 
     @Test fun okxErrorsSayWhatTheUserCanDo() {
@@ -295,5 +366,9 @@ class ExchangeClientsTest {
         assertEquals(listOf("A", "C", "B"), snapshot.balances.map { it.asset })
         assertEquals(listOf(10.0, 1.0, null), snapshot.balances.map { it.price })
         assertEquals(Exchanges.OKX, snapshot.exchange)
+    }
+
+    private companion object {
+        const val NOW = 1_800_000_000_000L
     }
 }
