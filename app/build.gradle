@@ -1,3 +1,7 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+
 plugins {
     id 'com.android.application'
     id 'com.google.gms.google-services'
@@ -250,6 +254,29 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'org.mockito:mockito-android:5.14.2'
+}
+
+// The libraries inside the released app, with those they bring, as Gradle's own lock files list them:
+// .github/workflows/security.yml asks OSV's database whether any has a known vulnerability.
+tasks.register('releaseLibraries') {
+    def libraries = configurations.named('releaseRuntimeClasspath').flatMap { it.incoming.resolutionResult.rootComponent }
+    def list = layout.buildDirectory.file('release-libraries/gradle.lockfile')
+    inputs.property('libraries', libraries.map { ReleaseLibraries.of(it) })
+    outputs.file(list)
+    doLast { list.get().asFile.text = inputs.properties.libraries.collect { "$it=releaseRuntimeClasspath\n" }.join() }
+}
+
+class ReleaseLibraries {
+    static List<String> of(ResolvedComponentResult root) {
+        def seen = [] as Set, left = [root], found = [] as TreeSet
+        while (left) {
+            def one = left.pop()
+            if (!seen.add(one.id)) continue
+            if (one.id instanceof ModuleComponentIdentifier) found.add("$one.id.group:$one.id.module:$one.id.version".toString())
+            one.dependencies.each { if (it instanceof ResolvedDependencyResult) left.add(it.selected) }
+        }
+        found as List<String>
+    }
 }
 
 // Coverage of the money models (pure Java/Kotlin, no Android) by the unit tests.
