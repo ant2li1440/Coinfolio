@@ -10,6 +10,7 @@ import java.util.Locale
 internal object CardanoAddress {
     private const val PAYMENT = "addr"
     private const val ACCOUNT = "stake"
+    private const val TEST = "_test"
     private const val KIND_SHIFT = 4
     private const val NETWORK = 0xf
     private const val BYTE = 0xff
@@ -20,12 +21,16 @@ internal object CardanoAddress {
     private const val SINGLE = 1 + HASH
     private const val DOUBLE = 1 + 2 * HASH
 
-    /** The kinds of addresses, by the first byte's upper half: with an account's key, with an account's script… */
-    private val WITH_KEY = 0..1
-    private val WITH_SCRIPT = 2..3
-    private val POINTING = 4..5
-    private val ALONE = 6..7
-    private val ACCOUNTS = 14..15
+    /**
+     * The kinds of addresses, by the first byte's upper half: from 0 with an account's key, from [WITH_SCRIPT] with an
+     * account's script, from [POINTING] with the place an account was written at, from [ALONE] with none, from
+     * [LEGACY] of the oldest wallets, written otherwise; from [ACCOUNTS] the accounts themselves.
+     */
+    private const val WITH_SCRIPT = 2
+    private const val POINTING = 4
+    private const val ALONE = 6
+    private const val LEGACY = 8
+    private const val ACCOUNTS = 14
 
     /** The first byte of an account of a key, and of a script. */
     private const val KEY_ACCOUNT: Byte = 0xe1.toByte()
@@ -41,7 +46,7 @@ internal object CardanoAddress {
         val prefix = lower.substringBefore('1')
         val followed = Bech32.bytes(prefix, lower)?.let { followed(prefix, lower, it) }
         return when {
-            prefix.endsWith("_test") -> AddressCheck.Refused(Refusal.TEST_NETWORK)
+            prefix.endsWith(TEST) -> AddressCheck.Refused(Refusal.TEST_NETWORK)
             followed == null -> AddressCheck.Refused(Refusal.CHECKSUM)
             else -> AddressCheck.Valid(AddressKind.CARDANO, followed)
         }
@@ -52,16 +57,22 @@ internal object CardanoAddress {
 
     /** The account of the address of [bytes] written as [lower], or itself; null for bytes that are no address. */
     private fun followed(prefix: String, lower: String, bytes: ByteArray): String? {
-        val first = bytes.firstOrNull()?.toInt()?.and(BYTE) ?: return null
+        val first = bytes.firstOrNull()?.toInt()?.and(BYTE)?.takeIf { it and NETWORK == MAIN } ?: return null
         val kind = first shr KIND_SHIFT
-        val payment = prefix == PAYMENT && first and NETWORK == MAIN
-        val account = if (kind in WITH_KEY) KEY_ACCOUNT else SCRIPT_ACCOUNT
-        return when {
-            payment && kind in WITH_KEY.first..WITH_SCRIPT.last && bytes.size == DOUBLE ->
-                Bech32.encode(ACCOUNT, byteArrayOf(account) + bytes.copyOfRange(SINGLE, DOUBLE))
-            payment && (kind in ALONE && bytes.size == SINGLE || kind in POINTING && bytes.size > SINGLE) -> lower
-            prefix == ACCOUNT && kind in ACCOUNTS && first and NETWORK == MAIN && bytes.size == SINGLE -> lower
-            else -> null
+        return if (prefix == PAYMENT) {
+            payment(kind, lower, bytes)
+        } else {
+            lower.takeIf { kind >= ACCOUNTS && bytes.size == SINGLE }
         }
+    }
+
+    private fun payment(kind: Int, lower: String, bytes: ByteArray): String? = when {
+        kind < POINTING && bytes.size == DOUBLE -> {
+            val account = if (kind < WITH_SCRIPT) KEY_ACCOUNT else SCRIPT_ACCOUNT
+            Bech32.encode(ACCOUNT, byteArrayOf(account) + bytes.copyOfRange(SINGLE, DOUBLE))
+        }
+        kind in POINTING until ALONE && bytes.size > SINGLE -> lower
+        kind in ALONE until LEGACY && bytes.size == SINGLE -> lower
+        else -> null
     }
 }

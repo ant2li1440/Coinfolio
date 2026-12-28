@@ -23,7 +23,10 @@ internal object SecretTexts {
     private val XRP_SEED = Regex("s(Ed)?[1-9A-HJ-NP-Za-km-z]{28}")
 
     /** The private keys that say so themselves: Sui's, Aptos's and Cardano's. */
-    private val NAMED = Regex("suiprivkey1.+|(ed25519|secp256k1)-priv-.+|(xprv|[a-z0-9_]+_x?sk)1.+", RegexOption.IGNORE_CASE)
+    private val NAMED = Regex(
+        "suiprivkey1.+|(ed25519|secp256k1)-priv-.+|(xprv|[a-z0-9_]+_x?sk)1.+",
+        RegexOption.IGNORE_CASE,
+    )
 
     /** The XRP Ledger's secret numbers: eight rows of six digits, lettered or not. */
     private const val XRP_ROWS = 8

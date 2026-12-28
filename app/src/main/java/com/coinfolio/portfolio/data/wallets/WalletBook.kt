@@ -106,10 +106,11 @@ class WalletBook(private val store: Store) {
 
     /**
      * Follows the address [typed] under [name] as an address of [wallet], if it is a public address and is not
-     * followed yet.
+     * followed yet; [told] is the network its owner said it is of, as [WalletAddresses.check] takes it.
      */
-    @Synchronized fun follow(typed: String, name: String, wallet: Wallet = Wallet.OTHER): Follow {
-        val check = WalletAddresses.check(typed)
+    @Synchronized
+    fun follow(typed: String, name: String, wallet: Wallet = Wallet.OTHER, told: AddressKind? = null): Follow {
+        val check = WalletAddresses.check(typed, told)
         if (check is AddressCheck.Refused) return Follow.NotAnAddress(check.refusal)
         val valid = check as AddressCheck.Valid
         val title = name.trim()

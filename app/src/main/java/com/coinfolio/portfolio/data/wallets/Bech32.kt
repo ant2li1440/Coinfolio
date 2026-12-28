@@ -52,7 +52,9 @@ internal class Bech32 private constructor() {
         /** [bytes] in Bech32 after [hrp]. */
         fun encode(hrp: String, bytes: ByteArray): String {
             val bits = bytes.flatMap { byte -> (BYTE_BITS - 1 downTo 0).map { byte.toInt() shr it and 1 } }
-            val words = bits.chunked(GROUP) { group -> (0 until GROUP).fold(0) { w, i -> w * 2 + (group.getOrNull(i) ?: 0) } }
+            val words = bits.chunked(GROUP) { group ->
+                (0 until GROUP).fold(0) { word, place -> word * 2 + (group.getOrNull(place) ?: 0) }
+            }
             val sum = polymod(hrp, words + List(CHECKSUM) { 0 }) xor BECH32_SUM
             val check = (CHECKSUM - 1 downTo 0).map { sum shr GROUP * it and GROUP_MASK }
             return hrp + SEPARATOR + (words + check).map { CHARSET[it] }.joinToString("")

@@ -413,7 +413,7 @@
     <string name="other_wallet">Another wallet</string>
     <string name="hardware_wallets_intro">A hardware wallet is added by a public address: the device itself, its recovery phrase and keys are not needed. Copy the address in the wallet\'s app, under “Receive”.</string>
     <string name="wallet_apps_intro">A wallet app is added by a public address — no recovery phrase, no keys. Copy the address in the wallet: the “Receive” button, or the address under the account\'s name.</string>
-    <string name="wallets_how_read">Coinfolio reads the balances of Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP and nine Ethereum networks from the networks\' public nodes, straight from this phone. On the Ethereum networks it sees the largest coins\' tokens: a rare token may not be shown. The addresses are kept on this phone only.</string>
+    <string name="wallets_how_read">Coinfolio reads the balances of twenty networks — Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet and nine Ethereum networks — from their public nodes, straight from this phone. On the Ethereum networks and Starknet it sees the largest coins\' tokens: a rare token may not be shown. The addresses are kept on this phone only.</string>
     <string name="bitcoin_many_addresses">A Bitcoin wallet often keeps its coins on several addresses at once. Coinfolio sees only the addresses added here, so the sum can be less than in the wallet itself.</string>
     <string name="no_addresses">No addresses</string>
     <plurals name="addresses_followed">
@@ -444,7 +444,7 @@
     <string name="follow">Follow</string>
     <string name="address_hint">Address</string>
     <string name="address_name_hint">Name, if you like</string>
-    <string name="follow_address_steps">Paste a public address: Coinfolio tells its network by itself. Bitcoin, Ethereum (the same one serves Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea and zkSync), Solana, Litecoin, Dogecoin, Tron and XRP will do.</string>
+    <string name="follow_address_steps">Paste a public address: Coinfolio tells its network by itself. Bitcoin, Ethereum (the same one serves Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea and zkSync), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (one address of the account is enough), Sui, Aptos and Starknet will do.</string>
     <string name="never_secret">Never type a recovery phrase or a private key: whoever knows them owns the wallet. Coinfolio will not take them.</string>
     <string name="address_not_kept">Paste the address once more: what is typed in this field is not kept when the screen is made again.</string>
     <string name="refused_empty">Paste an address.</string>
@@ -454,6 +454,8 @@
     <string name="refused_test_network">This is a test network address: its coins are worth nothing.</string>
     <string name="refused_hidden">This is a hidden Litecoin address (MWEB): only its owner can see the balance. Paste an ordinary one: it starts with ltc1, L or M.</string>
     <string name="refused_checksum">The address has a typo: its checksum does not match.</string>
+    <string name="which_network">Which network is this address on?</string>
+    <string name="which_network_note">Sui, Aptos and Starknet write their addresses this way — and a private key looks exactly the same. If you copied a key, tap “Cancel” and clear it from the clipboard.</string>
     <string name="refused_unknown">This is not an address on a network Coinfolio reads.</string>
     <string name="already_followed">This address is already on the list.</string>
     <plurals name="address_name_too_long">

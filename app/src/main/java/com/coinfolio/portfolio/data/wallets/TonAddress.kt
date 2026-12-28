@@ -1,7 +1,6 @@
 package com.coinfolio.portfolio.data.wallets
 
 import java.util.Base64
-import java.util.Locale
 
 /**
  * An address on TON: a workchain (0, or −1 for the masterchain) and 32 bytes. People and wallets write it in Base64
@@ -48,7 +47,7 @@ internal class TonAddress private constructor(
             val raw = RAW.matchEntire(text)
             return when {
                 raw != null -> {
-                    val hash = raw.groupValues[2].lowercase(Locale.ROOT).chunked(2) { it.toString().toInt(HEX).toByte() }
+                    val hash = raw.groupValues[2].chunked(2) { it.toString().toInt(HEX).toByte() }
                     TonAddress(raw.groupValues[1].toByte(), hash.toByteArray())
                 }
                 WRITTEN.matches(text) -> written(text)
