@@ -278,10 +278,10 @@ internal fun Balance(line: BalanceLine, c: ExchangesColors, touch: KitColors? = 
     KitHairline(c.line)
 }
 
-/** The four texts of a balance, in [ink] and, under them, in [muted]; [row] tells what the row does. */
+/** The four texts of a balance, in [ink] and, under them, in [muted]; [modifier] tells what the row does. */
 @Composable
-internal fun BalanceText(line: BalanceLine, ink: Int, muted: Int, row: Modifier = Modifier) {
-    Row(Modifier.fillMaxWidth().then(row).padding(vertical = kitPixels(BALANCE_DP))) {
+internal fun BalanceText(line: BalanceLine, ink: Int, muted: Int, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(vertical = kitPixels(BALANCE_DP))) {
         Column(Modifier.weight(1f)) {
             KitLabel(line.asset, kitType(14.sp, bold = true), ink)
             KitLabel(line.quantity, kitType(12.sp), muted)

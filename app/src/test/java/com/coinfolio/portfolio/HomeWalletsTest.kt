@@ -187,6 +187,20 @@ class HomeWalletsTest {
         assertTrue("Nor a wallet of another portfolio", texts(home()).contains(Formats.money(COINS)))
     }
 
+    /** «Аналитика» → «Состав» says what part of the portfolio the wallet holds. */
+    @Test fun theAnalyticsSayWhatTheWalletHolds() {
+        followAndRead()
+        repository.change { it.count("1", WalletPlace(null)) }
+        fixture.set("selectedSection", "analytics")
+        fixture.invoke("render")
+        idle()
+        assertTrue(control(page(), "Состав")!!.click())
+        idle()
+        val said = UiNodes.descriptions(page())
+        val part = Formats.percent(WORTH / (COINS + WORTH) * 100)
+        assertTrue(said.toString(), said.contains("Ledger: ${Formats.money(WORTH)}, $part"))
+    }
+
     /** The coin's page lists the wallet as it lists an exchange; a tap opens the wallet's page. */
     @Test fun theCoinsPageListsTheWalletThatHoldsIt() {
         followAndRead()
