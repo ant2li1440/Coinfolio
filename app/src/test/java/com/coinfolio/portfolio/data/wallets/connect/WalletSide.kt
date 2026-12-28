@@ -8,6 +8,11 @@ import org.json.JSONObject
 
 /** The wallet's side of a connection in a test: reads what this app asks with a link, and answers it as wallets do. */
 internal object WalletSide {
+    /** What the wallets of the tests are told of the app that asks. */
+    val CARD = AppCard(
+        "The app", "An app", "https://app.test/", "https://app.test/icon.png", "https://app.test/m.json",
+    )
+
     private val keys = ConnectionKeys(ByteArray(32) { (it + 1).toByte() })
     private val nonce = ByteArray(24) { it.toByte() }
 

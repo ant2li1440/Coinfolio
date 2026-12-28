@@ -41,8 +41,11 @@ import com.coinfolio.portfolio.data.wallets.WalletBook
 import com.coinfolio.portfolio.data.wallets.WalletPricing
 import com.coinfolio.portfolio.data.wallets.WalletRepository
 import com.coinfolio.portfolio.data.wallets.connect.AppCard
+import com.coinfolio.portfolio.data.wallets.connect.SocketLine
 import com.coinfolio.portfolio.data.wallets.connect.TonBridge
 import com.coinfolio.portfolio.data.wallets.connect.WalletConnector
+import com.coinfolio.portfolio.data.wallets.connect.WalletRelay
+import com.coinfolio.portfolio.data.wallets.connect.WalletServers
 import com.google.firebase.auth.FirebaseAuth
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
@@ -184,22 +187,31 @@ class AppContainer(context: Context) {
     /** Asks the wallets' apps for public addresses; the connection under way is kept encrypted, like the addresses. */
     val walletConnector: WalletConnector get() = walletConnectorOverride ?: liveWalletConnector
     private val liveWalletConnector: WalletConnector by lazy {
-        walletConnector(Dispatchers.IO) { url -> TonBridge(url, HttpWalletTransport()) }
+        val app = BuildConfig.APPLICATION_ID
+        val relay = BuildConfig.WALLETCONNECT_PROJECT_ID.takeIf { it.isNotEmpty() }
+            ?.let { project -> WalletRelay(WalletRelay.LIVE, project, app) { url -> SocketLine(url) } }
+        walletConnector(Dispatchers.IO, WalletServers(relay) { url -> TonBridge(url, HttpWalletTransport()) })
     }
     private var walletConnectorOverride: WalletConnector? = null
 
-    /** Tests that must not reach the wallets' bridges put bridges of their own here. */
+    /** Tests that must not reach the servers the wallets answer at put [servers] of their own here. */
     @VisibleForTesting
-    fun replaceWalletBridges(io: CoroutineDispatcher, bridge: (String) -> TonBridge) {
-        walletConnectorOverride = walletConnector(io, bridge)
+    fun replaceWalletServers(io: CoroutineDispatcher, servers: WalletServers) {
+        walletConnectorOverride = walletConnector(io, servers)
     }
 
-    private fun walletConnector(io: CoroutineDispatcher, bridge: (String) -> TonBridge) =
+    private fun walletConnector(io: CoroutineDispatcher, servers: WalletServers) =
         WalletConnector(
             SealedText(PreferenceText(app, WALLETS, "connection")) { SealedText.phoneKey(WALLETS) },
-            AppCard("Coinfolio", WALLET_SITE, WALLET_SITE + "tonconnect-manifest.json"),
+            AppCard(
+                "Coinfolio",
+                "Crypto portfolio tracker, read only",
+                WALLET_SITE,
+                WALLET_SITE + "icon.png",
+                WALLET_SITE + "tonconnect-manifest.json",
+            ),
             io,
-            bridge = bridge,
+            servers = servers,
         )
 
     /** The price and portfolio alerts set on this phone (checked by [PriceAlertWork]); forgotten with the account. */

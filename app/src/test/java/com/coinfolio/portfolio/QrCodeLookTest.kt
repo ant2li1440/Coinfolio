@@ -9,9 +9,13 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.wallets.HttpWalletTransport
+import com.coinfolio.portfolio.data.wallets.connect.Protocol
+import com.coinfolio.portfolio.data.wallets.connect.RelaySide
 import com.coinfolio.portfolio.data.wallets.connect.TonBridge
 import com.coinfolio.portfolio.data.wallets.connect.TonConnect
 import com.coinfolio.portfolio.data.wallets.connect.WalletApp
+import com.coinfolio.portfolio.data.wallets.connect.WalletConnect
+import com.coinfolio.portfolio.data.wallets.connect.WalletServers
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.ReaderException
@@ -55,9 +59,10 @@ class QrCodeLookTest {
 
     /** No bridge is asked: nobody answers the codes of this test. */
     @Before
-    fun noBridge() = AppContainer.of(activity).replaceWalletBridges(StandardTestDispatcher()) { url ->
-        TonBridge(url, HttpWalletTransport())
-    }
+    fun noBridge() = AppContainer.of(activity).replaceWalletServers(
+        StandardTestDispatcher(),
+        WalletServers(RelaySide().relay()) { url -> TonBridge(url, HttpWalletTransport()) },
+    )
 
     /** Closes what the test opened and lets Compose finish (see InsightsScreenTest). */
     @After fun close() {
@@ -69,13 +74,13 @@ class QrCodeLookTest {
     }
 
     @Test fun theCodeIsReadFromTheScreenInBothThemes() {
-        for (theme in listOf("light", "dark")) for (app in TON_APPS) read(app, theme)
+        for (theme in listOf("light", "dark")) for (app in APPS) read(app, theme)
     }
 
     @Config(qualifiers = "w320dp-h480dp-hdpi")
     @Test
     fun theCodeIsReadFromASmallScreen() {
-        for (app in TON_APPS) read(app, "light")
+        for (app in APPS) read(app, "light")
     }
 
     private fun read(app: WalletApp, theme: String) {
@@ -93,7 +98,11 @@ class QrCodeLookTest {
         }
         val said = FRAMES.firstNotNullOfOrNull { (scale, turn) -> seen(picture, scale, turn) }.orEmpty()
         val pending = AppContainer.of(activity).walletConnector.pending!!
-        assertTrue(said, said.contains("id=${TonConnect(pending.keys).box}"))
+        val asked = when (app.protocol) {
+            is Protocol.WalletConnect -> WalletConnect(pending.keys, pending.began).uri()
+            else -> "id=${TonConnect(pending.keys).box}"
+        }
+        assertTrue(said, said.contains(asked))
     }
 
     /** What the code in [picture] says, seen [scale] times as large and [turn]ed by so many degrees; null if unread. */
@@ -127,7 +136,7 @@ class QrCodeLookTest {
     }
 
     private companion object {
-        val TON_APPS = listOf(WalletApp.TONKEEPER, WalletApp.SAFEPAL, WalletApp.OKX)
+        val APPS = listOf(WalletApp.TONKEEPER, WalletApp.SAFEPAL, WalletApp.OKX, WalletApp.RABBY)
 
         /**
          * How a camera may see the code, one frame after another: ZXing cannot read about one code in thirty from a

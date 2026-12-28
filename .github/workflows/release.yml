@@ -76,6 +76,8 @@ jobs:
           COINFOLIO_PLAY_SERVICE_ACCOUNT_JSON: ${{ env.MODE == 'publish' && secrets.COINFOLIO_PLAY_SERVICE_ACCOUNT_JSON || '' }}
           COINFOLIO_PLAY_RELEASE_STATUS: ${{ vars.COINFOLIO_PLAY_RELEASE_STATUS }}
           PRICE_PROXY_URL: ${{ vars.PRICE_PROXY_URL }}
+          # The app's Project ID at WalletConnect; unset, its wallets are connected by their addresses.
+          WALLETCONNECT_PROJECT_ID: ${{ vars.WALLETCONNECT_PROJECT_ID }}
         run: bash .github/scripts/build-release.sh "--$MODE"
 
       - name: Upload the AAB (for Google Play)

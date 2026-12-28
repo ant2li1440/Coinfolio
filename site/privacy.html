@@ -54,7 +54,9 @@ Solana (solana.com), Litecoin (litecoinspace.org), Dogecoin (blockcypher.com), T
 вашего согласия в нём. Ничего другого Coinfolio не просит: ни подписи, ни прав на монеты. Кошельки TON отвечают через
 свой сервер (tonapi.io, safepal.com или okx.com): он видит IP-адрес телефона и случайный номер соединения, а сам ответ
 зашифрован для вашего телефона. Trezor Suite передаёт адреса и открытые ключи первых счетов ссылкой внутри телефона,
-минуя интернет.</li>
+минуя интернет. MetaMask, Trust Wallet, Ledger, Tangem, Rabby и BitBox отвечают через сервер WalletConnect
+(walletconnect.org): он видит IP-адрес телефона, название приложения Coinfolio и случайный номер соединения, а вопрос и
+ответ зашифрованы. Соединение закрывается сразу после ответа.</li>
 <li><b>Проверка подлинности приложения.</b> Прокси цен отвечает только настоящему приложению. Для этого используются
 Firebase App Check и Google Play Integrity: Google проверяет, что запрос пришёл от приложения из Google Play
 на настоящем устройстве.</li>
@@ -147,7 +149,9 @@ the service can guess that they belong to one wallet. The list of addresses and 
 you agree there. Coinfolio asks for nothing else: no signature, no rights over your coins. TON wallets answer through
 their own server (tonapi.io, safepal.com or okx.com): it sees the phone's IP address and a random connection number, and
 the answer itself is encrypted for your phone. Trezor Suite shares the addresses and public keys of the first accounts
-by a link inside the phone, not over the internet.</li>
+by a link inside the phone, not over the internet. MetaMask, Trust Wallet, Ledger, Tangem, Rabby and BitBox answer
+through WalletConnect's server (walletconnect.org): it sees the phone's IP address, the name of the Coinfolio app and a
+random connection number; the question and the answer are encrypted. The connection is closed right after the answer.</li>
 <li><b>App authenticity check.</b> The price proxy answers only the genuine app. For this the app uses Firebase App
 Check with Google Play Integrity: Google checks that the request comes from the app installed from Google Play on a
 real device.</li>

@@ -549,7 +549,13 @@
     <string name="connect_app_agree">Подтвердите в нём подключение. Передаётся только адрес: подписывать ничего не нужно.</string>
     <string name="connect_app_back">Вернитесь сюда: Coinfolio сам найдёт монеты по этому адресу и покажет их.</string>
     <string name="connect_trezor_agree">Подключите Trezor к телефону и разрешите в Trezor Suite передать публичные ключи счетов. По ним видны монеты, а потратить их нельзя.</string>
-    <string name="connect_trezor_back">Вернитесь сюда: Coinfolio сам найдёт монеты на этих счетах и покажет их.</string>
+    <string name="connect_accounts_back">Вернитесь сюда: Coinfolio сам найдёт монеты на этих счетах и покажет их.</string>
+    <!-- WalletConnect: the wallet's app opened by a link, or by a code (%1$s: the button that shows it; the wallet). -->
+    <string name="connect_accounts_agree">Выберите в нём счета и подтвердите подключение. Передаются только адреса: подписывать ничего не нужно.</string>
+    <string name="connect_code_open">Нажмите «%1$s»: появится код для кошелька.</string>
+    <string name="connect_code_take">Отсканируйте его приложением %1$s. Если оно на этом же телефоне, скопируйте ссылку под кодом и вставьте её там.</string>
+    <string name="accounts_told">%1$s передаёт адреса Ethereum и восьми совместимых сетей, а если есть — Solana и Tron. Bitcoin и другие монеты добавьте вручную. Кошелёк может показать общий список разрешений WalletConnect: Coinfolio не отправляет запросов на подпись и закрывает подключение, как только получит адреса.</string>
+    <string name="relay_unreachable">Сервер WalletConnect не ответил. Проверьте интернет и попробуйте ещё раз или добавьте адрес вручную.</string>
     <string name="trezor_tells">Trezor Suite передаёт первые счета Bitcoin, Litecoin и Ethereum вместе с совместимыми с ним сетями. Другие счета и монеты добавьте вручную.</string>
     <string name="app_link_taken">Ссылки Coinfolio открывает ещё одно приложение на этом телефоне: оно могло бы увидеть ключи ваших счетов. Удалите его или добавьте счета вручную.</string>
     <!-- %1$s: the wallet, %2$s: the network, "Solana". -->
@@ -558,6 +564,8 @@
     <string name="connect_address_of">Подключить адрес %1$s</string>
     <string name="connect_by_qr">Показать QR-код</string>
     <string name="qr_steps">Откройте %1$s на другом телефоне и отсканируйте этот код.</string>
+    <string name="qr_same_phone">%1$s на этом же телефоне? Скопируйте ссылку и вставьте её там, где кошелёк сканирует коды.</string>
+    <string name="copy_link">Скопировать ссылку</string>
     <string name="qr_said">QR-код для %1$s</string>
     <string name="waiting_for_wallet">Ждём ответа %1$s…</string>
     <string name="app_missing_title">Нет приложения %1$s</string>

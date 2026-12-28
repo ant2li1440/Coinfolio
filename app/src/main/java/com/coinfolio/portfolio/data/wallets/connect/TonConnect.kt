@@ -88,15 +88,7 @@ class TonConnect(private val keys: ConnectionKeys) {
 
         /** TON Connect's code for «the user declined the connection». */
         const val REFUSED = 300
-        const val KEY_BYTES = 32
-        const val HEX = 16
 
         fun encoded(text: String): String = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
-
-        fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
-
-        fun unhex(text: String): ByteArray? = text.takeIf { it.length == KEY_BYTES * 2 }
-            ?.takeIf { it.all { char -> char in '0'..'9' || char in 'a'..'f' || char in 'A'..'F' } }
-            ?.chunked(2)?.map { it.toInt(HEX).toByte() }?.toByteArray()
     }
 }

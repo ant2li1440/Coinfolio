@@ -55,6 +55,16 @@ if (!(priceProxyUrl ==~ /(https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?(\/[A-Za-z0-9._~
     throw new GradleException('PRICE_PROXY_URL must be an https address of a host, maybe with a path, or empty.')
 }
 
+// The app's Project ID at WalletConnect (dashboard.walletconnect.com), which its relay lets the app in by: the Gradle
+// property coinfolio.walletConnectProject or the WALLETCONNECT_PROJECT_ID environment variable (in CI, the repository
+// variable). It is no secret: every app that connects carries its own, and it is bound to the app's id there. Without
+// it the wallets that are asked by WalletConnect are connected by their addresses alone, as before.
+def walletConnectProject = (findProperty('coinfolio.walletConnectProject') ?:
+    System.getenv('WALLETCONNECT_PROJECT_ID') ?: '').toString().trim()
+if (!(walletConnectProject ==~ /([0-9a-f]{32})?/)) {
+    throw new GradleException('WALLETCONNECT_PROJECT_ID must be 32 hexadecimal letters or empty.')
+}
+
 android {
     namespace 'com.coinfolio.portfolio'
     compileSdk 35
@@ -67,6 +77,7 @@ android {
         versionName '3.2.2'
         testInstrumentationRunner 'com.coinfolio.portfolio.RussianTestRunner'
         buildConfigField 'String', 'PRICE_PROXY_URL', "\"$priceProxyUrl\""
+        buildConfigField 'String', 'WALLETCONNECT_PROJECT_ID', "\"$walletConnectProject\""
     }
     if (ciDebugKeystore) {
         signingConfigs {
@@ -205,6 +216,8 @@ dependencies {
     implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
     // Draws the QR codes that ask a wallet on another phone for its address (QrCode).
     implementation 'com.google.zxing:core:3.5.4'
+    // The web socket to WalletConnect's relay (SocketLine): Android has none of its own.
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.google.guava:guava:33.3.1-android'
     implementation 'androidx.documentfile:documentfile:1.0.1'
     // New screens are written in Kotlin with Jetpack Compose and embedded one by one.
@@ -223,6 +236,7 @@ dependencies {
     implementation 'androidx.core:core-splashscreen:1.0.1'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
     testImplementation platform('androidx.compose:compose-bom:2024.12.01')
     testImplementation 'androidx.compose.ui:ui-test-junit4'
     // Real org.json for JVM unit tests; android.jar only ships stubs.

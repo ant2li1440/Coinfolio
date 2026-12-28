@@ -68,6 +68,8 @@ jobs:
           COINFOLIO_DEBUG_CERT_SHA256: ${{ vars.COINFOLIO_DEBUG_CERT_SHA256 }}
           # The price proxy's address (proxy/README.md); unset, the APKs ask CoinGecko themselves.
           PRICE_PROXY_URL: ${{ vars.PRICE_PROXY_URL }}
+          # The app's Project ID at WalletConnect; unset, its wallets are connected by their addresses.
+          WALLETCONNECT_PROJECT_ID: ${{ vars.WALLETCONNECT_PROJECT_ID }}
         run: bash .github/scripts/build-signed-debug.sh --with-android-test
 
       - name: Upload debug APK
