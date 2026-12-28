@@ -33,6 +33,7 @@ final class AccountSwitch {
             DailySummary.clear(a);
             Exchanges.clearAll(a);
             AppContainer.of(a).getWalletRepository().forgetAll();
+            AppContainer.of(a).getWalletConnector().cancel();
             AppContainer.of(a).getAlerts().forgetAll();
             PriceAlertWork.schedule(a);
         }
@@ -98,6 +99,8 @@ final class AccountSwitch {
             });
             account.ledger.start();
             a.held.start();
+            // An answer of a wallet's app may have come while this one was closed.
+            a.pages.wallets().getConnection().resumed();
         }
     }
 

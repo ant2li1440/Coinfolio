@@ -39,8 +39,9 @@ import org.robolectric.annotation.GraphicsMode
  * «Биржи и кошельки» in the real MainActivity as it is drawn, every pixel of the window, where the page of the
  * exchanges (PageLookTest, ExchangesPageLookTest) does not show it: the tab of the hardware wallets with none
  * connected, the tab of the wallet apps with a MetaMask connected and read, what the search finds in all three tabs,
- * and a search that finds nothing; the page that connects a Ledger, and the page of the MetaMask with two addresses,
- * its top and its end. In the light and dark themes and in English; each picture is recorded in connections/.
+ * and a search that finds nothing; the pages that connect a Ledger by hand, a Tonkeeper through its app, and a
+ * SafePal, whose app tells one address of many; and the page of the MetaMask with two addresses, its top and its end.
+ * In the light and dark themes and in English; each picture is recorded in connections/.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w393dp-h852dp-xxhdpi")
@@ -180,6 +181,8 @@ class ConnectionsPageLookTest {
             Scene("found", tab = 0, query = "x"),
             Scene("nothing found", tab = 0, query = "zzz"),
             Scene("connect", section = "connect/ledger"),
+            Scene("connect app", section = "connect/tonkeeper"),
+            Scene("connect both", section = "connect/safepal"),
             Scene("wallet", section = "wallet/1", addresses = 2),
             Scene("wallet end", section = "wallet/1", addresses = 2, end = true),
         )

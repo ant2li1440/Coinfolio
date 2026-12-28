@@ -40,6 +40,9 @@ import com.coinfolio.portfolio.data.wallets.TokenCatalogue
 import com.coinfolio.portfolio.data.wallets.WalletBook
 import com.coinfolio.portfolio.data.wallets.WalletPricing
 import com.coinfolio.portfolio.data.wallets.WalletRepository
+import com.coinfolio.portfolio.data.wallets.connect.AppCard
+import com.coinfolio.portfolio.data.wallets.connect.TonBridge
+import com.coinfolio.portfolio.data.wallets.connect.WalletConnector
 import com.google.firebase.auth.FirebaseAuth
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
@@ -178,6 +181,27 @@ class AppContainer(context: Context) {
         WalletBook(SealedText(PreferenceText(app, WALLETS, "book")) { SealedText.phoneKey(WALLETS) })
     }
 
+    /** Asks the wallets' apps for public addresses; the connection under way is kept encrypted, like the addresses. */
+    val walletConnector: WalletConnector get() = walletConnectorOverride ?: liveWalletConnector
+    private val liveWalletConnector: WalletConnector by lazy {
+        walletConnector(Dispatchers.IO) { url -> TonBridge(url, HttpWalletTransport()) }
+    }
+    private var walletConnectorOverride: WalletConnector? = null
+
+    /** Tests that must not reach the wallets' bridges put bridges of their own here. */
+    @VisibleForTesting
+    fun replaceWalletBridges(io: CoroutineDispatcher, bridge: (String) -> TonBridge) {
+        walletConnectorOverride = walletConnector(io, bridge)
+    }
+
+    private fun walletConnector(io: CoroutineDispatcher, bridge: (String) -> TonBridge) =
+        WalletConnector(
+            SealedText(PreferenceText(app, WALLETS, "connection")) { SealedText.phoneKey(WALLETS) },
+            AppCard(WALLET_SITE, WALLET_SITE + "tonconnect-manifest.json"),
+            io,
+            bridge = bridge,
+        )
+
     /** The price and portfolio alerts set on this phone (checked by [PriceAlertWork]); forgotten with the account. */
     val alerts: AlertBook by lazy { AlertBook(PreferenceText(app, ALERTS, "book")) }
 
@@ -269,6 +293,9 @@ class AppContainer(context: Context) {
     companion object {
         /** The preferences file of the followed addresses and their coins' prices, on this phone only. */
         private const val WALLETS = "coinfolio_wallets_v1"
+
+        /** The app's own page (site/): what the wallets show of the app that asks them for an address. */
+        private const val WALLET_SITE = "https://ant2li1440.github.io/Coinfolio/"
 
         /** The preferences file of the alerts, on this phone only. */
         private const val ALERTS = "coinfolio_alerts_v1"

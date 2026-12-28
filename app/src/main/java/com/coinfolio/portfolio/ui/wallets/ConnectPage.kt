@@ -35,18 +35,24 @@ private const val SIGN_TOP_DP = 16
 private const val NAME_TOP_DP = 12
 private const val BUTTON_TOP_DP = 16
 
-/** The width a step's number takes, and the space above a step (dp). */
+/** The width a step's number takes, the space above a step and above what the steps do not reach (dp). */
 private const val NUMBER_DP = 24
 private const val STEP_DP = 6
+private const val LIMIT_DP = 10
 
 /**
- * The page that connects a wallet: its [kind], the [ways] to connect it, the main one first, what to do in turn
- * ([steps]), what is said of it ([notes]), and the wallets of this kind [connected] already.
+ * How a wallet is connected: its [buttons], the main one first; that its app's answer is waited for ([status]), when it
+ * is; what to do in turn ([steps]); and what a way does not tell ([limit]).
+ */
+class ConnectWays(val buttons: List<PageAction>, val status: String?, val steps: List<String>, val limit: String?)
+
+/**
+ * The page that connects a wallet: its [kind], the [ways] to connect it, what is said of it ([notes]), and the wallets
+ * of this kind [connected] already.
  */
 class ConnectView(
     val kind: WalletKind,
-    val ways: List<PageAction>,
-    val steps: List<String>,
+    val ways: ConnectWays,
     val notes: List<String>,
     val connected: List<SectionRow>,
 )
@@ -60,10 +66,15 @@ object ConnectPage {
             Column(Modifier.fillMaxWidth()) {
                 Kind(view.kind, look)
                 val place = Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP))
-                for (way in view.ways) KitPageAction(way, look.motion, place)
+                val ways = view.ways
+                for (button in ways.buttons) KitPageAction(button, look.motion, place)
+                ways.status?.let { KitSpaced(it, 13.sp, look.text.positive) }
                 Rows(appText(R.string.connected_wallets), view.connected, look)
                 WalletsHeading(appText(R.string.connect_steps), look)
-                view.steps.forEachIndexed { index, step -> Step(index + 1, step, look) }
+                ways.steps.forEachIndexed { index, step -> Step(index + 1, step, look) }
+                ways.limit?.let {
+                    KitLabel(it, kitType(13.sp), look.text.muted, Modifier.fillMaxWidth().padding(top = LIMIT_DP.dp))
+                }
                 WalletsHeading(appText(R.string.connect_safety), look)
                 for (note in view.notes) KitSpaced(note, 13.sp, look.text.muted)
             }

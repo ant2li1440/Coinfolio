@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
 import androidx.annotation.NonNull;
@@ -58,10 +59,16 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         a.addOnConfigurationChangedListener(configuration -> a.look.followSystem());
         a.backs.attach();
         a.getLifecycle().addObserver(this);
-        // A sign-in link opened from the email: when it started the app (not again when the screen is made again),
-        // and when the app was open already.
-        if (state == null) a.signIn.openLink(a.getIntent());
-        a.addOnNewIntentListener(a.signIn::openLink);
+        // A sign-in link opened from the email, or a link back from a wallet's app: when it started the app (not again
+        // when the screen is made again), and when the app was open already.
+        if (state == null) opened(a.getIntent());
+        a.addOnNewIntentListener(this::opened);
+    }
+
+    /** A link opened the app ([intent]); one of the launcher's is none. */
+    private void opened(Intent intent) {
+        a.signIn.openLink(intent);
+        a.pages.wallets().getConnection().back(intent);
     }
 
     /** Hidden amounts, number format, display currency and the history horizon. */
@@ -90,6 +97,7 @@ final class ScreenLifecycle implements DefaultLifecycleObserver {
         a.look.followSystem();
         a.models.quotesModel().tickSoon(a::loadQuotes);
         if (a.services.history().inView()) a.render();
+        if (a.account.activeUid != null) a.pages.wallets().getConnection().resumed();
     }
 
     void paused() {

@@ -417,6 +417,7 @@
     <string name="connected_wallets">Connected</string>
     <string name="connect_wallet">Connect a wallet</string>
     <string name="connect_by_address">By a public address</string>
+    <string name="connect_by_app">Through its app or by an address</string>
     <string name="read_only">Read-only</string>
     <string name="add_address_by_hand">Add an address by hand</string>
     <string name="connect_steps">What to do</string>
@@ -425,6 +426,26 @@
     <string name="connect_step_copy">Tap “Receive”, choose a network and copy the address. One Ethereum address serves nine compatible networks at once.</string>
     <string name="connect_step_key">For Bitcoin and Litecoin it is better to copy the account\'s key — xpub, ypub or zpub: it shows all the addresses at once, and coins cannot be spent with it.</string>
     <string name="connect_step_paste">Come back here, tap “%1$s” and paste what you copied.</string>
+    <!-- Connecting through the wallet's own app; %1$s: the wallet, or in the first step the button. -->
+    <string name="connect_app_open">Tap “%1$s”: the wallet\'s app opens.</string>
+    <string name="connect_app_agree">Confirm the connection there. Only the address is shared: there is nothing to sign.</string>
+    <string name="connect_app_back">Come back here: Coinfolio finds the coins at this address and shows them.</string>
+    <!-- %1$s: the wallet, %2$s: the network, "Solana". -->
+    <string name="app_tells_one">The %1$s app shares only its %2$s address. Add the addresses of other networks by hand: tap “Receive” in the wallet, choose a network and copy the address.</string>
+    <!-- %1$s: the network, "TON". -->
+    <string name="connect_address_of">Connect the %1$s address</string>
+    <string name="connect_by_qr">Show a QR code</string>
+    <string name="qr_steps">Open %1$s on the other phone and scan this code.</string>
+    <string name="qr_said">QR code for %1$s</string>
+    <string name="waiting_for_wallet">Waiting for %1$s…</string>
+    <string name="app_missing_title">No %1$s app</string>
+    <string name="app_missing">The %1$s app is not on this phone. Install it or add an address by hand.</string>
+    <string name="app_missing_qr">If the wallet is on another phone, show it a QR code.</string>
+    <string name="install">Install</string>
+    <string name="app_refused">The connection was declined in %1$s. No address was shared.</string>
+    <string name="app_failed">Could not get the address from %1$s. Try again or add the address by hand.</string>
+    <string name="add_address_how">How to add the address?</string>
+    <string name="add_through_app">Through the %1$s app</string>
     <string name="connect_safety">Safety</string>
     <string name="connect_never">Coinfolio never asks for a recovery phrase or private keys, signs no transactions and cannot move your coins.</string>
     <string name="only_added_addresses">Only the addresses you add are connected, not the whole wallet: Coinfolio does not see its other accounts.</string>

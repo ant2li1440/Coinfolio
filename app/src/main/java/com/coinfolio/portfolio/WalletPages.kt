@@ -5,7 +5,6 @@ import androidx.annotation.StringRes
 import com.coinfolio.portfolio.data.wallets.ConnectedWallet
 import com.coinfolio.portfolio.data.wallets.FollowedAddress
 import com.coinfolio.portfolio.data.wallets.Wallet
-import com.coinfolio.portfolio.data.wallets.WalletGroup
 import com.coinfolio.portfolio.data.wallets.WalletHoldings
 import com.coinfolio.portfolio.data.wallets.WalletsState
 import com.coinfolio.portfolio.ui.kit.ButtonLabel
@@ -16,6 +15,7 @@ import com.coinfolio.portfolio.ui.wallets.AddressBlock
 import com.coinfolio.portfolio.ui.wallets.AddressHead
 import com.coinfolio.portfolio.ui.wallets.ConnectPage
 import com.coinfolio.portfolio.ui.wallets.ConnectView
+import com.coinfolio.portfolio.ui.wallets.ConnectWays
 import com.coinfolio.portfolio.ui.wallets.WalletActions
 import com.coinfolio.portfolio.ui.wallets.WalletKind
 import com.coinfolio.portfolio.ui.wallets.WalletPage
@@ -29,8 +29,8 @@ internal class WalletReading(val state: () -> WalletsState, val refresh: () -> U
 
 /**
  * The pages of the wallets: of one connected wallet, what it is worth and holds, the portfolio it is counted in
- * ([counting]), its addresses and its buttons; and of a kind of wallet, how to connect one. Both show what [reading]
- * says now.
+ * ([counting]), its addresses and its buttons; and of a kind of wallet, how to connect one ([connection] asks its app).
+ * Both show what [reading] says now.
  */
 internal class WalletPages(
     private val context: Context,
@@ -38,8 +38,10 @@ internal class WalletPages(
     private val blocks: WalletBlocks,
     private val counting: WalletCounting,
     private val reading: WalletReading,
+    connection: AppConnection,
 ) {
     private val follow = FollowForm(context, host)
+    private val ways = WalletWays(context, host, follow, connection)
     private val forms = WalletForms(context, host, follow)
 
     /** What the page of the wallet [id] is titled; null when it is connected no more. */
@@ -51,7 +53,6 @@ internal class WalletPages(
         val state = reading.state()
         val busy = reading.busy()
         val title = state.title(context, wallet)
-        val add = follow.action(wallet.id, wallet.wallet)
         val own = state.of(id)
         val view = WalletView(
             kind(wallet.wallet),
@@ -59,7 +60,7 @@ internal class WalletPages(
             counting.place(state, wallet),
             WalletActions(
                 button(R.string.refresh, text(R.string.refresh_addresses), !busy) { reading.refresh() },
-                button(R.string.follow_address) { add() },
+                button(R.string.follow_address) { ways.add(wallet) },
                 button(R.string.rename, text(R.string.rename_named, title)) { forms.rename(wallet) },
                 button(R.string.disconnect, text(R.string.disconnect_named, title)) { forms.disconnect(wallet) },
             ),
@@ -73,24 +74,11 @@ internal class WalletPages(
     fun connection(wallet: Wallet): PagePart {
         val state = reading.state()
         val connected = state.wallets.filter { it.wallet == wallet }
-        val name = wallet.title
-        val steps = listOfNotNull(
-            if (name == null) text(R.string.connect_step_open_any) else text(R.string.connect_step_open, name),
-            text(R.string.connect_step_copy),
-            text(R.string.connect_step_key).takeIf { wallet.group == WalletGroup.HARDWARE || name == null },
-            text(R.string.connect_step_paste, text(R.string.add_address_by_hand)),
-        )
-        val byHand = PageAction(
-            ButtonLabel(text(R.string.add_address_by_hand), null),
-            host.buttonLook(true),
-            true,
-        ) { follow.ask(wallet) }
         val notes = listOf(R.string.connect_never, R.string.only_added_addresses, R.string.wallets_how_read)
         val tone = host.look().text.ink
         val view = ConnectView(
             kind(wallet),
-            listOf(byHand),
-            steps,
+            ConnectWays(ways.of(wallet), ways.status(wallet), ways.steps(wallet), ways.limit(wallet)),
             notes.map { text(it) },
             connected.map { one ->
                 blocks.row(state, one, counting.note(one), tone) { host.openWallet(one.id) }
