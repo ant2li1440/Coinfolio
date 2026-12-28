@@ -400,9 +400,9 @@
     <string name="okx_key_steps">On OKX: Profile → API → Create API key. Permissions: only “Read”. Set a passphrase and save the key.</string>
     <string name="bybit_key_steps">On Bybit: Profile → API → Create New Key → System-generated API Keys. Permissions: “Read-Only”. Tick “Earn” too if you keep coins in Earn.</string>
     <string name="earn_needs_permission">The Bybit key does not show Earn. If you have coins there, create a “Read-Only” key with the “Earn” permission ticked.</string>
-    <string name="earn_kept">Earn is not answering now. The coins in it are shown as of %1$s.</string>
-    <string name="earn_not_read">Earn could not be read: the coins in it are not in the total.</string>
-    <string name="earn_not_read_code">Earn could not be read (code %1$s): the coins in it are not in the total.</string>
+    <string name="earn_kept">Not answering now: %1$s. The coins there are shown as of %2$s.</string>
+    <string name="earn_not_read">Could not read: %1$s. The coins there are not in the total.</string>
+    <string name="earn_not_read_code">Could not read: %1$s (code %2$s). The coins there are not in the total.</string>
     <string name="coinbase_key_steps">On Coinbase: the CDP developer portal (portal.cdp.coinbase.com) → API Keys → Create API key. Permissions: “View” only. An Ed25519 key (the default) or an ECDSA one will do. Paste the key ID (or its name for ECDSA) and the whole secret; for ECDSA, with its BEGIN and END lines.</string>
     <string name="kraken_key_steps">On Kraken: Settings → API → Create API key. Permissions: “Query Funds” only. Paste the API Key and the whole Private Key. A separate key for Coinfolio works best.</string>
     <string name="binance_key_steps">On Binance: Profile → API Management → Create API (system-generated). Leave only “Enable Reading” turned on.</string>

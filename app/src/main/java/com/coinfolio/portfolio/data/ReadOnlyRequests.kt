@@ -26,16 +26,23 @@ internal object ReadOnlyRequests {
             "GET /api/v3/time", "GET /api/v3/ticker/price", "GET /api/v3/account", "GET /api/v3/myTrades",
             "GET /sapi/v1/account/apiRestrictions", "POST /sapi/v1/asset/get-funding-asset",
             "GET /sapi/v1/simple-earn/flexible/position", "GET /sapi/v1/simple-earn/locked/position",
+            "GET /sapi/v1/onchain-yields/locked/position", "GET /sapi/v1/soft-staking/list",
+            "GET /sapi/v2/eth-staking/account", "GET /sapi/v1/eth-staking/eth/history/rateHistory",
+            "GET /sapi/v1/sol-staking/account", "GET /sapi/v1/sol-staking/sol/history/rateHistory",
             "GET /sapi/v1/capital/deposit/hisrec", "GET /sapi/v1/capital/withdraw/history",
         ),
         OKX to setOf(
             "GET /api/v5/account/config", "GET /api/v5/account/balance", "GET /api/v5/asset/balances",
             "GET /api/v5/finance/savings/balance", "GET /api/v5/market/tickers", "GET /api/v5/trade/fills-history",
             "GET /api/v5/asset/deposit-history", "GET /api/v5/asset/withdrawal-history",
+            "GET /api/v5/finance/savings/lending-rate-history", "GET /api/v5/finance/staking-defi/orders-active",
+            "GET /api/v5/finance/staking-defi/eth/balance", "GET /api/v5/finance/staking-defi/eth/apy-history",
+            "GET /api/v5/finance/staking-defi/sol/balance", "GET /api/v5/finance/staking-defi/sol/apy-history",
         ),
         BYBIT to setOf(
             "GET /v5/market/time", "GET /v5/market/tickers", "GET /v5/user/query-api", "GET /v5/account/wallet-balance",
-            "GET /v5/asset/transfer/query-account-coins-balance", "GET /v5/earn/position",
+            "GET /v5/asset/transfer/query-account-coins-balance", "GET /v5/earn/position", "GET /v5/earn/product",
+            "GET /v5/earn/fixed-term/position",
         ),
         COINBASE to setOf(
             "GET /api/v3/brokerage/time", "GET /api/v3/brokerage/key_permissions", "GET /api/v3/brokerage/accounts",
@@ -43,7 +50,8 @@ internal object ReadOnlyRequests {
         ),
         KRAKEN to setOf(
             "GET /0/public/Assets", "GET /0/public/AssetPairs", "GET /0/public/Ticker", "POST /0/private/Balance",
-            "POST /0/private/GetApiKeyInfo", "POST /0/private/WithdrawInfo", TRIAL,
+            "POST /0/private/GetApiKeyInfo", "POST /0/private/WithdrawInfo", "POST /0/private/Earn/Allocations",
+            "POST /0/private/Earn/Strategies", TRIAL,
         ),
     )
 

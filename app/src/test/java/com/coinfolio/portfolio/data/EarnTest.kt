@@ -37,7 +37,7 @@ class EarnTest {
         override fun verify() = Unit
         override fun balances() = mapOf("BTC" to 2.0)
         override fun prices(assets: Set<String>) = assets.associateWith { 10.0 }
-        override fun earn() = listOf(EarnSource("savings", asked))
+        override fun earn() = listOf(EarnSource("savings", ask = asked))
     }
 
     private fun Snapshot.held() = balances.associate { it.asset to it.quantity }
@@ -51,6 +51,16 @@ class EarnTest {
         assertEquals(mapOf("BTC" to 3.0, "ETH" to 3.0), held.held())
         assertEquals(60.0, held.total, 0.0)
         assertEquals(3, held.earn.single().positions.size)
+    }
+
+    /** Ether staked for mETH, which lies in the wallet: one or the other is counted. */
+    @Test fun aPositionWithItsReceiptInTheBalanceIsCountedThere() {
+        for ((receipt, ether) in listOf("BTC" to null, "METH" to 4.0)) {
+            val staked = EarnPosition("ETH", 4.0, EarnKind.STAKING, EarnTerms(receipt = receipt))
+            val held = Exchanges.load(Exchanges.BYBIT, client { listOf(staked) })
+            assertEquals(ether, held.held()["ETH"])
+            assertEquals(ether == null, held.earn.single().positions.single().inBalance)
+        }
     }
 
     @Test fun whatDoesNotAnswerIsAsBeforeWithItsDay() {
@@ -70,11 +80,11 @@ class EarnTest {
     }
 
     @Test fun theStoredSnapshotTellsTheSame() {
-        val terms = EarnTerms("Lido", 0.031, since = 5, until = 6, renews = false)
+        val terms = EarnTerms("Lido", EarnRate(0.031, 0.04), since = 5, until = 6, renews = false, receipt = "stETH")
         val rewards = listOf(EarnReward("LDO", 0.25))
         val readings = listOf(
             EarnReading("a", 7, listOf(EarnPosition("ETH", 1.5, EarnKind.LOCKED, terms, rewards, inBalance = true))),
-            EarnReading("b", 0, emptyList(), ""),
+            EarnReading("b", 0, emptyList(), "", adds = false),
             EarnReading("c", 8, listOf(position("BTC", 1.0)), "10005"),
         )
         Exchanges.keep(context, Snapshot(Exchanges.OKX, 9, listOf(Exchanges.Balance("BTC", 1.0, 2.0)), readings))
@@ -84,15 +94,16 @@ class EarnTest {
         assertEquals(listOf("a", "b", "c"), earn.map { it.source })
         assertEquals(listOf(7L, 0L, 8L), earn.map { it.at })
         assertEquals(listOf(null, "", "10005"), earn.map { it.failure })
+        assertEquals(listOf(true, false, true), earn.map { it.adds })
         val locked = earn[0].positions.single()
         assertEquals(listOf("ETH", 1.5, EarnKind.LOCKED, true), locked.run { listOf(asset, amount, kind, inBalance) })
         assertEquals(
-            listOf("Lido", 0.031, 5L, 6L, false),
-            locked.terms.run { listOf(product, rate, since, until, renews) },
+            listOf("Lido", 0.031, 0.04, 5L, 6L, false, "stETH"),
+            locked.terms.run { listOf(product, rate?.yearly, rate?.upTo, since, until, renews, receipt) },
         )
         assertEquals(listOf("LDO" to 0.25), locked.rewards.map { it.asset to it.amount })
         val savings = earn[2].positions.single()
-        assertEquals(List(5) { null }, savings.terms.run { listOf(product, rate, since, until, renews) })
+        assertEquals(List(6) { null }, savings.terms.run { listOf(product, rate, since, until, renews, receipt) })
     }
 
     /** Written by the app before it told earn products apart. */
@@ -113,17 +124,22 @@ class EarnTest {
             EarnNotes.said(context, exchange, readings.toList())?.replace('\u00A0', ' ')
 
         assertNull(said(Exchanges.OKX, EarnReading("a", noon, some), EarnReading("b", noon, emptyList())))
+        // Its coins are in the ordinary balances: nothing is missing.
+        assertNull(said(Exchanges.OKX, EarnReading("eth", noon, some, "50001", adds = false)))
         assertEquals(
-            "Earn сейчас не отвечает. Монеты в нём показаны на 26.12 09:05.",
-            said(Exchanges.OKX, EarnReading("a", noon, some, "50001"), EarnReading("b", noon + 1, emptyList())),
+            "Сейчас не отвечает: Simple Earn. Монеты оттуда показаны на 26.12 09:05.",
+            said(Exchanges.OKX, EarnReading("savings", noon, some, "50001"), EarnReading("b", noon + 1, emptyList())),
         )
         assertEquals(
-            "Earn прочитать не удалось (код 50001): монет в нём нет в сумме.",
-            said(Exchanges.OKX, EarnReading("a", 0, emptyList(), "50001")),
+            "Не удалось прочитать: Simple Earn, On-chain Earn (код 50001). Монет оттуда нет в сумме.",
+            said(
+                Exchanges.OKX, EarnReading("savings", 0, emptyList(), "50001"),
+                EarnReading("onchain", 0, emptyList(), "50001"),
+            ),
         )
         assertEquals(
-            "Earn прочитать не удалось: монет в нём нет в сумме.",
-            said(Exchanges.BINANCE, EarnReading("a", 0, emptyList(), "")),
+            "Не удалось прочитать: On-chain Yields. Монет оттуда нет в сумме.",
+            said(Exchanges.BINANCE, EarnReading("onchain", 0, emptyList(), "")),
         )
         assertEquals(
             "Ключ Bybit не показывает Earn. Если у вас там есть монеты, создайте ключ «Только чтение» с отмеченным " +
