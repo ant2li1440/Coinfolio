@@ -16,15 +16,49 @@ data class FollowedAddress(
 sealed interface NetworkReading {
     val network: Network
 
-    /** The [holdings] the network's node gave. */
-    data class Read(override val network: Network, val holdings: List<Holding>) : NetworkReading
+    /** What the address holds on the network as last known: read now, or before the node failed. */
+    val held: List<Holding>
 
-    /** The node could not be read, for the reason in [message]. */
-    data class Failed(override val network: Network, val message: String) : NetworkReading
+    /** The [holdings] the network's node gave. */
+    data class Read(override val network: Network, val holdings: List<Holding>) : NetworkReading {
+        override val held: List<Holding> get() = holdings
+    }
+
+    /**
+     * The node could not be read, for the reason in [message]; [last] is what it gave the last time it could, null if
+     * it never did. A node that fails says nothing of the coins, so what was known of them stays.
+     */
+    data class Failed(override val network: Network, val message: String, val last: LastRead? = null) :
+        NetworkReading {
+        override val held: List<Holding> get() = last?.holdings.orEmpty()
+    }
 }
 
+/** The [holdings] a network's node gave at [at] (milliseconds since 1970), before it failed. */
+data class LastRead(val at: Long, val holdings: List<Holding>)
+
 /** What the networks of an address showed when it was last read, at [at] (milliseconds since 1970). */
-data class AddressReading(val at: Long, val networks: List<NetworkReading>)
+data class AddressReading(val at: Long, val networks: List<NetworkReading>) {
+    /**
+     * This reading with what [before], the reading before it, knew of each network that failed now: its node's last
+     * answer, read by [before] or kept by it already.
+     */
+    fun after(before: AddressReading?): AddressReading {
+        if (before == null) return this
+        return copy(
+            networks = networks.map { now ->
+                if (now is NetworkReading.Failed && now.last == null) now.copy(last = before.last(now.network)) else now
+            },
+        )
+    }
+
+    /** What [network]'s node gave when it last answered, up to this reading; null if it never did. */
+    private fun last(network: Network): LastRead? = when (val then = networks.firstOrNull { it.network == network }) {
+        null -> null
+        is NetworkReading.Read -> LastRead(at, then.holdings)
+        is NetworkReading.Failed -> then.last
+    }
+}
 
 /**
  * The addresses the user follows on this phone and what each showed when last read. Kept only on this phone, as one
@@ -113,12 +147,14 @@ class WalletBook(private val store: Store) {
     @Synchronized fun reading(id: String): AddressReading? = book.readings[id]
 
     /**
-     * Keeps [reading] as what [address] showed last. Nothing is kept once the address is no longer followed, even if
-     * another address was followed since under the same id.
+     * Keeps [reading] as what [address] showed last, with what was known before of each network that failed
+     * ([AddressReading.after]). Nothing is kept once the address is no longer followed, even if another address was
+     * followed since under the same id.
      */
     @Synchronized fun keep(address: FollowedAddress, reading: AddressReading) {
         val followed = book.addresses.any { it.id == address.id && it.address == address.address }
-        if (followed) save(book.copy(readings = book.readings + (address.id to reading)))
+        if (!followed) return
+        save(book.copy(readings = book.readings + (address.id to reading.after(book.readings[address.id]))))
     }
 
     /** Forgets every followed address and what it showed: another account signs in on this phone. */

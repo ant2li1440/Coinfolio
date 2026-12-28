@@ -38,6 +38,7 @@ class EvmReaderTest {
         val holdings = EvmReader(node).read(network, DEAD)
         assertEquals(network.name, expected, shown(holdings))
         assertEquals(network.name, listOf(network.coin) + Tokens.of(network).map { it.coin }, holdings.map { it.coin })
+        assertEquals(network.name, listOf(null) + Tokens.of(network).map { it.contract }, holdings.map { it.contract })
         assertEquals(network.name, listOf(url to recorded("rpc-$name-dead-request.json").trim()), node.asked)
     }
 

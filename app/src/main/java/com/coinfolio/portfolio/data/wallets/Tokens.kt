@@ -72,6 +72,10 @@ object Tokens {
     /** The listed tokens of [network]; none for Bitcoin. */
     fun of(network: Network): List<Token> = ALL.filter { it.network == network }
 
+    /** The contract of the listed token [ticker] on [network]; null for the network's own coin, or none so called. */
+    fun contract(network: Network, ticker: String): String? =
+        if (ticker == network.coin.ticker) null else of(network).firstOrNull { it.coin.ticker == ticker }?.contract
+
     private fun Network.token(contract: String, ticker: String, priceId: String, decimals: Int) =
         Token(this, contract, Coin(ticker, priceId, decimals))
 }

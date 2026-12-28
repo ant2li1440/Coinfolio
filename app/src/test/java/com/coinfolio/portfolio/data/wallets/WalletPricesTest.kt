@@ -13,7 +13,8 @@ class WalletPricesTest {
 
     /**
      * Every coin held with a price counts, on every network that was read, ETH on Ethereum and on Arbitrum alike;
-     * a coin held without a price is named once; a coin not held needs no price; a network not read is named.
+     * a coin held without a price is named once; a coin not held needs no price; a network that did not answer
+     * counts as it was last known.
      */
     @Test fun anAddressIsWorthWhatItsPricedCoinsAre() {
         val usdc = Coin("USDC", "usd-coin", USDC_DECIMALS)
@@ -26,7 +27,11 @@ class WalletPricesTest {
                     listOf(holding(ETH, "1.5"), holding(usdc, "10.000000"), holding(pepe, "1000")),
                 ),
                 NetworkReading.Read(Network.ARBITRUM, listOf(holding(ETH, "0.25"), holding(pepe, "1"))),
-                NetworkReading.Failed(Network.BASE, "Timed out"),
+                NetworkReading.Failed(
+                    Network.BASE,
+                    "Timed out",
+                    LastRead(AT - 1, listOf(holding(ETH, "2"), holding(usdc, "5"))),
+                ),
                 NetworkReading.Read(Network.BSC, listOf(holding(BNB, "0.000000000000000000"))),
             ),
         )
@@ -34,15 +39,14 @@ class WalletPricesTest {
 
         val worth = prices.worth(reading)
 
-        assertEquals(1.75 * ETH_USD + 10.0, worth.usd, CENT)
+        assertEquals(3.75 * ETH_USD + 15.0, worth.usd, CENT)
         assertEquals(listOf("PEPE"), worth.unpriced)
-        assertEquals(listOf(Network.BASE), worth.failed)
     }
 
     @Test fun anAddressWithNothingIsWorthNothing() {
         val reading = AddressReading(AT, listOf(NetworkReading.Read(Network.BITCOIN, listOf(holding(BTC, "0E-8")))))
 
-        assertEquals(WalletPrices.Worth(0.0, emptyList(), emptyList()), WalletPrices(AT, emptyMap()).worth(reading))
+        assertEquals(WalletPrices.Worth(0.0, emptyList()), WalletPrices(AT, emptyMap()).worth(reading))
     }
 
     /** Written as version 1 and read back the same; [VERSION_ONE] is read into the same prices. */

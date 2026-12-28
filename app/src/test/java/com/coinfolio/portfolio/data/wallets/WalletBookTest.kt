@@ -28,8 +28,8 @@ class WalletBookTest {
     private fun followed(id: String, name: String, address: String, kind: AddressKind) =
         WalletBook.Follow.Followed(FollowedAddress(id, name, address, kind))
 
-    private fun holding(ticker: String, priceId: String, decimals: Int, amount: String) =
-        Holding(Coin(ticker, priceId, decimals), BigDecimal(amount))
+    private fun holding(ticker: String, priceId: String, decimals: Int, amount: String, contract: String? = null) =
+        Holding(Coin(ticker, priceId, decimals), BigDecimal(amount), contract)
 
     @Test fun anAddressIsFollowedAsItsCheckWritesItUnderATrimmedName() {
         val book = WalletBook(Memory())
@@ -164,10 +164,15 @@ class WalletBookTest {
                     Network.ETHEREUM,
                     listOf(
                         holding("ETH", "ethereum", ETH_DECIMALS, LARGEST_ETH),
-                        holding("USDC", "usd-coin", USDC_DECIMALS, "0.000000"),
+                        holding("USDC", "usd-coin", USDC_DECIMALS, "0.000000", USDC),
+                        holding("USDC", "", ETH_DECIMALS, "7.000000000000000000", NAMESAKE),
                     ),
                 ),
-                NetworkReading.Read(Network.ARBITRUM, emptyList()),
+                NetworkReading.Failed(
+                    Network.ARBITRUM,
+                    "HTTP 503",
+                    LastRead(AT - MINUTE, listOf(holding("ETH", "ethereum", ETH_DECIMALS, "0.250000000000000000"))),
+                ),
                 NetworkReading.Failed(Network.BASE, "The node refused a call: \"quoted\"\nand a line"),
                 NetworkReading.Read(Network.BSC, listOf(holding("BNB", "binancecoin", ETH_DECIMALS, "0E-18"))),
             ),
@@ -218,7 +223,7 @@ class WalletBookTest {
                         Network.ETHEREUM,
                         listOf(
                             holding("ETH", "ethereum", ETH_DECIMALS, "1.500000000000000000"),
-                            holding("USDC", "usd-coin", USDC_DECIMALS, "10.000000"),
+                            holding("USDC", "usd-coin", USDC_DECIMALS, "10.000000", USDC),
                         ),
                     ),
                     NetworkReading.Failed(Network.BSC, "The node did not answer"),
@@ -230,18 +235,19 @@ class WalletBookTest {
     }
 
     /**
-     * The migration from version 1: its text, read and written again, is the same text in version 2, each address
-     * one of «another wallet», amounts included (one satoshi as `0.00000001`, not `1E-8`); read once more, it gives
-     * the same addresses and readings, worth the same to the cent.
+     * The migration from version 1: its text, read and written again, is the same text in version 3, each address
+     * one of «another wallet», the token with its contract, amounts included (one satoshi as `0.00000001`, not
+     * `1E-8`); read once more, it gives the same addresses and readings, worth the same to the cent.
      */
-    @Test fun aBookOfVersionOneIsWrittenAsVersionTwoWithNothingLost() {
+    @Test fun aBookOfVersionOneIsWrittenAsVersionThreeWithNothingLost() {
         val old = WalletBookText.decode(VERSION_ONE)
 
         val text = WalletBookText.encode(old)
 
-        val expected = VERSION_ONE.replace("\"version\": 1", "\"version\": 2")
+        val expected = VERSION_ONE.replace("\"version\": 1", "\"version\": 3")
             .replace("\"kind\": \"BITCOIN\"", "\"kind\": \"BITCOIN\", \"wallet\": \"other\"")
             .replace("\"kind\": \"EVM\"", "\"kind\": \"EVM\", \"wallet\": \"other\"")
+            .replace("\"amount\": \"10.000000\"", "\"amount\": \"10.000000\", \"contract\": \"$USDC\"")
         assertTrue(text, JSONObject(expected).similar(JSONObject(text)))
         val migrated = WalletBookText.decode(text)
         assertEquals(old, migrated)
@@ -251,7 +257,66 @@ class WalletBookTest {
         assertEquals(worths(old, prices), worths(migrated, prices))
     }
 
-    /** The first change of a book of version 1 writes it in version 2: what it had before is all there after. */
+    /**
+     * The migration from version 2, as the last released version wrote it: every wallet, name, address and amount
+     * stays, each token gets the contract it was read by, and the text written is version 3 of the same.
+     */
+    @Test fun aBookOfVersionTwoIsWrittenAsVersionThreeWithNothingLost() {
+        val versionTwo = VERSION_ONE.replace("\"version\": 1", "\"version\": 2")
+            .replace("\"kind\": \"BITCOIN\"", "\"kind\": \"BITCOIN\", \"wallet\": \"trezor\"")
+            .replace("\"kind\": \"EVM\"", "\"kind\": \"EVM\", \"wallet\": \"metamask\"")
+
+        val old = WalletBookText.decode(versionTwo)
+        val text = WalletBookText.encode(old)
+
+        val expected = versionTwo.replace("\"version\": 2", "\"version\": 3")
+            .replace("\"amount\": \"10.000000\"", "\"amount\": \"10.000000\", \"contract\": \"$USDC\"")
+        assertTrue(text, JSONObject(expected).similar(JSONObject(text)))
+        assertEquals(old, WalletBookText.decode(text))
+        assertEquals(listOf(Wallet.TREZOR, Wallet.METAMASK), old.addresses.map { it.wallet })
+        val prices = WalletPrices(AT, mapOf("bitcoin" to BTC_USD, "ethereum" to ETH_USD, "usd-coin" to 1.0))
+        assertEquals(listOf(ONE_SATOSHI * BTC_USD, ETH_USD * 1.5 + 10.0), worths(old, prices))
+    }
+
+    /** Every token the versions before 3 read gets its own contract by its ticker, and a network's coin none. */
+    @Test fun everyListedTokenIsKnownByItsTickerOnItsNetwork() {
+        for (token in Tokens.ALL) {
+            assertEquals(token.contract, Tokens.contract(token.network, token.coin.ticker))
+        }
+        for (network in Network.entries) assertNull(Tokens.contract(network, network.coin.ticker))
+        assertNull(Tokens.contract(Network.BITCOIN, "USDC"))
+    }
+
+    /**
+     * A node that fails says nothing of the coins: what it gave last stays, with when, however many times it fails
+     * after; and the first answer after that takes its place. A network never read has nothing to keep.
+     */
+    @Test fun aNetworkThatFailsKeepsWhatItShowedLast() {
+        val store = Memory()
+        val book = WalletBook(store)
+        val address = (book.follow(EVM, "") as WalletBook.Follow.Followed).address
+        val held = listOf(holding("ETH", "ethereum", ETH_DECIMALS, "2.000000000000000000"))
+        fun failed(network: Network, last: LastRead? = null) = NetworkReading.Failed(network, "HTTP 503", last)
+        val before = listOf(NetworkReading.Read(Network.ETHEREUM, held), failed(Network.BASE))
+        book.keep(address, AddressReading(AT, before))
+
+        val down = AddressReading(AT + MINUTE, listOf(failed(Network.ETHEREUM), failed(Network.BASE)))
+        repeat(2) { book.keep(address, down) }
+
+        val kept = AddressReading(
+            AT + MINUTE,
+            listOf(failed(Network.ETHEREUM, LastRead(AT, held)), failed(Network.BASE)),
+        )
+        assertEquals(kept, book.reading("1"))
+        assertEquals(kept, WalletBook(Memory(store.text)).reading("1"))
+        val prices = WalletPrices(AT, mapOf("ethereum" to ETH_USD))
+        assertEquals("Never nothing for a failure", 2 * ETH_USD, prices.worth(kept).usd, 0.0)
+        val spent = AddressReading(AT + 2 * MINUTE, listOf(NetworkReading.Read(Network.ETHEREUM, emptyList())))
+        book.keep(address, spent)
+        assertEquals(spent, book.reading("1"))
+    }
+
+    /** The first change of a book of version 1 writes it in version 3: what it had before is all there after. */
     @Test fun aBookOfVersionOneKeepsEverythingWhenItIsChanged() {
         val store = Memory(VERSION_ONE)
         val book = WalletBook(store)
@@ -259,7 +324,7 @@ class WalletBookTest {
 
         assertTrue(book.mark("1", Wallet.LEDGER))
 
-        assertEquals(2, JSONObject(store.text.orEmpty()).getInt("version"))
+        assertEquals(3, JSONObject(store.text.orEmpty()).getInt("version"))
         val again = WalletBook(Memory(store.text))
         assertEquals(
             listOf(
@@ -318,7 +383,7 @@ class WalletBookTest {
             "",
             "nonsense",
             "[]",
-            VERSION_ONE.replace("\"version\": 1", "\"version\": 3"),
+            VERSION_ONE.replace("\"version\": 1", "\"version\": 4"),
             VERSION_ONE.replace("\"version\": 1", "\"version\": 0"),
             VERSION_ONE.replace("\"version\": 1,", ""),
             VERSION_ONE.replace("\"0.00000001\"", "\"0,00000001\""),
@@ -391,6 +456,10 @@ class WalletBookTest {
         const val SEGWIT = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"
         const val SEGWIT_UPPER = "BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4"
         const val SOLANA = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        const val USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+
+        /** A made-up token that calls itself USDC too. */
+        const val NAMESAKE = "0x00000000000000000000000000000000000000AA"
         const val PRIVATE_KEY = "0c28fca386c7a227600b2fe50b7cae11ec86d3bf1fbe471be89827e19d72aa1d"
         const val XPUB = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8" +
             "YtGqsefD265TMg7usUDFdp6W1EGMcet8"

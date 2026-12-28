@@ -20,7 +20,10 @@ import com.coinfolio.portfolio.data.wallets.WalletBook
 import com.coinfolio.portfolio.data.wallets.WalletGroup
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors
 import java.math.BigDecimal
+import java.text.SimpleDateFormat
 import java.time.Duration
+import java.util.Date
+import java.util.Locale
 import java.util.function.Consumer
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
@@ -84,8 +87,9 @@ class WalletsScreenTest {
     private val asked = mutableListOf<Set<String>>()
     private var prices: Map<String, Double>? = mapOf("bitcoin" to BTC_USD, "ethereum" to ETH_USD)
 
-    /** Whether the Solana node does not answer. */
+    /** Whether the Solana node does not answer, and how much SOL it says the address holds when it does. */
     private var solanaFails = false
+    private var solana = "0"
 
     /** Where the nodes are asked: they answer only when the test lets them. */
     private val nodes = StandardTestDispatcher()
@@ -136,7 +140,13 @@ class WalletsScreenTest {
         )
         AddressKind.SOLANA -> AddressReading(
             now,
-            listOf(if (solanaFails) NetworkReading.Failed(Network.SOLANA, "HTTP 503") else read(Network.SOLANA, NONE)),
+            listOf(
+                if (solanaFails) {
+                    NetworkReading.Failed(Network.SOLANA, "HTTP 503")
+                } else {
+                    read(Network.SOLANA, Network.SOLANA.coin to solana)
+                },
+            ),
         )
     }
 
@@ -434,6 +444,43 @@ class WalletsScreenTest {
         assertTrue(shown.contains("обновлено ${ExchangesScreen.clock(AT)}"))
     }
 
+    /** A node that stops answering takes nothing away: the coins it gave last are shown, and since when. */
+    @Test fun aNetworkThatStopsAnsweringKeepsItsLastBalances() {
+        follow(SOLANA)
+        solana = "3"
+        prices = mapOf("solana" to SOL_USD)
+        shown()
+        answer()
+        assertTrue(shown().contains(Formats.money(3 * SOL_USD)))
+
+        solanaFails = true
+        now += 10 * 60_000L
+        shown()
+        answer()
+
+        val shown = shown()
+        val day = SimpleDateFormat("dd.MM HH:mm", Locale.ROOT).format(Date(AT))
+        assertTrue(shown.toString(), shown.contains("Сейчас не отвечают, показаны прежние балансы: Solana ($day)"))
+        assertTrue(shown.contains(Formats.money(3 * SOL_USD)))
+        assertTrue("The coins stay on the list", shown.contains(Formats.quantity(3.0)))
+        assertFalse(shown.any { it.startsWith("Не удалось прочитать") })
+    }
+
+    /** A network known to hold nothing is known still when its node fails: the address is worth nothing, not «—». */
+    @Test fun anEmptyNetworkThatStopsAnsweringIsStillWorthNothing() {
+        follow(SOLANA)
+        shown()
+        answer()
+        assertTrue(shown().contains(Formats.money(0.0)))
+
+        solanaFails = true
+        now += 10 * 60_000L
+        shown()
+        answer()
+
+        assertTrue(shown().contains(Formats.money(0.0)))
+    }
+
     /** The follow form of «Другой кошелёк», opened by its button on the page, once Compose has drawn it. */
     private fun followForm(): Dialog {
         assertTrue(UiNodes.find(page(), "Добавить адрес: Другой кошелёк")!!.click())
@@ -617,6 +664,7 @@ class WalletsScreenTest {
         const val FOOTER = 3
         const val BTC_USD = 92_480.5
         const val ETH_USD = 3_150.25
+        const val SOL_USD = 210.5
         const val EUR_PER_USD = 0.92
         const val GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
         const val EVM = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
@@ -625,6 +673,5 @@ class WalletsScreenTest {
             "abandon abandon abandon abandon abandon about"
         val USDC = Coin("USDC", "usd-coin", 6)
         val ARB = Coin("ARB", "arbitrum", 18)
-        val NONE = Network.SOLANA.coin to "0"
     }
 }

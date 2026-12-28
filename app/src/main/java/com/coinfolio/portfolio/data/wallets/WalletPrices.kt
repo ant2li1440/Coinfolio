@@ -8,25 +8,27 @@ import org.json.JSONObject
  * 1970). Kept on this phone as text, version 1: `{"version":1,"at":…,"usd":{"bitcoin":…}}`.
  */
 data class WalletPrices(val at: Long, val usd: Map<String, Double>) {
-    /** What the holdings [reading] shows are worth at these prices. */
+    /**
+     * What the holdings [reading] shows are worth at these prices; a network that did not answer counts as it was
+     * last known.
+     */
     fun worth(reading: AddressReading): Worth {
         var usd = 0.0
         val unpriced = LinkedHashSet<String>()
-        for (network in reading.networks.filterIsInstance<NetworkReading.Read>()) {
-            for (holding in network.holdings.filter { it.amount.signum() > 0 }) {
+        for (network in reading.networks) {
+            for (holding in network.held.filter { it.amount.signum() > 0 }) {
                 val price = this.usd[holding.coin.priceId]
                 if (price == null) unpriced += holding.coin.ticker else usd += holding.amount.toDouble() * price
             }
         }
-        val failed = reading.networks.filterIsInstance<NetworkReading.Failed>().map { it.network }
-        return Worth(usd, unpriced.toList(), failed)
+        return Worth(usd, unpriced.toList())
     }
 
     /**
      * What an address's holdings are worth: [usd] for the coins with a price; the coins held without one, by
-     * [unpriced] ticker, and the [failed] networks, which could not be read, are not in it.
+     * [unpriced] ticker, are not in it.
      */
-    data class Worth(val usd: Double, val unpriced: List<String>, val failed: List<Network>)
+    data class Worth(val usd: Double, val unpriced: List<String>)
 
     internal companion object Text {
         private const val VERSION = 1

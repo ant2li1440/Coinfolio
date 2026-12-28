@@ -19,6 +19,10 @@ import com.coinfolio.portfolio.ui.wallets.AddressBlock
 import com.coinfolio.portfolio.ui.wallets.AddressHead
 import com.coinfolio.portfolio.ui.wallets.AddressWorth
 import com.coinfolio.portfolio.ui.wallets.WalletBlock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * What a wallet and a followed address show on a wallets' tab of «Биржи и кошельки». A wallet: its name, how many
@@ -56,8 +60,7 @@ internal class WalletBlocks(
         return AddressBlock(
             AddressHead(address.title(), Network.of(address.kind).joinToString(" · ") { it.title }, address.address),
             AddressWorth(
-                failed(reading).takeIf { it.isNotEmpty() }
-                    ?.let { failed -> text(R.string.networks_not_read, failed.joinToString(", ") { it.title }) },
+                silent(reading),
                 reading?.let { total(it, priced) },
                 note(reading, priced, busy),
             ),
@@ -99,13 +102,33 @@ internal class WalletBlocks(
         PageAction(ButtonLabel(text(title), said), host.buttonLook(), usable) { tap() }
 
     /**
+     * The networks that did not answer for [reading]: the ones never read, and the ones whose last known coins are
+     * shown instead, each with the day and time they were read; null when all answered.
+     */
+    private fun silent(reading: AddressReading?): String? {
+        val (kept, unknown) = failed(reading).partition { it.last != null }
+        val lines = listOfNotNull(
+            unknown.takeIf { it.isNotEmpty() }
+                ?.let { text(R.string.networks_not_read, it.joinToString(", ") { failed -> failed.network.title }) },
+            kept.takeIf { it.isNotEmpty() }?.let { failed ->
+                text(R.string.networks_kept, failed.joinToString(", ") { "${it.network.title} (${day(it.last?.at)})" })
+            },
+        )
+        return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
+    }
+
+    /** The day and time of [at] in this phone's zone: «26.12 09:05». */
+    private fun day(at: Long?): String =
+        DAY.format(Instant.ofEpochMilli(at ?: 0).atZone(ZoneId.systemDefault()))
+
+    /**
      * What [reading] is worth at [prices]: shown when some coin it holds has a price, or when it holds none and every
-     * network was read. A sum of only coins without a price, or of no network at all, would say nothing.
+     * network is known. A sum of only coins without a price, or of no network at all, would say nothing.
      */
     private fun total(reading: AddressReading, prices: WalletPrices): String? {
         val held = held(reading)
         val priced = held.any { prices.usd.containsKey(it.second.coin.priceId) }
-        if (!priced && (held.isNotEmpty() || failed(reading).isNotEmpty())) return null
+        if (!priced && (held.isNotEmpty() || failed(reading).any { it.last == null })) return null
         return if (host.amountsHidden()) ExchangesScreen.PRIVATE_VALUE else Formats.money(prices.worth(reading).usd)
     }
 
@@ -145,15 +168,20 @@ internal class WalletBlocks(
         /** What a row says an address is worth when it cannot say. */
         const val NO_WORTH = "—"
 
-        /** The coins [reading] holds, more than nothing of each, with their networks, in the order they were read. */
+        val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM HH:mm", Locale.ROOT)
+
+        /**
+         * The coins [reading] holds, more than nothing of each, with their networks, in the order they were read: the
+         * last known ones of a network that did not answer.
+         */
         fun held(reading: AddressReading?): List<Pair<Network, Holding>> =
-            reading?.networks.orEmpty().filterIsInstance<NetworkReading.Read>().flatMap { read ->
-                read.holdings.filter { it.amount.signum() > 0 }.map { read.network to it }
+            reading?.networks.orEmpty().flatMap { read ->
+                read.held.filter { it.amount.signum() > 0 }.map { read.network to it }
             }
 
-        /** The networks [reading] could not read. */
-        fun failed(reading: AddressReading?): List<Network> =
-            reading?.networks.orEmpty().filterIsInstance<NetworkReading.Failed>().map { it.network }
+        /** The networks that did not answer for [reading]. */
+        fun failed(reading: AddressReading?): List<NetworkReading.Failed> =
+            reading?.networks.orEmpty().filterIsInstance<NetworkReading.Failed>()
     }
 }
 
