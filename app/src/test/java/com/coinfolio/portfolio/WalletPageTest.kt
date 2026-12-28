@@ -31,7 +31,9 @@ class WalletPageTest : WalletsTestBase() {
         assertTrue(shown.toString(), shown.contains(networks))
         assertTrue(shown.contains(EVM))
         assertTrue(shown.contains("Не удалось прочитать: Base"))
-        assertTrue("ETH on two networks, ARB without a price", shown.contains(Formats.money(1.75 * ETH_USD)))
+        val total = Formats.money(1.75 * ETH_USD)
+        assertEquals("ETH on two networks, ARB without a price; its one address does not say it again",
+            1, shown.count { it == total })
         assertTrue(shown.contains("обновлено ${ExchangesScreen.clock(AT)} · без цены: ARB"))
         assertTrue(shown.contains(Formats.quantity(1.25)))
         assertTrue(shown.contains(Formats.money(1.25 * ETH_USD)))

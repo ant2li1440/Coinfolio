@@ -338,6 +338,15 @@ class WalletBookTest {
 
         assertEquals(listOf(ConnectedWallet("1", Wallet.LEDGER)), book.wallets)
         assertEquals(listOf("1", "1"), book.addresses.map { it.owner })
+
+        // A wallet of another kind after them is the second.
+        val json = JSONObject(both)
+        val solana = JSONObject().put("id", "9").put("name", "").put("address", SOLANA).put("kind", "SOLANA")
+        json.getJSONArray("addresses").put(solana.put("wallet", "phantom"))
+        val more = WalletBook(Memory(json.toString()))
+        val wallets = listOf(ConnectedWallet("1", Wallet.LEDGER), ConnectedWallet("2", Wallet.PHANTOM))
+        assertEquals(wallets, more.wallets)
+        assertEquals(listOf("1", "1", "2"), more.addresses.map { it.owner })
     }
 
     /** Every token the versions before 3 read gets its own contract by its ticker, and a network's coin none. */
@@ -417,6 +426,7 @@ class WalletBookTest {
         assertNull("No such address", book.move("9", WalletChoice.New(Wallet.LEDGER)))
 
         assertEquals(writes, store.writes)
+        assertEquals("At once, not when read again", listOf("2", "3"), book.wallets.map { it.id })
         val again = WalletBook(Memory(store.text))
         assertEquals(
             listOf(
@@ -456,6 +466,7 @@ class WalletBookTest {
 
         book.disconnect("1")
 
+        assertEquals("At once, not when read again", both.drop(1), book.wallets)
         val again = WalletBook(Memory(store.text))
         assertEquals(both.drop(1), again.wallets)
         assertEquals(listOf(EVM), again.addresses.map { it.address })

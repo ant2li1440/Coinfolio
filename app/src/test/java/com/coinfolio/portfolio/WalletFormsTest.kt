@@ -170,6 +170,30 @@ class WalletFormsTest : WalletsTestBase() {
         assertEquals("Its page is left", listOf("back"), host.opened)
     }
 
+    /** A question or a form left open while another account opened changes nothing of the wallets. */
+    @Test fun aQuestionLeftOpenWhileAnotherAccountOpenedChangesNothing() {
+        follow(GENESIS, "Cold", Wallet.LEDGER)
+        follow(EVM, "Hot", Wallet.LEDGER)
+        val kept = repository.state.value
+        val buttons = mapOf(
+            "Отключить Ledger" to null,
+            "Не следить за «Cold»" to null,
+            "Переименовать «Ledger»" to "Сейф",
+            "Переименовать «Cold»" to "Сейф",
+        )
+        for ((button, typed) in buttons) {
+            tap(page(), button)
+            val open = question()
+            typed?.let { UiFields.all(open.window!!.decorView)[0].type(it) }
+            session.next()
+            press(UiDialogs.positive(open))
+            assertFalse(button, open.isShowing)
+            val now = repository.state.value
+            assertEquals(button, kept.wallets to kept.addresses, now.wallets to now.addresses)
+        }
+        assertEquals("Its page is not left", emptyList<String>(), host.opened)
+    }
+
     private fun wallets(): List<Wallet> = repository.state.value.wallets.map { it.wallet }
 
     @Test fun recoveryWordsAreRefusedAndWipedFromTheField() {

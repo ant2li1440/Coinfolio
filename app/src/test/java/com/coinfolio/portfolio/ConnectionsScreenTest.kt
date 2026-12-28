@@ -16,7 +16,9 @@ import com.coinfolio.portfolio.data.wallets.Wallet
 import com.google.firebase.FirebaseApp
 import java.math.BigDecimal
 import java.time.Duration
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,7 +72,9 @@ class ConnectionsScreenTest {
     }
 
     /** The nodes answer with a reading made now: one the page does not read again for five minutes. */
-    private fun fakeNetwork() = AppContainer.of(activity).replaceWalletNetwork(
+    private fun fakeNetwork(
+        nodes: CoroutineDispatcher = Dispatchers.Unconfined,
+    ) = AppContainer.of(activity).replaceWalletNetwork(
         {
             read++
             val now = System.currentTimeMillis()
@@ -80,7 +84,7 @@ class ConnectionsScreenTest {
             val usd = mapOf("bitcoin" to BTC_USD).filterKeys { it in ids }
             PriceChain.Answer(CoinGeckoClient.MarketSnapshot(usd, emptyMap()), null)
         },
-        Dispatchers.Unconfined,
+        nodes,
     )
 
     /** The activity goes and what it left scheduled runs (see PageHeadingTest). */
@@ -299,6 +303,21 @@ class ConnectionsScreenTest {
         assertEquals("portfolio", section())
     }
 
+    /** What the nodes answer while a wallet's page is shown is on the page at once. */
+    @Test fun aWalletsPageIsDrawnAgainOnceItsAddressesAreRead() {
+        val nodes = StandardTestDispatcher()
+        fakeNetwork(nodes)
+        repository.followed(GENESIS, "Cold", Wallet.TREZOR)
+        open("wallet/1")
+        assertTrue(texts().toString(), texts().contains("Загружаем балансы…"))
+        repeat(ROUNDS) {
+            nodes.scheduler.advanceUntilIdle()
+            idle()
+        }
+        assertFalse(texts().toString(), texts().contains("Загружаем балансы…"))
+        assertTrue(texts().toString(), texts().contains(Formats.money(BTC_USD / 2)))
+    }
+
     /** Disconnected on its page, the wallet leaves it for the page it was opened from. */
     @Test fun aWalletDisconnectedLeavesItsPage() {
         repository.followed(GENESIS, "Cold", Wallet.TREZOR)
@@ -373,6 +392,9 @@ class ConnectionsScreenTest {
 
     private companion object {
         const val DRAIN_MS = 500L
+
+        /** How many times the nodes and the page take turns until both are done. */
+        const val ROUNDS = 3
         const val SEARCH = "Поиск биржи или кошелька по названию или адресу"
         const val BTC_USD = 92_480.5
         const val GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
