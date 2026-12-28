@@ -289,9 +289,9 @@ class ExchangesScreenTest {
         assertTrue("Recorded too: it may be counted twice", shown.contains("записано " + Formats.quantity(0.5)))
         assertTrue(shown.contains("не записано"))
         assertEquals(
-            "Балансы биржи входят в стоимость портфеля «Основной». Цена покупки этих монет неизвестна, поэтому в " +
-                "«Инвестировано» и в результат они не входят. Если те же монеты записаны и покупками, они " +
-                "посчитаны дважды.",
+            "Балансы биржи входят в стоимость портфеля «Основной». Цену покупки приложение берёт из истории сделок " +
+                "биржи, а чего в ней нет — оценивает по цене дня поступления. Если те же монеты записаны и " +
+                "покупками, они посчитаны дважды.",
             shown.last(),
         )
         assertEquals("Counted in the open portfolio, it is moved nowhere", listOf("Обновить"), buttonsOf(root))
@@ -360,6 +360,22 @@ class ExchangesScreenTest {
         )
     }
 
+    /** Under every exchange: where the purchase price of its coins comes from, if the app reads its trades at all. */
+    @Test fun thePageSaysWhereThePurchasePriceComesFrom() {
+        val history = "Цену покупки приложение берёт из истории сделок биржи, а чего в ней нет — оценивает по цене " +
+            "дня поступления. Если те же монеты записаны и покупками, они посчитаны дважды."
+        val unknown = "Цена покупки этих монет неизвестна, поэтому в «Инвестировано» и в результат они не входят. " +
+            "Если те же монеты записаны и покупками, они посчитаны дважды."
+        for (exchange in Exchanges.ALL) {
+            val said = if (exchange in listOf(Exchanges.BINANCE, Exchanges.OKX)) history else unknown
+            val before = "Балансы биржи входят в стоимость портфеля, в котором она подключена. $said"
+            assertEquals("$exchange, not connected", before, shown(exchangePage(exchange)).last())
+            connect(exchange, "ETH" to 2.0)
+            val counted = "Балансы биржи входят в стоимость портфеля «Основной». $said"
+            assertEquals("$exchange, connected", counted, shown(exchangePage(exchange)).last())
+        }
+    }
+
     /** A named portfolio is open and counts the exchange: the page names it. */
     @Test fun thePageNamesThePortfolioTheExchangeIsCountedIn() {
         books = listOf(CloudRepository.Book(LONG_TERM, "Долгосрок"))
@@ -370,7 +386,7 @@ class ExchangesScreenTest {
         val root = exchangePage()
 
         val note = shown(root).last()
-        assertTrue(note, note.startsWith("Балансы биржи входят в стоимость портфеля «Долгосрок». Цена покупки "))
+        assertTrue(note, note.startsWith("Балансы биржи входят в стоимость портфеля «Долгосрок». Цену покупки "))
         assertTrue(shown(root).toString(), shown(root).contains("Считается в портфеле «Долгосрок»."))
         assertEquals(listOf("Обновить", MOVE), buttonsOf(root))
     }
@@ -544,9 +560,9 @@ class ExchangesScreenTest {
 
         val here = shown(exchangePage())
         assertEquals(
-            "This exchange's balances are part of the value of the portfolio “Main”. The purchase price of these " +
-                "coins is unknown, so they are not in “Invested” or in the result. Coins also recorded as " +
-                "purchases are counted twice.",
+            "This exchange's balances are part of the value of the portfolio “Main”. The purchase price comes from " +
+                "the exchange's trade history, and what is not in it is estimated at the price of the day it came. " +
+                "Coins also recorded as purchases are counted twice.",
             here.last(),
         )
         assertTrue(here.toString(), here.contains("recorded " + Formats.quantity(0.5)))

@@ -6,6 +6,7 @@ import android.content.DialogInterface;
 import android.os.Bundle;
 
 import com.coinfolio.portfolio.data.CloudRepository;
+import com.coinfolio.portfolio.data.ExchangeTradesKt;
 import com.coinfolio.portfolio.data.Exchanges;
 import com.coinfolio.portfolio.domain.CoinOfTicker;
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine;
@@ -164,7 +165,8 @@ final class ExchangesScreen {
             if (Exchanges.countedIn(activity, exchange, open)) {
                 ExchangePlace here = new ExchangePlace(
                         Texts.get(activity, R.string.exchange_in_book, bookName(open)), moveElsewhere(exchange, open));
-                String means = Texts.get(activity, R.string.exchange_counted_here, bookName(open));
+                String means = Texts.get(activity, ExchangeTradesKt.readsTrades(exchange)
+                        ? R.string.exchange_counted_history : R.string.exchange_counted_here, bookName(open));
                 return page.exchangePart(new ExchangeView(error, null, held, means, here, touch()), colors(),
                         kit.motion());
             }
@@ -185,7 +187,9 @@ final class ExchangesScreen {
         ButtonLabel label = new ButtonLabel(
                 Texts.get(activity, R.string.connect_exchange, Exchanges.title(exchange)), null);
         PageAction connect = new PageAction(label, kit.pageButtonLook(0), true, () -> showConnect(exchange));
-        ExchangeView view = new ExchangeView(error, connect, null, text(R.string.exchanges_footer), null);
+        String footer = text(ExchangeTradesKt.readsTrades(exchange)
+                ? R.string.exchanges_footer_history : R.string.exchanges_footer);
+        ExchangeView view = new ExchangeView(error, connect, null, footer, null);
         return page.exchangePart(view, colors(), kit.motion());
     }
 

@@ -467,8 +467,10 @@
     <string name="price_history">История цен</string>
 
     <!-- «Биржи»: the page, an exchange on it, and its connect and disconnect dialogs. -->
-    <string name="exchanges_intro">Подключение только для чтения: Coinfolio видит балансы, но не может торговать, переводить или выводить средства. Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии.</string>
+    <string name="exchanges_intro">Подключение только для чтения: Coinfolio видит балансы, а у Binance и OKX — ещё сделки, пополнения и выводы, но не может торговать, переводить или выводить средства. Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии.</string>
     <string name="exchanges_footer">Балансы биржи входят в стоимость портфеля, в котором она подключена. Цена покупки этих монет неизвестна, поэтому в «Инвестировано» и в результат они не входят. Если те же монеты записаны и покупками, они посчитаны дважды.</string>
+    <!-- The same under an exchange whose trades the app reads (Binance, OKX). -->
+    <string name="exchanges_footer_history">Балансы биржи входят в стоимость портфеля, в котором она подключена. Цену покупки приложение берёт из истории сделок биржи, а чего в ней нет — оценивает по цене дня поступления. Если те же монеты записаны и покупками, они посчитаны дважды.</string>
     <string name="connected_read_only">Подключена · только чтение</string>
     <string name="not_connected">Не подключена</string>
     <!-- %1$s: the exchange (Binance, OKX). -->
@@ -490,6 +492,8 @@
     <string name="recorded_quantity">записано %1$s</string>
     <!-- Under the balances of a connected exchange: the portfolio it is counted in (%1$s: its name). -->
     <string name="exchange_counted_here">Балансы биржи входят в стоимость портфеля «%1$s». Цена покупки этих монет неизвестна, поэтому в «Инвестировано» и в результат они не входят. Если те же монеты записаны и покупками, они посчитаны дважды.</string>
+    <!-- The same under an exchange whose trades the app reads (Binance, OKX). -->
+    <string name="exchange_counted_history">Балансы биржи входят в стоимость портфеля «%1$s». Цену покупки приложение берёт из истории сделок биржи, а чего в ней нет — оценивает по цене дня поступления. Если те же монеты записаны и покупками, они посчитаны дважды.</string>
     <!-- The same when that portfolio (%1$s) is not the open one (%2$s). -->
     <string name="exchange_counted_elsewhere">Балансы биржи входят в стоимость портфеля «%1$s», а в открытый сейчас «%2$s» не входят.</string>
     <!-- The same when the portfolio it is counted in has no name known (deleted on another device, or not loaded yet); %1$s: the open one. -->
