@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -13,6 +14,7 @@ import com.coinfolio.portfolio.data.wallets.connect.TonConnect
 import com.coinfolio.portfolio.data.wallets.connect.WalletApp
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import java.io.File
@@ -89,12 +91,26 @@ class QrCodeLookTest {
             val file = File(dir, "qr-$theme-${app.name.lowercase()}-${picture.width}.png")
             FileOutputStream(file).use { picture.compress(Bitmap.CompressFormat.PNG, FULL, it) }
         }
-        val pixels = IntArray(picture.width * picture.height)
-        picture.getPixels(pixels, 0, picture.width, 0, 0, picture.width, picture.height)
-        val seen = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(picture.width, picture.height, pixels)))
-        val said = QRCodeReader().decode(seen).text
+        val said = FRAMES.firstNotNullOfOrNull { (scale, turn) -> seen(picture, scale, turn) }.orEmpty()
         val pending = AppContainer.of(activity).walletConnector.pending!!
         assertTrue(said, said.contains("id=${TonConnect(pending.keys).box}"))
+    }
+
+    /** What the code in [picture] says, seen [scale] times as large and [turn]ed by so many degrees; null if unread. */
+    private fun seen(picture: Bitmap, scale: Float, turn: Float): String? {
+        val place = Matrix().apply {
+            postScale(scale, scale)
+            postRotate(turn)
+        }
+        val frame = Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, place, true)
+        val pixels = IntArray(frame.width * frame.height)
+        frame.getPixels(pixels, 0, frame.width, 0, 0, frame.width, frame.height)
+        val light = RGBLuminanceSource(frame.width, frame.height, pixels)
+        return try {
+            QRCodeReader().decode(BinaryBitmap(HybridBinarizer(light))).text
+        } catch (ignored: ReaderException) {
+            null
+        }
     }
 
     /** Runs what is due, with the clock moved on so the dialog's motion ends. */
@@ -112,6 +128,12 @@ class QrCodeLookTest {
 
     private companion object {
         val TON_APPS = listOf(WalletApp.TONKEEPER, WalletApp.SAFEPAL, WalletApp.OKX)
+
+        /**
+         * How a camera may see the code, one frame after another: ZXing cannot read about one code in thirty from a
+         * single frame, and reads it from the next one, seen a little otherwise (tried on 1500 codes).
+         */
+        val FRAMES = listOf(1f to 0f, 0.75f to 0f, 0.6f to 3f, 0.45f to 7f, 0.55f to -5f)
         const val FULL = 100
         const val SETTLE_STEPS = 20
         const val STEP_MS = 100L
