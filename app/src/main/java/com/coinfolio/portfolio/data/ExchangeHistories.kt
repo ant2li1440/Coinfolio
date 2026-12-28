@@ -46,6 +46,22 @@ object ExchangeHistories {
         return kept && page.more
     }
 
+    /** One reading of [exchange]'s deposits and withdrawals, as [readTrades] is one of its trades. */
+    @JvmStatic fun readTransfers(c: Context, exchange: String): Boolean =
+        readTransfers(c, exchange) { ExchangeKeys.load(c, exchange)?.let { transferSourceOf(exchange, it) } }
+
+    /** [readTransfers] from the source that [source] gives when a reading is wanted; null when there is none. */
+    internal fun readTransfers(c: Context, exchange: String, source: () -> TransferSource?): Boolean {
+        val history = of(c, exchange)
+        val from = (if (history.wantsTransfers(clock())) source() else null) ?: return false
+        val page = from.transfers(history.moving.cursor, clock())
+        // Until they are read through they count for nothing yet ([ExchangeBooks]), so nothing new is said to be there.
+        val kept = change(c, exchange, told = !page.more) { now ->
+            if (now.moving.cursor == history.moving.cursor) now.moved(page, clock()) else now
+        }
+        return kept && page.more
+    }
+
     /** Keeps nothing of [exchange] from now on. */
     internal fun forget(c: Context, exchange: String) {
         synchronized(lock) { store(c, exchange).delete() }
@@ -53,10 +69,15 @@ object ExchangeHistories {
     }
 
     /**
-     * Writes back the history of [exchange] as [next] makes it, and says so, unless it is the same or the exchange's
-     * key is gone.
+     * Writes back the history of [exchange] as [next] makes it, and says so where it is to be [told], unless it is the
+     * same or the exchange's key is gone.
      */
-    private fun change(c: Context, exchange: String, next: (ExchangeHistory) -> ExchangeHistory): Boolean =
+    private fun change(
+        c: Context,
+        exchange: String,
+        told: Boolean = true,
+        next: (ExchangeHistory) -> ExchangeHistory,
+    ): Boolean =
         synchronized(lock) {
             val store = store(c, exchange)
             val history = store.read()
@@ -64,5 +85,5 @@ object ExchangeHistories {
             val kept = changed !== history && Exchanges.connected(c, exchange)
             if (kept) store.write(changed)
             kept
-        }.also { if (it) ExchangeChanges.changed() }
+        }.also { if (it && told) ExchangeChanges.changed() }
 }

@@ -190,6 +190,87 @@ class ExchangeHistoriesTest {
         assertEquals(0, kept().trades.size)
     }
 
+    private fun transfer(id: String) = ExchangeTransfer(id, 5, true, "BTC", 1.0, TransferMark(null, null))
+
+    /** Reads transfers from an exchange that answers with [page]; the cursors and times it was asked with. */
+    private fun readTransfers(page: TransferPage, during: () -> Unit = {}): Pair<Boolean, List<String>> {
+        val asked = mutableListOf<String>()
+        val source = object : TransferSource {
+            override fun transfers(cursor: String, now: Long): TransferPage {
+                asked += "$cursor at $now"
+                during()
+                return page
+            }
+        }
+        return ExchangeHistories.readTransfers(context, Exchanges.BINANCE) { source } to asked
+    }
+
+    @Test fun aReadingOfTransfersKeepsWhatTheExchangeTold() {
+        ExchangeHistories.saw(context, snapshot(NOW - 1, "BTC" to 0.5))
+        val before = ExchangeChanges.count.value
+
+        val (more, first) = readTransfers(TransferPage(listOf(transfer("in:1")), "one", true))
+        assertTrue(more)
+        assertEquals("Half-way they count for nothing yet", before, ExchangeChanges.count.value)
+        now += 7_000
+        val (still, second) = readTransfers(TransferPage(listOf(transfer("in:2")), "two", false))
+
+        assertFalse(still)
+        assertEquals("What the exchanges add is worked out again", before + 1, ExchangeChanges.count.value)
+        assertEquals(listOf(" at $NOW", "one at ${NOW + 7_000}"), first + second)
+        assertEquals(listOf("in:1", "in:2"), kept().transfers.map { it.id })
+        assertEquals(NOW + 7_000, kept().moving.caughtUp)
+        val (_, again) = readTransfers(TransferPage(emptyList(), "x", true))
+        assertEquals("No reason to ask again", emptyList<String>(), again)
+        assertEquals("two", kept().moving.cursor)
+    }
+
+    @Test fun aReadingOfTransfersOvertakenByAnotherIsLeftOut() {
+        val (more, _) = readTransfers(TransferPage(listOf(transfer("in:1")), "one", true)) {
+            readTransfers(TransferPage(listOf(transfer("in:2")), "two", false))
+        }
+
+        assertFalse(more)
+        assertEquals(listOf("in:2"), kept().transfers.map { it.id })
+        assertEquals("two", kept().moving.cursor)
+    }
+
+    @Test fun transfersAreForgottenWithTheKey() {
+        readTransfers(TransferPage(listOf(transfer("in:1")), "one", false))
+
+        Exchanges.disconnect(context, Exchanges.BINANCE)
+
+        assertEquals(0, kept().transfers.size)
+        val (more, _) = readTransfers(TransferPage(listOf(transfer("in:1")), "one", true))
+        assertFalse("Nothing is kept of an exchange that is not connected", more)
+        val before = ExchangeChanges.count.value
+        readTransfers(TransferPage(listOf(transfer("in:1")), "one", false))
+        assertEquals("So there is nothing new to say", before, ExchangeChanges.count.value)
+        assertEquals(0, kept().transfers.size)
+        assertFalse(ExchangeHistories.readTransfers(context, Exchanges.BINANCE) { null })
+    }
+
+    @Test fun transfersAreReadAfterTheTradesWithLongerPauses() = runTest {
+        val calls = mutableListOf<String>()
+        val gateway = object : ExchangeGateway {
+            override fun connect(context: Context, exchange: String, credentials: Exchanges.Credentials) = Unit
+            override fun refresh(context: Context, exchange: String) = Unit
+            override fun readTrades(context: Context, exchange: String): Boolean {
+                calls += "trades at ${testScheduler.currentTime}"
+                throw Exchanges.ExchangeException("Нет права читать сделки.")
+            }
+            override fun readTransfers(context: Context, exchange: String): Boolean {
+                calls += "transfers at ${testScheduler.currentTime}"
+                return calls.size < 4
+            }
+        }
+
+        ExchangeRepository(context, gateway, StandardTestDispatcher(testScheduler)).readTrades(Exchanges.BINANCE)
+
+        assertEquals("A refusal of the trades does not keep the transfers from being read",
+            listOf("trades at 0", "transfers at 0", "transfers at 7000", "transfers at 14000"), calls)
+    }
+
     /** A gateway whose trades take [left] more readings, as the live one's do with a long history. */
     private inner class Gateway(var left: Int, val failure: Exception? = null) : ExchangeGateway {
         val calls = mutableListOf<String>()
