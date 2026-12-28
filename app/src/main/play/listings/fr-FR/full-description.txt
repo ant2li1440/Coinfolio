@@ -1,0 +1,26 @@
+Coinfolio tient votre portefeuille crypto avec honnêteté : ce que vous avez vraiment investi, frais compris, et ce que vous avez vraiment gagné. L'application ne fait que regarder. Ce n'est ni un wallet ni une plateforme d'échange, et elle ne peut jamais déplacer vos cryptos.
+
+LE VRAI COÛT
+• Chaque achat garde le montant payé, en dollars ou dans l'une des 44 autres devises au taux du jour.
+• Ventes, échanges, frais, revenus de staking et airdrops.
+• Prix moyen, seuil de rentabilité, gain réalisé et latent, rendement avec et sans les achats ajoutés.
+• Gain réalisé sur une année en FIFO, LIFO ou prix moyen, exporté en CSV et Excel.
+
+TOUT AU MÊME ENDROIT
+• Binance, OKX, Bybit, Coinbase et Kraken en lecture seule. Une clé qui peut trader ou retirer est refusée.
+• Wallets par adresse publique : Bitcoin, Ethereum et huit réseaux semblables, Solana, TON, Tron, XRP Ledger, Cardano et d'autres.
+• Staking, NFT et calendrier des déblocages de tokens.
+• Importez vos trades depuis un fichier CSV ou saisissez tout à la main.
+
+VOIR CE QUI SE PASSE
+• Valeur et gain sur un jour, une semaine, un mois, un an et depuis le début. Les prix manquants sont signalés, jamais inventés.
+• Risque, résultats par mois et comparaison avec le bitcoin.
+• Alertes de prix, de variation sur 24 h et de baisse, résumé quotidien et widget.
+
+PRIVÉ
+• Ne demande jamais la phrase secrète ni les clés privées et ne signe jamais rien.
+• Les clés des plateformes et les adresses sont chiffrées sur votre téléphone.
+• Verrouillage de l'application, montants masqués et copie protégée par mot de passe.
+• Sans publicité. Statistiques et rapports de plantage seulement si vous les activez.
+
+Coinfolio affiche des informations et ne donne aucun conseil d'investissement. Les prix viennent de sources publiques et peuvent être différés.

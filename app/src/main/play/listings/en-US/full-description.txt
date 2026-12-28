@@ -1,0 +1,26 @@
+Coinfolio keeps your crypto portfolio honest: what you really put in, fees included, and what you really made. It only looks. It is not a wallet or an exchange and can never move your coins.
+
+HONEST COST
+• Every purchase keeps the amount you paid, in dollars or one of 44 other currencies at that day's rate.
+• Sales, swaps, fees, staking income and airdrops.
+• Average price, break-even, realized and unrealized profit, return with and without top-ups.
+• Realized profit for a year by FIFO, LIFO or average cost, exported to CSV and Excel.
+
+EVERYTHING IN ONE PLACE
+• Binance, OKX, Bybit, Coinbase and Kraken, read-only. A key that can trade or withdraw is refused.
+• Wallets by public address: Bitcoin, Ethereum and eight networks like it, Solana, TON, Tron, XRP Ledger, Cardano and others.
+• Staking, NFTs and a calendar of token unlocks.
+• Import trades from a CSV file or enter everything by hand.
+
+SEE WHAT IS GOING ON
+• Value and profit over a day, a week, a month, a year and all time. Missing prices are shown, never made up.
+• Risk, results by month and a comparison with bitcoin.
+• Alerts for price, daily moves and drawdown, a daily summary and a home screen widget.
+
+PRIVATE
+• Never asks for a seed phrase or private keys and never signs anything.
+• Exchange keys and wallet addresses are encrypted on your phone.
+• App lock, hidden amounts and a password-protected backup.
+• No ads. Statistics and crash reports only if you turn them on.
+
+Coinfolio shows information and gives no investment advice. Prices come from public sources and may be delayed.

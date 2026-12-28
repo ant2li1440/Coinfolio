@@ -1,5 +1,9 @@
 # Выпуск Coinfolio: ключ, GitHub Actions и Google Play
 
+Для Google Play приложение собрано под Android 16 (API 36): с 31 августа 2026 года новые приложения с более старым
+`targetSdk` не принимаются ([правило](https://developer.android.com/google/play/requirements/target-sdk)). Что нужно для
+iPhone — [ios.md](ios.md), для сайта — [web.md](web.md).
+
 Сборку выпуска делает workflow **Release** (`.github/workflows/release.yml`,
 скрипт `.github/scripts/build-release.sh`). Он собирает AAB для Google Play и
 APK для установки, подписывает оба ключом выпуска из GitHub Secrets, сверяет
@@ -121,7 +125,8 @@ gh variable set COINFOLIO_RELEASE_CERT_SHA256 --repo $repo --body "$fingerprint"
 ## 6. Google Play
 
 1. Зарегистрируйте аккаунт разработчика в Play Console и создайте приложение
-   `com.coinfolio.portfolio`. Тексты карточки — [store-listing.md](store-listing.md),
+   `com.coinfolio.portfolio`. Тексты и картинки карточки —
+   [store-listing.md](store-listing.md), ответы для форм о данных и финансах — [data-safety.md](data-safety.md),
    политика конфиденциальности — страница `site/privacy.html` на GitHub Pages.
 2. **Подпись приложений Google Play.** Чтобы APK из GitHub и версия из Google
    Play имели одну подпись, при настройке подписи выберите вариант со своим
@@ -146,9 +151,8 @@ gh variable set COINFOLIO_RELEASE_CERT_SHA256 --repo $repo --body "$fingerprint"
 
 ## 7. Закрытое тестирование
 
-Для новых личных аккаунтов разработчика Google Play открывает публикацию
-для всех только после закрытого теста: не меньше 20 тестеров, непрерывно
-участвующих 14 дней. Перенесите проверенный внутренний выпуск в закрытый
-тест (**Тестирование → Закрытое тестирование**), добавьте список адресов
-тестеров и отправьте им ссылку на подключение. Отзывы тестеры отправляют
-письмом из приложения: «Настройки» → «Отзыв и предложения».
+Для новых личных аккаунтов разработчика Google Play открывает публикацию для всех только после закрытого теста: не
+меньше 12 тестеров, непрерывно участвующих 14 дней ([правила
+Google](https://support.google.com/googleplay/android-developer/answer/14151465)). Перенесите проверенный внутренний
+выпуск в закрытый тест (**Тестирование → Закрытое тестирование**), добавьте список адресов тестеров и отправьте им
+ссылку на подключение. Отзывы тестеры отправляют письмом из приложения: «Настройки» → «Отзыв и предложения».

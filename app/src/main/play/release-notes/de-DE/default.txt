@@ -1,0 +1,5 @@
+• Bybit, Coinbase und Kraken, nur lesend
+• Wallets über die öffentliche Adresse in vielen Netzwerken
+• Staking, NFTs und ein Kalender der Token-Freigaben
+• 14 Sprachen
+• App-Sperre und passwortgeschützte Sicherung

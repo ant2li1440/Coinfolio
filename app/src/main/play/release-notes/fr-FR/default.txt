@@ -1,0 +1,5 @@
+• Bybit, Coinbase et Kraken en lecture seule
+• Wallets par adresse publique sur de nombreux réseaux
+• Staking, NFT et calendrier des déblocages de tokens
+• 14 langues
+• Verrouillage de l'application et copie protégée par mot de passe

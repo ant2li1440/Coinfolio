@@ -20,11 +20,13 @@
 <h2>Какие данные есть у приложения и где они хранятся</h2>
 <ul>
 <li><b>Аккаунт.</b> Вы входите через Google или по ссылке, присланной на почту. Firebase Authentication (сервис Google)
-хранит адрес вашей почты и идентификатор аккаунта.</li>
+хранит адрес вашей почты и идентификатор аккаунта, а при входе через Google — ещё имя и ссылку на фото из аккаунта
+Google: приложение их не показывает и не использует.</li>
 <li><b>Портфель.</b> Покупки, продажи, обмены, начисления, комиссии, другие активы и названия портфелей хранятся
 в Cloud Firestore (сервис Google Firebase) под вашим аккаунтом. Правила базы разрешают читать и менять их только
 вошедшему владельцу аккаунта.</li>
-<li><b>Только на телефоне</b> и никуда не отправляются:
+<li><b>Только на телефоне.</b> Разработчик этого не получает. Ключ бирже и адрес узлу его сети отправляет сам телефон,
+о чём сказано ниже:
   <ul>
   <li>ключи API бирж (зашифрованы ключом из Android Keystore);</li>
   <li>остатки на подключённых биржах, в том числе в накопительных продуктах и стейкинге, и история счёта на них: сделки,
@@ -127,11 +129,13 @@ Firebase App Check и Google Play Integrity: Google проверяет, что �
 <h2>What data the app has and where it is kept</h2>
 <ul>
 <li><b>Account.</b> You sign in with Google or with a link sent to your email. Firebase Authentication (a Google service)
-keeps your email address and account ID.</li>
+keeps your email address and account ID, and when you sign in with Google also the name and the link to the photo of your
+Google account: the app neither shows nor uses them.</li>
 <li><b>Portfolio.</b> Purchases, sales, swaps, income, fees, other assets and portfolio names are kept in Cloud Firestore
 (a Google Firebase service) under your account. The database rules let only the signed-in account owner read and
 change them.</li>
-<li><b>On the phone only</b>, never sent anywhere:
+<li><b>On the phone only.</b> The developer never receives this. The phone itself sends a key to its exchange and an
+address to a node of its network, as told below:
   <ul>
   <li>exchange API keys (encrypted with a key from the Android Keystore);</li>
   <li>the balances on connected exchanges, their savings and staking products included, and the history of the account

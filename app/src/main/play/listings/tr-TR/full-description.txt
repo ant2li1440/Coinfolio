@@ -1,0 +1,26 @@
+Coinfolio kripto portföyünüzü dürüstçe tutar: komisyonlarla birlikte gerçekte ne koyduğunuzu ve gerçekte ne kazandığınızı gösterir. Uygulama yalnızca bakar. Bir cüzdan ya da borsa değildir ve coinlerinizi asla hareket ettiremez.
+
+GERÇEK MALİYET
+• Her alış, ödediğiniz tutarı dolar olarak ya da 44 diğer para biriminden biriyle, o günün kurundan saklar.
+• Satışlar, takaslar, komisyonlar, staking geliri ve airdrop’lar.
+• Ortalama fiyat, başabaş noktası, gerçekleşen ve gerçekleşmeyen kâr, eklenen alışlarla ve onlarsız getiri.
+• Bir yılın gerçekleşen kârı: FIFO, LIFO veya ortalama maliyet; CSV ve Excel olarak dışa aktarılır.
+
+HER ŞEY TEK YERDE
+• Binance, OKX, Bybit, Coinbase ve Kraken salt okunur. İşlem yapabilen veya para çekebilen anahtar reddedilir.
+• Açık adresle cüzdanlar: Bitcoin, Ethereum ve benzeri sekiz ağ, Solana, TON, Tron, XRP Ledger, Cardano ve diğerleri.
+• Staking, NFT’ler ve token kilit açılış takvimi.
+• İşlemleri CSV dosyasından içe aktarın ya da her şeyi elle girin.
+
+NE OLDUĞUNU GÖRÜN
+• Bir gün, bir hafta, bir ay, bir yıl ve tüm zamanlar için değer ve kâr. Eksik fiyatlar gösterilir, asla uydurulmaz.
+• Risk, aylara göre sonuçlar ve bitcoin ile karşılaştırma.
+• Fiyat, günlük hareket ve düşüş uyarıları, günlük özet ve ana ekran widget’ı.
+
+GİZLİ
+• Gizli kelimeleri ya da özel anahtarları asla istemez, hiçbir şey imzalamaz.
+• Borsa anahtarları ve cüzdan adresleri telefonunuzda şifrelenir.
+• Uygulama kilidi, gizlenen tutarlar ve parola korumalı yedek.
+• Reklam yok. İstatistikler ve çökme raporları yalnızca siz açarsanız.
+
+Coinfolio bilgi gösterir, yatırım tavsiyesi vermez. Fiyatlar açık kaynaklardan gelir ve gecikebilir.
