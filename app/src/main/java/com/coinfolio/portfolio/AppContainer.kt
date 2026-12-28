@@ -20,6 +20,7 @@ import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.data.GoogleAccounts
 import com.coinfolio.portfolio.data.HeldRecordsRepository
 import com.coinfolio.portfolio.data.LiveQuoteSources
+import com.coinfolio.portfolio.data.OwnStakeBook
 import com.coinfolio.portfolio.data.PhoneKey
 import com.coinfolio.portfolio.data.PreferenceText
 import com.coinfolio.portfolio.data.PriceChain
@@ -206,6 +207,17 @@ class AppContainer(context: Context) {
         WalletBook(book, WalletHistories(File(app.filesDir, "wallet-history")))
     }
 
+    /** The coins the user has marked as staked; kept encrypted on this phone, forgotten with the account. */
+    val ownStakes: OwnStakeBook by lazy {
+        OwnStakeBook(SealedText(PreferenceText(app, STAKES, "book")) { SealedText.phoneKey(STAKES) })
+    }
+
+    /** Forgets the marked coins and destroys the key they were encrypted with. */
+    fun forgetOwnStakes() {
+        ownStakes.forgetAll()
+        runCatching { PhoneKey(STAKES).forget() }
+    }
+
     /**
      * Destroys the key the addresses and the connection were encrypted with, once both are forgotten: a copy of the
      * app's files made before says nothing to anybody. The next address followed makes a new one.
@@ -353,6 +365,7 @@ class AppContainer(context: Context) {
     companion object {
         /** The preferences file of the followed addresses and their coins' prices, on this phone only. */
         private const val WALLETS = "coinfolio_wallets_v1"
+        private const val STAKES = "coinfolio_stakes_v1"
 
         /** The app's own page (site/): what the wallets show of the app that asks them for an address. */
         private const val WALLET_SITE = "https://ant2li1440.github.io/Coinfolio/"

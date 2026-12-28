@@ -92,6 +92,10 @@ final class CoinPage {
         default AlertForms alerts() {
             return null;
         }
+        /** The form that marks coins as staked; none where the page is drawn without it. */
+        default OwnStakeForm ownStakes() {
+            return null;
+        }
         /** The form that corrects an estimate of an exchange's records; none where the page is drawn without it. */
         default EstimateForms estimates() {
             return null;
@@ -342,12 +346,16 @@ final class CoinPage {
         List<String> shown = new ArrayList<>(Arrays.asList(text(R.string.sell), text(R.string.swap_for_another_coin),
                 text(R.string.income_staking_airdrop), text(R.string.deduct_fee), text(R.string.set_actual_balance)));
         if (alerts != null) shown.add(text(R.string.alert_on_price));
+        OwnStakeForm stakes = host.ownStakes();
+        int stakeItem = stakes == null ? -1 : shown.size();
+        if (stakes != null) shown.add(text(R.string.own_stake_add));
         String[] items = shown.toArray(new String[0]);
         String symbol = host.asset(id).symbol;
         host.question().setTitle(Texts.get(activity, R.string.coin_operation_title, symbol))
                 .setItems(items, (d, index) -> {
                     OperationForms forms = host.forms();
-                    if (index == 0) forms.showSale(null, id);
+                    if (index == stakeItem) stakes.show(id, null);
+                    else if (index == 0) forms.showSale(null, id);
                     else if (index == 1) forms.showSwap(id);
                     else if (index == 2) forms.showIncome(null, id);
                     else if (index == ALERT_ITEM && alerts != null) alerts.showCoin(id, symbol, host.quotes().get(id));

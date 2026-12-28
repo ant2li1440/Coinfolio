@@ -15,7 +15,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.coinfolio.portfolio.data.Exchanges
+import com.coinfolio.portfolio.data.OwnStake
+import com.coinfolio.portfolio.data.OwnTerms
 import com.coinfolio.portfolio.domain.CoinOfTicker
+import com.coinfolio.portfolio.domain.Portfolio
 import com.coinfolio.portfolio.ui.exchanges.ExchangesColors
 import com.coinfolio.portfolio.ui.kit.KitColors
 import com.coinfolio.portfolio.ui.kit.PagePart
@@ -53,6 +56,23 @@ class StakingLookTest {
     private var hidden = false
     private var ready = true
     private val opened = mutableListOf<String>()
+    private var held = mapOf("ethereum" to 3.0, "solana" to 12.0)
+    private val marks get() = AppContainer.of(activity).ownStakes
+    private val forms = OwnStakeForm(activity, object : OwnStakeHost {
+        override fun book(): String? = null
+        override fun held() = emptyList<Portfolio.Asset>()
+        override fun asset(coin: String) = Portfolio.Asset(coin, coin.take(TICKER).uppercase(), coin, "")
+        override fun free(coin: String, but: String?) = 0.0
+        override fun requireRevealed(): Boolean {
+            opened += "form"
+            return false
+        }
+        override fun question() = error("no question here")
+        override fun showForm(dialog: android.app.Dialog) = Unit
+        override fun formLook() = error("no form here")
+        override fun forms() = FormMemory()
+        override fun render() = Unit
+    })
     private val kit = ViewKit(
         activity, AuroraMotion(activity, activity.getSharedPreferences("m", 0)), CoinLogoLoader(activity),
     ) { hidden }.apply { setPalette(AuroraTheme.palette(activity)) }
@@ -70,6 +90,9 @@ class StakingLookTest {
             override fun openAsset(coin: String) {
                 opened += coin
             }
+            override fun price(coin: String) = mapOf("ethereum" to 3400.0, "solana" to 150.0)[coin]
+            override fun held() = held
+            override fun ownStakes() = forms
             override fun open(section: String) {
                 opened += section
             }
@@ -83,6 +106,7 @@ class StakingLookTest {
     }
 
     @After fun stop() {
+        marks.forgetAll()
         TimeZone.setDefault(zone)
         StakingFixture.forget(activity)
         AppLanguage.use(false)
@@ -94,6 +118,12 @@ class StakingLookTest {
     private fun both() {
         StakingFixture.connect(activity, StakingFixture.binance())
         StakingFixture.connect(activity, StakingFixture.okx())
+    }
+
+    /** Ether in a pool, said in full, and all the solana with no more said than how much. */
+    private fun mark() {
+        marks.save(OwnStake("", null, "ethereum", "ETH", 2.0, OwnTerms("Ledger Live", 0.031, "2097-06-01", 0.05)))
+        marks.save(OwnStake("", null, "solana", "SOL", 12.0, OwnTerms()))
     }
 
     /** [part] on a phone-wide column, as the app's page column holds it. */
@@ -125,7 +155,7 @@ class StakingLookTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun texts(part: PagePart) = UiNodes.texts(show(part)).map { it.value.replace('\u00A0', ' ') }
+    private fun texts(part: PagePart) = UiNodes.texts(show(part)).map { it.value.replace(SPACES, " ") }
 
     private fun compare(name: String, part: PagePart, out: File?): String? {
         val column = show(part)
@@ -154,6 +184,9 @@ class StakingLookTest {
             hidden = true
             compare("$look-hidden", screen.part(), out)?.let { wrong += it }
             hidden = false
+            mark()
+            compare("$look-marked", screen.part(), out)?.let { wrong += it }
+            marks.forgetAll()
         }
         // A state not recorded yet: run with SCREENS_OUT=<dir> and copy its picture to staking/.
         assertEquals("States not drawn as recorded", emptyList<String>(), wrong)
@@ -196,6 +229,42 @@ class StakingLookTest {
         assertEquals(listOf("binancecoin", "exchange/okx"), opened)
     }
 
+    @Test fun whatTheUserMarkedIsAGroupOfItsOwn() {
+        mark()
+        val said = texts(screen.part())
+        for (text in listOf(
+            "2 позиции. Эти монеты уже входят в стоимость портфеля.", "Отмечено вами", "$8 600,00", "$6 800,00",
+            "Ledger Live", "3,10% годовых · разблокировка 01.06.2097", "Награды: 0,05 ETH", "$1 800,00",
+            // $6800 at 3.1 %; the solana has no rate.
+            "3,10%", "$210,80", "Отметить стейкинг", "Подключить биржу",
+        )) assertTrue("«$text» in $said", text in said)
+        assertEquals(1, texts(screen.entry()!!).count { it == "2 позиции · 3,10% годовых" })
+        show(screen.part())
+        compose.onNodeWithContentDescription("ETH: ", substring = true).performClick()
+        assertEquals("The mark's form", listOf("form"), opened)
+    }
+
+    @Test fun noMoreIsFreeToMarkThanIsHeldAndNotStaked() {
+        assertEquals(3.0, screen.free("ethereum", null), 1e-9)
+        mark()
+        assertEquals(1.0, screen.free("ethereum", null), 1e-9)
+        val ether = marks.of(null).first()
+        assertEquals("The mark being edited is no obstacle to itself", 3.0, screen.free("ethereum", ether.id), 1e-9)
+        assertEquals("What an exchange stakes is taken off", -5.0, run {
+            held = held + ("binancecoin" to 1.0)
+            StakingFixture.connect(activity, StakingFixture.binance())
+            marks.save(OwnStake("", null, "binancecoin", "BNB", 2.0, OwnTerms()))
+            screen.free("binancecoin", null)
+        }, 1e-9)
+        // Some of the ether has been sold since it was marked.
+        held = mapOf("ethereum" to 1.5, "solana" to 12.0)
+        val said = texts(screen.part())
+        assertEquals(1, said.count { it == "Отмечено больше, чем есть: в портфеле 1,5 ETH" })
+        assertEquals(0, said.count { it.endsWith("SOL") && it.startsWith("Отмечено больше") })
+        ready = false
+        assertEquals(0, texts(screen.part()).count { it.startsWith("Отмечено больше") })
+    }
+
     @Test fun withNothingThatEarnsThereIsNoRow() {
         assertNull(screen.entry())
         val said = texts(screen.part())
@@ -223,6 +292,10 @@ class StakingLookTest {
         const val SETTLE_STEPS = 6
         const val STEP_MS = 100L
         const val DRAIN_MS = 500L
+        const val TICKER = 3
+
+        /** The spaces between the digits of an amount. */
+        val SPACES = Regex("[\\u00A0\\u202F\\u2009]")
 
         val RUNS = listOf("light" to false, "dark" to false, "light" to true)
     }

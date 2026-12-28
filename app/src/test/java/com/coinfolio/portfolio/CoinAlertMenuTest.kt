@@ -16,7 +16,10 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
-/** In the app a coin's «Операция» menu ends with «Уведомить о цене», which opens the coin's alert form. */
+/**
+ * In the app a coin's «Операция» menu ends with «Уведомить о цене», which opens the coin's alert form, and «Отметить
+ * стейкинг», which opens the form of a mark on the coin.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class CoinAlertMenuTest {
@@ -41,10 +44,10 @@ class CoinAlertMenuTest {
         shadowOf(Looper.getMainLooper()).idle()
         val menu = ShadowDialog.getLatestDialog()
         val items = UiDialogs.items(menu)
-        assertEquals(6, items.size)
-        assertEquals(Texts.get(activity, R.string.alert_on_price), items.last())
+        assertEquals(listOf(R.string.alert_on_price, R.string.own_stake_add).map { Texts.get(activity, it) },
+            items.drop(5))
 
-        assertTrue(UiDialogs.choose(menu, items.size - 1))
+        assertTrue(UiDialogs.choose(menu, items.size - 2))
         shadowOf(Looper.getMainLooper()).idle()
 
         val symbol = activity.records.asset("bitcoin").symbol

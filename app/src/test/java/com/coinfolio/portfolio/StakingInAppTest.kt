@@ -24,6 +24,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * «Стейкинг» in the real MainActivity with the fixture's portfolio: its row on the home page is there only while the
@@ -50,9 +51,11 @@ class StakingInAppTest {
     }
 
     @After fun stop() {
+        controller.get().dialogs().dismissAll()
         controller.pause().stop().destroy()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DRAIN_MS))
         StakingFixture.forget(app)
+        AppContainer.of(app).ownStakes.forgetAll()
     }
 
     private fun draw() {
@@ -98,6 +101,29 @@ class StakingInAppTest {
         back()
         assertTrue(controller.get().nav.home())
     }
+
+    /** A coin's «Операция» → «Отметить стейкинг»: the mark is on the page and on the home page, the value stays. */
+    @Test fun aCoinIsMarkedFromItsPage() {
+        draw()
+        val before = value()
+        controller.get().pages.coinPage().showOperationMenu("ethereum")
+        idle()
+        val menu = ShadowDialog.getLatestDialog()
+        assertTrue(UiDialogs.choose(menu, UiDialogs.items(menu).indexOf("Отметить стейкинг")))
+        idle()
+        val form = ShadowDialog.getLatestDialog()
+        UiDates.fields(form.window!!.decorView).first().type("0.5")
+        assertTrue(UiDialogs.positive(form).press())
+        idle()
+        assertEquals(listOf("ethereum" to 0.5), AppContainer.of(app).ownStakes.of(null).map { it.coin to it.amount })
+        draw()
+        assertEquals("A mark adds nothing", before, value(), 1e-9)
+        compose.onNodeWithContentDescription("$TITLE: ", substring = true).performScrollTo().performClick()
+        idle()
+        assertTrue(texts().toString(), "Отмечено вами" in texts())
+    }
+
+    private fun value() = HomeGraph(controller.get()).assets().value!!
 
     private companion object {
         const val TITLE = "Стейкинг"

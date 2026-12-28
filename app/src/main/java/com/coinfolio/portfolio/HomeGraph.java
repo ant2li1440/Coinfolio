@@ -131,8 +131,42 @@ final class HomeGraph {
                 a.nav.openOver(section);
                 a.render();
             }
+            @Override public Double price(String coin){return a.records.countedQuotes().get(coin);}
+            @Override public Map<String,Double> held(){return heldCoins();}
+            @Override public OwnStakeForm ownStakes(){return HomeGraph.this.ownStakes();}
         });
         return stakingScreen;
+    }
+
+    /** How much the open portfolio holds of each coin, by its records and its exchanges and wallets; the most first. */
+    private Map<String,Double> heldCoins(){
+        Map<String,Double> held=new LinkedHashMap<>();
+        for(AssetLine line:assets().sorted(PortfolioAnalytics.SORT_SHARE))
+            if(line.getCoin()!=null&&line.getQuantity()>0)held.put(line.getCoin(),line.getQuantity());
+        return held;
+    }
+
+    /** The form that marks coins as staked; created with the activity. */
+    private OwnStakeForm ownStakeForm;
+
+    OwnStakeForm ownStakes(){
+        if(ownStakeForm==null)ownStakeForm=new OwnStakeForm(a,new OwnStakeHost(){
+            @Override public String book(){return a.account.activeBook;}
+            @Override public List<Portfolio.Asset> held(){
+                List<Portfolio.Asset> held=new ArrayList<>();
+                for(String coin:heldCoins().keySet())held.add(a.records.asset(coin));
+                return held;
+            }
+            @Override public Portfolio.Asset asset(String coin){return a.records.asset(coin);}
+            @Override public double free(String coin,String but){return staking().free(coin,but);}
+            @Override public boolean requireRevealed(){return a.amounts.requireRevealed();}
+            @Override public KitDialog.Builder question(){return a.dialogs().question();}
+            @Override public void showForm(Dialog dialog){a.dialogs().showForm(dialog);}
+            @Override public FormLook formLook(){return a.kit.formLook();}
+            @Override public FormMemory forms(){return a.formMemory;}
+            @Override public void render(){a.render();}
+        });
+        return ownStakeForm;
     }
 
     /** How the pages of the wallets and «Стейкинг» look now. */
