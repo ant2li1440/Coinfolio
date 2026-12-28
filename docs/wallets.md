@@ -7,7 +7,7 @@ Coinfolio только смотрит: узнаёт у приложения ко
 
 | Кошелёк | Способ | Что передаёт приложение кошелька |
 |---|---|---|
-| MetaMask, Trust Wallet, Ledger, Tangem | WalletConnect: ссылка или QR-код | адреса сетей EVM и Solana, если счёт Solana есть и кошелёк его показывает |
+| MetaMask, Trust Wallet, Ledger, Tangem | WalletConnect: ссылка или QR-код | адреса сетей EVM, а если такие счета есть и кошелёк их показывает — Solana и Tron |
 | Rabby | WalletConnect: QR-код или скопированная ссылка | адреса сетей EVM |
 | BitBox | WalletConnect: QR-код или скопированная ссылка | адреса сетей EVM; Bitcoin добавляется вручную |
 | Phantom | официальная ссылка «connect» | адрес Solana |
