@@ -45,6 +45,8 @@ import com.coinfolio.portfolio.data.nft.NftReader
 import com.coinfolio.portfolio.data.nft.NftSource
 import com.coinfolio.portfolio.data.nft.PictureFiles
 import com.coinfolio.portfolio.data.nft.PictureWeb
+import com.coinfolio.portfolio.data.unlocks.UnlockBook
+import com.coinfolio.portfolio.data.unlocks.UnlockSources
 import com.coinfolio.portfolio.data.wallets.AddressReader
 import com.coinfolio.portfolio.data.wallets.AddressSource
 import com.coinfolio.portfolio.data.wallets.HttpWalletTransport
@@ -302,6 +304,19 @@ class AppContainer(context: Context) {
 
     /** The last transfers of the followed addresses, asked of the same public nodes. */
     val walletMoves: WalletMoves get() = walletMovesOverride ?: liveWalletMoves
+
+    private val liveUnlocks: UnlockBook by lazy { unlocks(LiveUnlocks(app) { currentQuoteSources }, Dispatchers.IO) }
+    private var unlocksOverride: UnlockBook? = null
+
+    /** The published schedules of tokens to be unlocked, the same for everybody. */
+    val unlocks: UnlockBook get() = unlocksOverride ?: liveUnlocks
+
+    private fun unlocks(sources: UnlockSources, io: CoroutineDispatcher) =
+        UnlockBook(sources, File(app.filesDir, "unlocks.json"), io)
+
+    /** Tests that must not reach the site or CoinGecko put [sources] of their own here. */
+    @VisibleForTesting
+    fun replaceUnlocks(sources: UnlockSources, io: CoroutineDispatcher) { unlocksOverride = unlocks(sources, io) }
 
     private val liveNfts: NftBook by lazy {
         nfts(NftReader(PatientTransport(HttpWalletTransport(maxBytes = NftReader.ANSWER_BYTES))), Dispatchers.IO)

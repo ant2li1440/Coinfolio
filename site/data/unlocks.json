@@ -1,0 +1,154 @@
+{
+  "format": 1,
+  "checked": "2026-12-28",
+  "coins": [
+    {
+      "id": "arbitrum",
+      "ticker": "ARB",
+      "name": "Arbitrum",
+      "source": "https://docs.arbitrum.foundation/airdrop-eligibility-distribution",
+      "checked": "2026-12-28",
+      "groups": [
+        {"to": ["team", "investors"], "every": {"from": "2027-01-16", "months": 1, "times": 3, "amount": 92645833}},
+        {"to": ["foundation"], "daily": [{"from": "2023-04-17", "until": "2027-04-17", "amount": 478782}]}
+      ]
+    },
+    {
+      "id": "starknet",
+      "ticker": "STRK",
+      "name": "Starknet",
+      "source": "https://docs.starknet.io/architecture/strk",
+      "checked": "2026-12-28",
+      "notes": ["upTo"],
+      "groups": [
+        {"to": ["team", "investors"], "every": {"from": "2027-01-15", "months": 1, "times": 3, "amount": 127000000}}
+      ]
+    },
+    {
+      "id": "ethena",
+      "ticker": "ENA",
+      "name": "Ethena",
+      "source": "https://docs.ethena.fi/overview/ena/tokenomics",
+      "checked": "2026-12-28",
+      "notes": ["othersToo"],
+      "groups": [
+        {"to": ["team"], "every": {"from": "2027-01-05", "months": 1, "times": 15, "amount": 93750000}}
+      ]
+    },
+    {
+      "id": "plasma",
+      "ticker": "XPL",
+      "name": "Plasma",
+      "source": "https://www.plasma.org/docs/get-started/xpl/tokenomics",
+      "checked": "2026-12-28",
+      "groups": [
+        {"to": ["team", "investors"], "every": {"from": "2027-01-25", "months": 1, "times": 21, "amount": 138888889}},
+        {"to": ["ecosystem"], "every": {"from": "2027-01-25", "months": 1, "times": 21, "amount": 88888889}}
+      ]
+    },
+    {
+      "id": "pyth-network",
+      "ticker": "PYTH",
+      "name": "Pyth Network",
+      "source": "https://docs.pyth.network/pyth-token/pyth-distribution",
+      "checked": "2026-12-28",
+      "groups": [
+        {"to": ["ecosystem", "team", "investors"], "on": {"2027-05-19": 2125000000}}
+      ]
+    },
+    {
+      "id": "debridge",
+      "ticker": "DBR",
+      "name": "deBridge",
+      "source": "https://docs.debridge.foundation/faq-airdrop-season-1/dbr-tokenomics",
+      "checked": "2026-12-28",
+      "notes": ["conditional", "startElsewhere"],
+      "groups": [
+        {"to": ["ecosystem"], "every": {"from": "2027-01-17", "months": 3, "times": 6, "amount": 191666667}},
+        {"to": ["team"], "every": {"from": "2027-01-17", "months": 3, "times": 6, "amount": 133333333}},
+        {"to": ["partners"], "every": {"from": "2027-01-17", "months": 3, "times": 6, "amount": 113333333}},
+        {"to": ["foundation"], "every": {"from": "2027-01-17", "months": 3, "times": 6, "amount": 83333333}},
+        {"to": ["community"], "every": {"from": "2027-01-17", "months": 3, "times": 6, "amount": 83333333}},
+        {"to": ["validators"], "every": {"from": "2027-01-17", "months": 3, "times": 6, "amount": 13333333}}
+      ]
+    },
+    {
+      "id": "ripple",
+      "ticker": "XRP",
+      "name": "XRP",
+      "source": "https://xrpl.org/blog/2017/explanation-of-ripples-xrp-escrow",
+      "checked": "2026-12-28",
+      "notes": ["relocked"],
+      "groups": [
+        {"to": ["company"], "every": {"from": "2027-01-01", "months": 1, "times": 12, "amount": 1000000000}}
+      ]
+    },
+    {
+      "id": "eigenlayer",
+      "ticker": "EIGEN",
+      "name": "EigenCloud",
+      "source": "https://docs.eigenlayer.xyz/eigenlayer/information-and-transparency/disclosures",
+      "checked": "2026-12-28",
+      "notes": ["othersToo"],
+      "groups": [
+        {"to": ["investors", "team"], "every": {"from": "2026-12", "months": 1, "times": 10, "amount": 36820227}}
+      ]
+    },
+    {
+      "id": "celestia",
+      "ticker": "TIA",
+      "name": "Celestia",
+      "source": "https://docs.celestia.org/learn/TIA/staking-governance-supply/",
+      "checked": "2026-12-28",
+      "notes": ["othersToo"],
+      "groups": [
+        {"to": ["foundation", "ecosystem"], "daily": [{"from": "2024-10-30", "until": "2027-10-30", "amount": 183493}]}
+      ]
+    },
+    {
+      "id": "official-trump",
+      "ticker": "TRUMP",
+      "name": "Official Trump",
+      "source": "https://gettrumpmemes.com/",
+      "checked": "2026-12-28",
+      "notes": ["startElsewhere"],
+      "groups": [
+        {"to": ["creators"], "daily": [{"from": "2025-04-17", "until": "2027-04-17", "amount": 493151}, {"from": "2025-07-17", "until": "2027-07-17", "amount": 205479}, {"from": "2026-01-17", "until": "2028-01-17", "amount": 205479}]}
+      ]
+    },
+    {
+      "id": "berachain-bera",
+      "ticker": "BERA",
+      "name": "Berachain",
+      "source": "https://docs.berachain.com/general/tokens/bera",
+      "checked": "2026-12-28",
+      "notes": ["startElsewhere", "othersToo"],
+      "groups": [
+        {"to": ["team", "investors"], "daily": [{"from": "2026-02-06", "until": "2028-02-06", "amount": 291667}]}
+      ]
+    },
+    {
+      "id": "initia",
+      "ticker": "INIT",
+      "name": "Initia",
+      "source": "https://docs.initia.xyz/home/core-concepts/init-token/tokenomics",
+      "checked": "2026-12-28",
+      "notes": ["startElsewhere", "othersToo"],
+      "groups": [
+        {"to": ["investors"], "on": {"2027-04-24": 2500000}},
+        {"to": ["team", "investors"], "daily": [{"from": "2026-04-24", "until": "2029-04-24", "amount": 207003}]}
+      ]
+    },
+    {
+      "id": "succinct",
+      "ticker": "PROVE",
+      "name": "Succinct",
+      "source": "https://docs.succinct.foundation/prove/tokenomics",
+      "checked": "2026-12-28",
+      "notes": ["startElsewhere", "othersToo"],
+      "groups": [
+        {"to": ["team", "investors"], "every": {"from": "2027-02-05", "months": 6, "times": 6, "amount": 50000000}}
+      ]
+    }
+  ]
+}

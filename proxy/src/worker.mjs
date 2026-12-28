@@ -4,7 +4,7 @@
  *
  * GET /v1/markets?ids=bitcoin,ethereum answers like CoinGecko's /coins/markets?vs_currency=usd: a JSON array with one
  * row per coin CoinGecko priced, in the order asked, with only the fields the app reads (id, current_price,
- * market_cap_rank, price_change_percentage_24h, last_updated, image). A coin CoinGecko does not know is left out,
+ * market_cap_rank, price_change_percentage_24h, last_updated, image, circulating_supply). A coin CoinGecko does not know is left out,
  * never given a price. Each coin's row is kept for TTL_SECONDS; the coins without a kept row are asked from CoinGecko
  * in one request. When CoinGecko fails, the answer is an error (502), not a partial list, so the app turns to
  * CoinGecko itself and its other sources.
@@ -33,7 +33,9 @@ export const MEMORY_ROWS = 5000;
 const COIN_ID = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 
 /** The fields of a CoinGecko row the app reads; nothing else is kept or passed on. */
-const FIELDS = ['id', 'current_price', 'market_cap_rank', 'price_change_percentage_24h', 'last_updated', 'image'];
+const FIELDS = [
+  'id', 'current_price', 'market_cap_rank', 'price_change_percentage_24h', 'last_updated', 'image', 'circulating_supply',
+];
 
 const UPSTREAM = 'https://api.coingecko.com/api/v3/coins/markets';
 

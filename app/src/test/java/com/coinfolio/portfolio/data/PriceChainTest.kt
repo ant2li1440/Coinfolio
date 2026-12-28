@@ -126,6 +126,17 @@ class PriceChainTest {
         assertEquals(mapOf("bitcoin" to 2.5, "ethereum" to -1.5), snapshot.changes)
     }
 
+    @Test fun howManyCirculateIsTheMainSourcesWord() {
+        fun told(supplies: Map<String, Double>) = PriceProvider {
+            CoinGeckoClient.MarketSnapshot(mapOf("bitcoin" to 1.0), emptyMap(), emptyMap(), emptyMap(), emptyMap(),
+                supplies)
+        }
+        val main = told(mapOf("bitcoin" to 19.99e6, "ethereum" to 120e6))
+        val snapshot = PriceChain.ask(listOf(main, told(mapOf("obscure-token" to 5.0))), ids).snapshot!!
+        assertEquals(mapOf("bitcoin" to 19.99e6, "ethereum" to 120e6), snapshot.supplies)
+        assertEquals(emptyMap<String, Double>(), PriceChain.ask(listOf(down, main), ids).snapshot!!.supplies)
+    }
+
     @Test fun aMoveOfACoinWithoutAPriceOrThatIsNoNumberIsDropped() {
         val prices = mapOf("bitcoin" to 1.0, "ethereum" to 2.0, "solana" to 3.0, "tron" to 4.0)
         val moves = mapOf("bitcoin" to Double.NaN, "ethereum" to Double.POSITIVE_INFINITY,
