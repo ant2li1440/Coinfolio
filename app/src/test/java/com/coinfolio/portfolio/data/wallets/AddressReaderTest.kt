@@ -3,7 +3,12 @@ package com.coinfolio.portfolio.data.wallets
 import java.io.IOException
 import java.math.BigDecimal
 import java.net.SocketTimeoutException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,7 +53,8 @@ class AddressReaderTest {
         (asked + evm + solana + xrp).toMap()
     }
 
-    private fun reader(nodes: Nodes, clock: () -> Long = { AT }) = AddressReader(nodes, WalletSamples.catalogue, clock)
+    private fun reader(nodes: Nodes, clock: () -> Long = { AT }) =
+        AddressReader(nodes, WalletSamples.catalogue, clock = clock)
 
     private fun evm(network: Network) = NetworkReading.Read(
         network,
@@ -80,6 +86,73 @@ class AddressReaderTest {
         val ethereum = (reading.networks.first() as NetworkReading.Read).holdings
         assertEquals(listOf("ETH", "USDT", "USDC", "DAI", "WBTC"), ethereum.map { it.coin.ticker }.take(5))
         assertEquals(WalletSamples.EVM.map { it.url }, nodes.asked)
+    }
+
+    /** No node answers until all are asked. */
+    @Test fun theNetworksOfAnAddressAreReadAtOnce() {
+        val networks = Network.of(AddressKind.EVM)
+        val asked = CountDownLatch(networks.size)
+        val nodes = object : WalletTransport {
+            override fun get(url: String): String = throw IOException("Not recorded: $url")
+
+            override fun post(url: String, json: String): String {
+                asked.countDown()
+                if (!asked.await(WAIT_SECONDS, TimeUnit.SECONDS)) throw IOException("The others are not asked")
+                return recordings.getValue(url to json)
+            }
+        }
+        val threads = Executors.newCachedThreadPool()
+        try {
+            val reader = AddressReader(nodes, WalletSamples.catalogue, threads) { AT }
+            assertEquals(AddressReading(AT, networks.map { evm(it) }), reader.read(followed(DEAD, AddressKind.EVM)))
+        } finally {
+            threads.shutdownNow()
+        }
+    }
+
+    /** The refresh is cancelled: the reading ends at once, and no node is waited for any more. */
+    @Test fun anInterruptedReadingStopsOnEveryNetwork() {
+        val networks = Network.of(AddressKind.EVM).size
+        val asked = CountDownLatch(networks)
+        val stopped = CountDownLatch(networks)
+        val nodes = object : WalletTransport {
+            override fun get(url: String): String = throw IOException("Not recorded: $url")
+
+            override fun post(url: String, json: String): String {
+                asked.countDown()
+                try {
+                    Thread.sleep(TimeUnit.SECONDS.toMillis(WAIT_SECONDS))
+                } catch (e: InterruptedException) {
+                    stopped.countDown()
+                    throw e
+                }
+                return "[]"
+            }
+        }
+        val threads = Executors.newCachedThreadPool()
+        try {
+            val reader = AddressReader(nodes, WalletSamples.catalogue, threads) { AT }
+            var ended: Throwable? = null
+            val reading = thread {
+                ended = runCatching { reader.read(followed(DEAD, AddressKind.EVM)) }.exceptionOrNull()
+            }
+            assertTrue(asked.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            reading.interrupt()
+            reading.join(TimeUnit.SECONDS.toMillis(WAIT_SECONDS) / 2)
+            assertTrue("$ended", ended is InterruptedException)
+            assertTrue(stopped.await(WAIT_SECONDS / 2, TimeUnit.SECONDS))
+        } finally {
+            threads.shutdownNow()
+        }
+    }
+
+    /** Only what a node did is told as a network's failure; a mistake of the app's own is not hidden as one. */
+    @Test fun aMistakeInReadingIsNotTakenForANodesFailure() {
+        val nodes = Nodes(failing = mapOf(MEMPOOL to { throw AssertionError("A mistake") }))
+        val mistake = assertThrows(AssertionError::class.java) {
+            reader(nodes).read(followed(GENESIS, AddressKind.BITCOIN))
+        }
+        assertEquals("A mistake", mistake.message)
     }
 
     @Test fun aSolanaAddressIsReadOnSolana() {
@@ -192,6 +265,7 @@ class AddressReaderTest {
     }
 
     private companion object {
+        const val WAIT_SECONDS = 10L
         const val AT = 1_765_641_600_000L
         const val GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
         const val DEAD = "0x000000000000000000000000000000000000dEaD"

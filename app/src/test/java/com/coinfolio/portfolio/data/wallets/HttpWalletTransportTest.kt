@@ -17,7 +17,7 @@ import org.junit.Test
 
 /** The plain HTTP transport, against a small HTTP server on this computer (127.0.0.1; no outside network). */
 class HttpWalletTransportTest {
-    private class Route(val status: Int, val body: String, val delayMillis: Long)
+    private class Route(val status: Int, val body: String, val delayMillis: Long = 0, val header: String = "")
 
     private val socket = ServerSocket(0, BACKLOG, InetAddress.getByName("127.0.0.1"))
     private val routes = ConcurrentHashMap<String, Route>()
@@ -52,10 +52,11 @@ class HttpWalletTransportTest {
         var read = 0
         while (read < body.size) read += input.read(body, read, body.size - read).also { check(it >= 0) }
         seen += "$method ${headers["content-type"]} ${body.toString(Charsets.UTF_8)}"
-        val route = routes[path] ?: Route(NOT_FOUND, "", 0)
+        val route = routes[path] ?: Route(NOT_FOUND, "")
         Thread.sleep(route.delayMillis)
         val bytes = route.body.toByteArray(Charsets.UTF_8)
-        val status = "HTTP/1.1 ${route.status} Status\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n"
+        val status = "HTTP/1.1 ${route.status} Status\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n" +
+            "${route.header}\r\n"
         client.getOutputStream().apply {
             write(status.toByteArray(Charsets.US_ASCII))
             write(bytes)
@@ -93,6 +94,20 @@ class HttpWalletTransportTest {
         assertEquals("HTTP 429 from 127.0.0.1", error.message)
         answer("/missing", 404, "Not found")
         assertThrows(IOException::class.java) { HttpWalletTransport().post(url("/missing"), "[]") }
+    }
+
+    @Test fun aBusyNodeSaysHowLongToLeaveItAlone() {
+        val said = mapOf(
+            "" to null,
+            "Retry-After: 120\r\n" to 120L,
+            "Retry-After: Wed, 21 Oct 2026 07:28:00 GMT\r\n" to null,
+        )
+        for ((header, seconds) in said) {
+            routes["/busy"] = Route(429, "", header = header)
+            val refusal = assertThrows(NodeRefusal::class.java) { HttpWalletTransport().get(url("/busy")) }
+            assertEquals(429, refusal.status)
+            assertEquals(header, seconds, refusal.restSeconds)
+        }
     }
 
     @Test fun anAnswerLargerThanTheLimitIsAnError() {

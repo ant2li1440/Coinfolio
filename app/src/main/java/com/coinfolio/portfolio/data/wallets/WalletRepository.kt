@@ -3,10 +3,11 @@ package com.coinfolio.portfolio.data.wallets
 import com.coinfolio.portfolio.data.PriceChain
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -56,8 +57,8 @@ data class WalletsState(
 }
 
 /**
- * The followed addresses as the screen sees them: what is in [book], and a refresh that reads every address in turn,
- * then fetches the prices of the coins they hold. Prices are kept in [priceStore], on this phone only. Signing out
+ * The followed addresses as the screen sees them: what is in [book], and a refresh that reads every address, then
+ * fetches the prices of the coins they hold. Prices are kept in [priceStore], on this phone only. Signing out
  * ([forgetAll]) forgets the addresses and prices, and what a refresh started before brings back is dropped.
  */
 class WalletRepository(
@@ -108,7 +109,8 @@ class WalletRepository(
     }
 
     /**
-     * Reads every followed address, one after another, then the prices of the coins they hold. One refresh runs at a
+     * Reads every followed address, then the prices of the coins they hold. Addresses of different kinds, which
+     * different nodes are asked about, are read at once, and those of one kind one after another. One refresh runs at a
      * time; a second waits for the first. Cancelling stops it, and signing out does before the next address: the
      * addresses of an account signed out of are not sent to any node any more.
      */
@@ -117,19 +119,24 @@ class WalletRepository(
         mutable.update { it.copy(refreshing = true, priceFailure = null) }
         try {
             withContext(io) {
-                for (address in book.addresses) {
-                    ensureActive()
-                    if (signedOutSince(started)) return@withContext
-                    val reading = runInterruptible { source.read(address) }
-                    synchronized(lock) { if (generation == started) book.keep(address, reading) }
-                    publish()
+                coroutineScope {
+                    for (kind in book.addresses.groupBy { it.kind }.values) launch { read(kind, started) }
                 }
-                ensureActive()
                 price(started)
             }
         } finally {
             publish()
             mutable.update { it.copy(refreshing = false) }
+        }
+    }
+
+    /** Reads [addresses], which the same nodes are asked about, one after another. */
+    private suspend fun read(addresses: List<FollowedAddress>, started: Int) {
+        for (address in addresses) {
+            if (signedOutSince(started)) return
+            val reading = runInterruptible { source.read(address) }
+            synchronized(lock) { if (generation == started) book.keep(address, reading) }
+            publish()
         }
     }
 

@@ -206,7 +206,7 @@ class WalletBook(private val store: Store) {
 
     companion object {
         /** The most addresses followed at once: each is read from up to nine networks' nodes. */
-        const val MAX_ADDRESSES = 20
+        const val MAX_ADDRESSES = 50
 
         /** The longest name of a wallet or an address, in characters. */
         const val MAX_NAME = 40

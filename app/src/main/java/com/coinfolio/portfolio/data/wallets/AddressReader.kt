@@ -1,16 +1,21 @@
 package com.coinfolio.portfolio.data.wallets
 
 import java.io.IOException
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executor
+import java.util.concurrent.FutureTask
 
 /**
  * Reads what a followed address holds on every network of its kind: Ethereum and the networks like it for an
  * Ethereum-like address, the one network of its own for any other, with the tokens the catalogue knows. Each
- * network is read on its own, one after another: a node that cannot be read is told as that network's failure and
- * does not hide what the others showed. The reading is dated by [clock] once every network has answered.
+ * network is read on its own, all at once on [threads] (one after another on the caller's thread unless given): a node
+ * that cannot be read is told as that network's failure and does not hide what the others showed. The reading is dated
+ * by [clock] once every network has answered.
  */
 class AddressReader(
     transport: WalletTransport,
     catalogue: TokenCatalogue,
+    private val threads: Executor = Executor { it.run() },
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val bitcoin = BitcoinReader(transport)
@@ -26,10 +31,21 @@ class AddressReader(
     private val aptos = AptosReader(transport, catalogue)
     private val starknet = StarknetReader(transport, catalogue)
 
-    /** What [address] holds on each network of its kind, in the order of [Network]. Blocks until all have answered. */
+    /**
+     * What [address] holds on each network of its kind, in the order of [Network]. Blocks until all have answered; a
+     * thread interrupted meanwhile stops the reading of all.
+     */
     fun read(address: FollowedAddress): AddressReading {
-        val networks = Network.entries.filter { it.kind == address.kind }.map { read(it, address.address) }
-        return AddressReading(clock(), networks)
+        val tasks = Network.of(address.kind).map { network -> FutureTask { read(network, address.address) } }
+        try {
+            tasks.forEach(threads::execute)
+            val networks = tasks.map { it.get() }
+            return AddressReading(clock(), networks)
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
+        } finally {
+            tasks.forEach { it.cancel(true) }
+        }
     }
 
     private fun read(network: Network, address: String): NetworkReading = try {
