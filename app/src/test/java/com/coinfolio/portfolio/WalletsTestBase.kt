@@ -107,7 +107,7 @@ abstract class WalletsTestBase {
 
     /** What each address holds: Bitcoin some BTC, the Ethereum kind ETH on two networks, ARB without a price, an empty
      * USDC balance, and Base not answering; Solana nothing at all. */
-    private fun shows(address: FollowedAddress): AddressReading = when (address.kind) {
+    protected open fun shows(address: FollowedAddress): AddressReading = when (address.kind) {
         AddressKind.BITCOIN -> AddressReading(
             now,
             listOf(read(Network.BITCOIN, Network.BITCOIN.coin to "0.5").copy(used = accountAddresses)),
@@ -134,7 +134,7 @@ abstract class WalletsTestBase {
         else -> AddressReading(now, Network.of(address.kind).map { read(it) })
     }
 
-    private fun read(network: Network, vararg holdings: Pair<Coin, String>) =
+    protected fun read(network: Network, vararg holdings: Pair<Coin, String>) =
         NetworkReading.Read(network, holdings.map { (coin, amount) -> Holding(coin, BigDecimal(amount)) })
 
     /** The nodes and the price providers answer what was asked so far, and the page hears it. */
