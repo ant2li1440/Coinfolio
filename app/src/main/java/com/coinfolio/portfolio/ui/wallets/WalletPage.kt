@@ -12,11 +12,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.ui.appText
-import com.coinfolio.portfolio.ui.exchanges.Balance
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine
+import com.coinfolio.portfolio.ui.exchanges.BalanceText
 import com.coinfolio.portfolio.ui.exchanges.StateHead
 import com.coinfolio.portfolio.ui.kit.KitBrand
 import com.coinfolio.portfolio.ui.kit.KitCenterVertically
+import com.coinfolio.portfolio.ui.kit.KitChecked
 import com.coinfolio.portfolio.ui.kit.KitHairline
 import com.coinfolio.portfolio.ui.kit.KitLabel
 import com.coinfolio.portfolio.ui.kit.KitOverline
@@ -52,19 +53,29 @@ class AddressBlock(val head: AddressHead, val note: String?, val actions: Addres
 /** The kind of the wallet: its [title] and its sign ([brand]). */
 class WalletKind(val title: String, val brand: KitBrand)
 
+/** A coin of the wallet: its [line], and whether it is [counted] with the wallet, which a tap changes ([choose]). */
+class CoinChoice(val line: BalanceLine, val counted: Boolean, val choose: (Boolean) -> Unit)
+
 /**
  * What a wallet holds: the networks that could not be read ([error]), what it is worth ([total]), when it was read and
- * what is not counted ([note]), and its [coins].
+ * what was found of it ([note]), and its [coins].
  */
-class WalletWorth(val error: String?, val total: String?, val note: String, val coins: List<BalanceLine>)
+class WalletWorth(val error: String?, val total: String?, val note: String, val coins: List<CoinChoice>)
+
+/** The portfolio the wallet is counted in, [said] over its buttons ([actions]), and what being counted [means]. */
+class WalletPlaceLook(val said: String, val actions: List<PageAction>, val means: String?)
 
 /** The wallet's buttons: they [refresh] it, [add] an address to it, [rename] and [disconnect] it. */
 class WalletActions(val refresh: PageAction, val add: PageAction, val rename: PageAction, val disconnect: PageAction)
 
-/** The page of a wallet: its [kind], what it holds ([worth]), its [actions], its [addresses], what is said last. */
+/**
+ * The page of a wallet: its [kind], what it holds ([worth]), the portfolio it is counted in ([place]), its [actions],
+ * its [addresses], what is said last.
+ */
 class WalletView(
     val kind: WalletKind,
     val worth: WalletWorth,
+    val place: WalletPlaceLook,
     val actions: WalletActions,
     val addresses: List<AddressBlock>,
     val footer: List<String>,
@@ -92,7 +103,10 @@ object WalletPage {
     }
 }
 
-/** What the wallet is worth, when it was read, the buttons under it, then its coins. */
+/**
+ * What the wallet is worth and when it was read; the portfolio it is counted in; the buttons that read it again and add
+ * an address; then its coins, those counted with it marked.
+ */
 @Composable
 private fun Worth(view: WalletView, look: WalletsLook) {
     val c = look.text
@@ -100,11 +114,27 @@ private fun Worth(view: WalletView, look: WalletsLook) {
     worth.total?.let { KitLabel(it, kitType(30.sp), c.ink, Modifier.padding(top = kitPixels(TOTAL_DP))) }
     KitSpaced(worth.note, if (worth.total != null) 12.sp else 13.sp, c.muted)
     worth.error?.let { KitSpaced(it, 12.sp, c.error) }
+    KitSpaced(view.place.said, 13.sp, c.ink)
+    for (one in view.place.actions) {
+        KitPageAction(one, look.motion, Modifier.padding(vertical = kitPixels(BUTTON_MARGIN_DP)))
+    }
+    view.place.means?.let { KitSpaced(it, 12.sp, c.muted) }
     Halves(view.actions.refresh, view.actions.add, look)
     if (worth.coins.isEmpty()) return
     WalletsHeading(appText(R.string.wallet_coins), look)
+    KitSpaced(appText(R.string.wallet_coins_choice), 12.sp, c.muted)
     KitHairline(c.line)
-    for (coin in worth.coins) Balance(coin, c, look.rows, look.motion)
+    for (coin in worth.coins) Coin(coin, look)
+}
+
+/** A coin of the wallet after its mark: one left out of the portfolio is written in the muted colour whole. */
+@Composable
+private fun Coin(coin: CoinChoice, look: WalletsLook) {
+    val c = look.text
+    KitChecked(coin.counted, coin.line.spoken, coin.choose) {
+        BalanceText(coin.line, if (coin.counted) c.ink else c.muted, c.muted)
+    }
+    KitHairline(c.line)
 }
 
 /** An address of the wallet: its title and networks, the address, what it is worth, its buttons and a rule. */

@@ -22,6 +22,7 @@ internal open class TestWalletsHost(
     private val session: AccountSession,
 ) : WalletsHost {
     val opened = mutableListOf<String>()
+    val portfolio = TestPortfolio()
 
     override fun amountsHidden() = false
     override fun look() = WalletsLook(
@@ -45,6 +46,24 @@ internal open class TestWalletsHost(
     override fun back() {
         opened += "back"
     }
+    override fun portfolio(): OpenPortfolio = portfolio
+}
+
+/**
+ * The open portfolio of a test: «Основной» unless [id] says another, with «Трейдинг» beside it, whose records hold the
+ * coins [held].
+ */
+internal class TestPortfolio(
+    override var id: String? = null,
+    var held: Set<String> = emptySet(),
+    var loaded: Boolean = true,
+    val books: MutableMap<String?, String> = mutableMapOf(null to "Основной", "b1" to "Трейдинг"),
+) : OpenPortfolio {
+    override val title: String get() = books.getValue(id)
+    override fun name(book: String?): String? = books[book]
+    override fun others(): List<String?> = books.keys.filter { it != id }
+    override fun recorded(): Set<String> = held
+    override fun ready(): Boolean = loaded
 }
 
 /**

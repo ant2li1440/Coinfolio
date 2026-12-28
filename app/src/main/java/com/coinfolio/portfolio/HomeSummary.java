@@ -214,7 +214,8 @@ final class HomeSummary {
      * hold without a price, which count as nothing.
      */
     private String heldNote(AssetList assets) {
-        String note = Texts.get(activity, R.string.held_in_value, money(assets.getHeldValue()));
+        String note = Texts.get(activity, R.string.held_in_value, money(assets.getHeldValue()),
+                Holders.where(activity, assets.getHolders()));
         if (assets.getUnpriced().isEmpty()) return note;
         return note + Texts.get(activity, R.string.held_unpriced, String.join(", ", assets.getUnpriced()));
     }

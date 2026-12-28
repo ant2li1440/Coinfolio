@@ -36,6 +36,10 @@ final class OpenLedger {
         String text(int id, Object... args);
         /** The display currency today: its rate now and the rates of past days known so far. */
         DisplayLedger.Display display();
+        /** The ticker a connected wallet shows the coin [id] by; null when none holds it. */
+        default String heldTicker(String id) {
+            return null;
+        }
     }
 
     final List<Portfolio.Purchase> purchases = new ArrayList<>();
@@ -290,10 +294,16 @@ final class OpenLedger {
         }
     }
 
-    /** The coin added by hand under [id], or the catalog's. */
+    /**
+     * The coin added by hand under [id], or the catalog's; one that only a connected wallet holds is named by its
+     * ticker there.
+     */
     Portfolio.Asset asset(String id) {
         Portfolio.Asset a = customAssets.get(id);
-        return a != null ? a : Portfolio.asset(id);
+        if (a != null) return a;
+        String ticker = Portfolio.listed(id) != null ? null : host.heldTicker(id);
+        return ticker == null ? Portfolio.asset(id)
+                : new Portfolio.Asset(id, ticker, ticker, PortfolioRows.firstLetter(ticker));
     }
 
     /**

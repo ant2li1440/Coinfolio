@@ -90,8 +90,8 @@ class OnboardingTest {
             .assertExists()
         compose.onNodeWithText("Из файла: меню «Портфель» → «Импорт сделок (CSV)». " +
             "Перед импортом видно, что добавится.").assertExists()
-        compose.onNodeWithText("По адресу кошелька: «Настройки» → «Биржи» → «Адреса». Только чтение, без ключей; " +
-            "для сверки, в итог не входит.").assertExists()
+        compose.onNodeWithText("По адресу кошелька: «Настройки» → «Биржи и кошельки». Только чтение, " +
+            "без секретной фразы и ключей.").assertExists()
         assertFalse("Seen only once the last card is passed", seen())
 
         press("onboarding.next")

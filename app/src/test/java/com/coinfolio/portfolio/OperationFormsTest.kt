@@ -7,9 +7,17 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.coinfolio.portfolio.data.CloudRepository
 import com.coinfolio.portfolio.data.DayPrice
 import com.coinfolio.portfolio.data.DayPriceSearch
+import com.coinfolio.portfolio.data.PriceChain
+import com.coinfolio.portfolio.data.wallets.AddressReading
+import com.coinfolio.portfolio.data.wallets.Coin
+import com.coinfolio.portfolio.data.wallets.Holding
+import com.coinfolio.portfolio.data.wallets.Network
+import com.coinfolio.portfolio.data.wallets.NetworkReading
 import com.coinfolio.portfolio.domain.Portfolio
 import com.google.firebase.FirebaseApp
+import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -118,6 +126,36 @@ class OperationFormsTest {
         assertEquals(expected.price, actual.price, 0.0)
         assertEquals(expected.date, actual.date)
         assertEquals(expected.invested, actual.invested, 0.0)
+    }
+
+    /** A coin only a connected wallet holds is not in the portfolio's list yet: it is saved with its first purchase. */
+    @Test fun aCoinAWalletHoldsIsSavedWithItsFirstPurchase() {
+        val container = AppContainer.of(fixture.activity)
+        val ondo = Holding(Coin("ONDO", "ondo-finance", 18), BigDecimal.TEN)
+        container.replaceWalletNetwork(
+            { AddressReading(1L, listOf(NetworkReading.Read(Network.ETHEREUM, listOf(ondo)))) },
+            { PriceChain.Answer(null, "not asked") },
+            Dispatchers.Unconfined,
+        )
+        container.walletRepository.followed("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed")
+        runBlocking { container.walletRepository.refresh() }
+        fixture.activity.services.forms().showPurchaseFor(null, "ondo-finance")
+        val form = ShadowDialog.getLatestDialog()
+        WindowFrames.drawAfterLayout(form.window!!)
+        idle()
+        val (date, price, quantity) = typing(form)
+        date.type("01-02-2026")
+        price.type("1.5")
+        quantity.type("10")
+        compose.waitForIdleIfShown()
+        assertTrue(UiNodes.all(form.window!!.decorView).single { it.description.contains("Добавить") }.click())
+        idle()
+        @Suppress("UNCHECKED_CAST") // Mockito has no captor of a list's elements
+        val assets = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Portfolio.Asset>>
+        verify(cloud).importPortfolio(any(), assets.capture(), any(), any())
+        verify(cloud, never()).upsert(any(), any())
+        val saved = assets.value.single()
+        assertEquals(listOf("ondo-finance", "ONDO", "ONDO"), listOf(saved.id, saved.symbol, saved.name))
     }
 
     @Test fun purchaseFormWritesThePurchase() {

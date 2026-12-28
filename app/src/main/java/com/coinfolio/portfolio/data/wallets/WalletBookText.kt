@@ -101,10 +101,21 @@ internal object WalletBookText {
         Book()
     }
 
+    /** The wallet; its portfolio («» for the main one) and the coins left out are written only when there are any. */
     private fun wallet(w: ConnectedWallet) = JSONObject().put("id", w.id).put("kind", w.wallet.id).put("name", w.name)
+        .put("book", w.place?.let { it.book.orEmpty() })
+        .put("left", w.left.takeIf { it.isNotEmpty() }?.let { JSONArray(it) })
 
-    private fun wallet(json: JSONObject) =
-        ConnectedWallet(json.getString("id"), Wallet.of(json.getString("kind")), json.getString("name"))
+    private fun wallet(json: JSONObject): ConnectedWallet {
+        val left = json.optJSONArray("left")
+        return ConnectedWallet(
+            json.getString("id"),
+            Wallet.of(json.getString("kind")),
+            json.getString("name"),
+            if (json.has("book")) WalletPlace(json.getString("book").ifEmpty { null }) else null,
+            if (left == null) emptySet() else (0 until left.length()).mapTo(linkedSetOf()) { left.getString(it) },
+        )
+    }
 
     /** The wallets of a book kept before it had any: one for each kind its [addresses] are marked with. */
     private fun byKind(addresses: List<JSONObject>): List<ConnectedWallet> =

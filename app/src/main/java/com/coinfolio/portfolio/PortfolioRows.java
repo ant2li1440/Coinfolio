@@ -290,9 +290,9 @@ final class PortfolioRows {
         return trimmed.isEmpty() ? null : trimmed.substring(0, trimmed.offsetByCodePoints(0, 1));
     }
 
-    private static String exchanges(AssetLine line, String between) {
+    private String exchanges(AssetLine line, String between) {
         List<String> titles = new ArrayList<>();
-        for (String exchange : line.getExchanges()) titles.add(Exchanges.title(exchange));
+        for (String exchange : line.getExchanges()) titles.add(Holders.title(activity, exchange));
         return String.join(between, titles);
     }
 
@@ -374,8 +374,8 @@ final class PortfolioRows {
         if (heldAlone(line)) {
             spoken = Texts.get(activity, R.string.held_row_said, count,
                     quantity(line.getHeldQuantity(), line.getTicker()), exchanges(line, ", "), value, note,
-                    Texts.get(activity, line.getCoin() != null ? R.string.open_asset_said
-                            : R.string.open_exchange_said));
+                    line.getCoin() != null ? Texts.get(activity, R.string.open_asset_said)
+                            : Holders.opens(activity, line.getExchanges().get(0)));
         } else {
             Portfolio.Asset definition = host.asset(row.coin);
             spoken = Texts.get(activity, R.string.coin_row_said, count, definition.name, definition.symbol, value,
@@ -397,9 +397,10 @@ final class PortfolioRows {
             double held = 0;
             for (ExchangeBalance balance : line.getHeld())
                 if (balance.getExchange().equals(exchanges.get(i))) held += balance.getQuantity();
-            choices[i] = Exchanges.title(exchanges.get(i)) + " · " + quantity(held, line.getTicker());
+            choices[i] = Holders.title(activity, exchanges.get(i)) + " · " + quantity(held, line.getTicker());
         }
-        host.question().setTitle(Texts.get(activity, R.string.held_on_exchanges, line.getTicker()))
+        host.question().setTitle(Texts.get(activity, R.string.held_on_exchanges, line.getTicker(),
+                        Holders.where(activity, exchanges)))
                 .setItems(choices, (dialog, index) -> host.openExchange(exchanges.get(index)))
                 .setNegativeButton(Texts.get(activity, R.string.close), null).show();
     }

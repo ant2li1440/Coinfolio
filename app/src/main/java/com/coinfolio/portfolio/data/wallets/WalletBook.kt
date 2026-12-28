@@ -154,11 +154,10 @@ class WalletBook(private val store: Store) {
         return true
     }
 
-    /** Gives the connected wallet [id] the name [name]; false if it is not connected or the name is too long. */
-    @Synchronized fun renameWallet(id: String, name: String): Boolean {
-        val title = name.trim()
-        if (title.length > MAX_NAME || book.wallets.none { it.id == id }) return false
-        save(book.copy(wallets = book.wallets.map { if (it.id == id) it.copy(name = title) else it }))
+    /** Keeps the connected wallet [id] as [change] makes it of what it was; false if it is not connected. */
+    @Synchronized fun edit(id: String, change: (ConnectedWallet) -> ConnectedWallet): Boolean {
+        if (book.wallets.none { it.id == id }) return false
+        save(book.copy(wallets = book.wallets.map { if (it.id == id) change(it) else it }))
         return true
     }
 

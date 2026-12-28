@@ -19,6 +19,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class WalletPageTest : WalletsTestBase() {
+    /** What the page says was found at the wallet's one address: how many [coins], and on how many networks. */
+    private fun found(coins: Int, networks: String) = "Адресов: 1 · монет: $coins · сетей прочитано: $networks"
+
     @Test fun aWalletNeverReadIsReadWhenShownAndShowsItsCoinsAndWorth() {
         follow(EVM, "Main", Wallet.LEDGER)
         assertTrue("Read first", shown().contains("Загружаем балансы…"))
@@ -34,7 +37,7 @@ class WalletPageTest : WalletsTestBase() {
         val total = Formats.money(1.75 * ETH_USD)
         assertEquals("ETH on two networks, ARB without a price; its one address does not say it again",
             1, shown.count { it == total })
-        assertTrue(shown.contains("обновлено ${ExchangesScreen.clock(AT)} · без цены: ARB"))
+        assertTrue(shown.contains("обновлено ${ExchangesScreen.clock(AT)} · без цены: ARB\n" + found(3, "3 из 9")))
         assertTrue(shown.contains(Formats.quantity(1.25)))
         assertTrue(shown.contains(Formats.money(1.25 * ETH_USD)))
         assertTrue(shown.contains("Arbitrum"))
@@ -94,7 +97,7 @@ class WalletPageTest : WalletsTestBase() {
         shown()
         answer()
         val shown = shown()
-        assertTrue(shown.contains("обновлено ${ExchangesScreen.clock(AT)} · без цены: BTC"))
+        assertTrue(shown.contains("обновлено ${ExchangesScreen.clock(AT)} · без цены: BTC\n" + found(1, "1 из 1")))
         assertFalse("No sum of nothing", shown.contains(Formats.money(0.0)))
         assertTrue(shown.contains(Formats.quantity(0.5)))
     }
@@ -122,7 +125,7 @@ class WalletPageTest : WalletsTestBase() {
         val shown = shown()
         assertTrue(shown.toString(), shown.contains("EPjFWd…Dt1v"))
         assertTrue(shown.contains(Formats.money(0.0)))
-        assertTrue(shown.contains("обновлено ${ExchangesScreen.clock(AT)} · монет нет"))
+        assertTrue(shown.contains("обновлено ${ExchangesScreen.clock(AT)} · монет нет\n" + found(0, "1 из 1")))
         assertEquals("Nothing to price", emptyList<Set<String>>(), asked)
     }
 
@@ -134,7 +137,7 @@ class WalletPageTest : WalletsTestBase() {
         val shown = shown()
         assertTrue(shown.toString(), shown.contains("Не удалось прочитать: Solana"))
         assertFalse("Not worth nothing: unknown", shown.contains(Formats.money(0.0)))
-        assertTrue(shown.contains("обновлено ${ExchangesScreen.clock(AT)}"))
+        assertTrue(shown.contains("обновлено ${ExchangesScreen.clock(AT)}\n" + found(0, "0 из 1")))
     }
 
     /** A node that stops answering takes nothing away: the coins it gave last are shown, and since when. */
@@ -181,15 +184,16 @@ class WalletPageTest : WalletsTestBase() {
         shown()
         answer()
         val updated = "обновлено ${ExchangesScreen.clock(AT)}"
+        val none = found(0, "1 из 1")
         val shown = shown()
-        assertTrue(shown.toString(), shown.contains("$updated · ещё 3 неизвестных токена не учтены"))
+        assertTrue(shown.toString(), shown.contains("$updated · ещё 3 неизвестных токена не учтены\n$none"))
         assertTrue(shown.contains(Formats.money(0.0)))
 
         unlisted = 0
         now += 10 * 60_000L
         shown()
         answer()
-        assertTrue(shown().contains("обновлено ${ExchangesScreen.clock(now)} · монет нет"))
+        assertTrue(shown().contains("обновлено ${ExchangesScreen.clock(now)} · монет нет\n$none"))
     }
 
     private companion object {

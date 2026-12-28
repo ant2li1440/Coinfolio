@@ -10,6 +10,7 @@ import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.WalletBook
 import com.coinfolio.portfolio.data.wallets.WalletChoice
 import com.coinfolio.portfolio.data.wallets.WalletRepository
+import com.coinfolio.portfolio.data.wallets.renameWallet
 import com.coinfolio.portfolio.ui.kit.DialogForm
 import com.coinfolio.portfolio.ui.kit.FormTint
 import com.coinfolio.portfolio.ui.kit.FormTone

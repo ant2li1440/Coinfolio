@@ -16,6 +16,7 @@ import com.coinfolio.portfolio.data.wallets.WalletsState
 import com.coinfolio.portfolio.ui.exchanges.BalanceLine
 import com.coinfolio.portfolio.ui.kit.LedgerLine
 import com.coinfolio.portfolio.ui.portfolio.SectionRow
+import com.coinfolio.portfolio.ui.wallets.CoinChoice
 import com.coinfolio.portfolio.ui.wallets.WalletWorth
 import java.time.Instant
 import java.time.ZoneId
@@ -31,27 +32,36 @@ import java.util.Locale
 internal class WalletBlocks(private val context: Context, private val hidden: () -> Boolean) {
     /**
      * The row of [wallet]: its title, when it was read (and that something of it was not) or that it is still to be
-     * read, and what it was worth, or «—» when that would say nothing; tapped, it runs [open]. A screen reader hears
-     * the title, the worth, then when, as an exchange's row.
+     * read, then the [note] of its portfolio if any, and what it was worth, or «—» when that would say nothing; tapped,
+     * it runs [open]. A screen reader hears the title, the worth, then when, as an exchange's row.
      */
-    fun row(state: WalletsState, wallet: ConnectedWallet, tone: Int, open: Runnable): SectionRow {
+    fun row(state: WalletsState, wallet: ConnectedWallet, note: String?, tone: Int, open: Runnable): SectionRow {
         val title = state.title(context, wallet)
         val holdings = state.holdings(wallet.id)
         val amount = total(holdings, state.prices) ?: NO_WORTH
-        val read = if (holdings.readAt == null) {
+        val seen = if (holdings.readAt == null) {
             text(R.string.not_loaded_yet)
         } else {
             val whole = holdings.failed.isEmpty() && !holdings.unread
             text(R.string.updated_at, ExchangesScreen.clock(holdings.readAt)) +
                 (if (whole) "" else text(R.string.then_networks_missing))
         }
+        val read = if (note == null) seen else "$seen · $note"
         val line = LedgerLine(title, read, amount, "", tone, "$title: $amount. $read")
         return SectionRow(line, open, BrandLogos.wallet(wallet.wallet, wallet.wallet.shownTitle(context)))
     }
 
-    /** What the wallet [id] is worth and holds, as its page shows it; [busy] while a refresh is under way. */
-    fun worth(state: WalletsState, id: String, busy: Boolean): WalletWorth {
-        val holdings = state.holdings(id)
+    /**
+     * What [wallet] is worth and holds, as its page shows it; [busy] while a refresh is under way. Its owner marks the
+     * coins that are counted with it: [choose] gets the coin and whether it is.
+     */
+    fun worth(
+        state: WalletsState,
+        wallet: ConnectedWallet,
+        busy: Boolean,
+        choose: (WalletCoin, Boolean) -> Unit,
+    ): WalletWorth {
+        val holdings = state.holdings(wallet.id)
         val usd = state.prices?.usd.orEmpty()
         val dearest = holdings.coins.sortedByDescending { coin ->
             usd[coin.coin.priceId]?.let { it * coin.amount.toDouble() } ?: NO_PRICE
@@ -59,9 +69,25 @@ internal class WalletBlocks(private val context: Context, private val hidden: ()
         return WalletWorth(
             silent(holdings.failed),
             total(holdings, state.prices),
-            note(holdings, state.prices, busy),
-            dearest.map { balance(it, state.prices) },
+            note(holdings, state.prices, busy) + found(state, wallet),
+            dearest.map { held ->
+                CoinChoice(balance(held, state.prices), held.key !in wallet.left) { choose(held, it) }
+            },
         )
+    }
+
+    /**
+     * What was found of [wallet]: how many addresses and coins it has here, and how many of its networks were read;
+     * nothing until something was.
+     */
+    private fun found(state: WalletsState, wallet: ConnectedWallet): String {
+        val holdings = state.holdings(wallet.id)
+        if (holdings.readAt == null) return ""
+        val own = state.of(wallet.id)
+        val networks = own.flatMap { Network.of(it.kind) }.toSet()
+        val silent = holdings.failed.map { it.network }.toSet()
+        val read = own.flatMap { state.readings[it.id]?.networks.orEmpty() }.map { it.network }.toSet() - silent
+        return "\n" + text(R.string.wallet_found, own.size, holdings.coins.size, read.size, networks.size)
     }
 
     /**

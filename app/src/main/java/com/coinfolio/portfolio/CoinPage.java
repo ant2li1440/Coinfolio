@@ -283,13 +283,16 @@ final class CoinPage {
                 worth += balance.getValue();
                 priced = true;
             }
-            String title = Exchanges.title(exchange), amount = heldQuantity(quantity, ticker);
+            String title = Holders.title(activity, exchange), amount = heldQuantity(quantity, ticker);
             String value = hidden ? PRIVATE_VALUE : priced ? Formats.money(worth) : text(R.string.no_price);
-            String said = Texts.get(activity, R.string.coin_held_row_said, title, amount, value);
+            String said = Texts.get(activity, R.string.coin_held_row_said, title, amount, value,
+                    Holders.opens(activity, exchange));
             LedgerLine row = new LedgerLine(title, amount, value, "", kit.ink, said);
-            rows.add(new SectionRow(row, () -> host.openExchange(exchange), BrandLogos.exchange(exchange)));
+            rows.add(new SectionRow(row, () -> host.openExchange(exchange), Holders.brand(activity, exchange)));
         }
-        return CoinHeld.part(new CoinHeldLook(rows, heldNote(line)), KitColors.from(kit.palette), kit.motion());
+        String where = Holders.where(activity, line.getExchanges());
+        CoinHeldLook look = new CoinHeldLook(where, rows, heldNote(line, where));
+        return CoinHeld.part(look, KitColors.from(kit.palette), kit.motion());
     }
 
     private String heldQuantity(double quantity, String ticker) {
@@ -304,7 +307,7 @@ final class CoinPage {
      * (the purchases and sales worked out of their histories): that the page counts those coins already, and, with
      * other records of the coin beside, that it may be counted twice.
      */
-    private String heldNote(AssetLine line) {
+    private String heldNote(AssetLine line, String where) {
         Portfolio.Holding own = line.getRecorded() == null ? null : line.getRecorded().holding;
         boolean counted = own != null && line.getAdded().isEmpty();
         boolean both = own != null && own.balanceValid && own.quantity > 0;
@@ -315,11 +318,11 @@ final class CoinPage {
                     : Texts.get(activity, R.string.coin_held_total, all, Formats.money(line.getValue()))).append(' ');
         }
         // Without a record of the coin the page's figures are the exchanges' own, and say so.
-        note.append(text(line.getRecorded() == null ? R.string.coin_held_alone_note
-                : counted ? R.string.coin_held_counted_note : R.string.coin_held_note));
+        note.append(Texts.get(activity, line.getRecorded() == null ? R.string.coin_held_alone_note
+                : counted ? R.string.coin_held_counted_note : R.string.coin_held_note, where));
         if (counted && line.getCoin() != null && host.held().estimates(line.getCoin()))
             note.append(' ').append(text(R.string.coin_held_estimates));
-        if (line.getTwice()) note.append(' ').append(text(R.string.coin_held_twice));
+        if (line.getTwice()) note.append(' ').append(Texts.get(activity, R.string.coin_held_twice, where));
         return note.toString();
     }
 

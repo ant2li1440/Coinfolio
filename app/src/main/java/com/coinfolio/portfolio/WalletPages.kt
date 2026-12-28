@@ -22,50 +22,56 @@ import com.coinfolio.portfolio.ui.wallets.WalletPage
 import com.coinfolio.portfolio.ui.wallets.WalletView
 
 /**
- * The pages of the wallets: of one connected wallet, what it is worth and holds, its addresses and its buttons; and of
- * a kind of wallet, how to connect one. Both read what [state] says now; [refresh] reads every address again, and [busy]
- * says that this is under way.
+ * What the pages read the wallets by: what [state] says now; [refresh], which reads every address again; and whether
+ * this is under way ([busy]).
+ */
+internal class WalletReading(val state: () -> WalletsState, val refresh: () -> Unit, val busy: () -> Boolean)
+
+/**
+ * The pages of the wallets: of one connected wallet, what it is worth and holds, the portfolio it is counted in
+ * ([counting]), its addresses and its buttons; and of a kind of wallet, how to connect one. Both show what [reading]
+ * says now.
  */
 internal class WalletPages(
     private val context: Context,
     private val host: WalletsHost,
     private val blocks: WalletBlocks,
-    private val state: () -> WalletsState,
-    private val refresh: () -> Unit,
-    private val busy: () -> Boolean,
+    private val counting: WalletCounting,
+    private val reading: WalletReading,
 ) {
     private val follow = FollowForm(context, host)
     private val forms = WalletForms(context, host, follow)
 
     /** What the page of the wallet [id] is titled; null when it is connected no more. */
-    fun title(id: String): String? = connected(id)?.let { state().title(context, it) }
+    fun title(id: String): String? = connected(id)?.let { reading.state().title(context, it) }
 
     /** The page of the wallet [id] under its heading; null when it is connected no more. */
     fun wallet(id: String): PagePart? {
         val wallet = connected(id) ?: return null
-        val state = state()
-        val busy = busy()
+        val state = reading.state()
+        val busy = reading.busy()
         val title = state.title(context, wallet)
         val add = follow.action(wallet.id, wallet.wallet)
         val own = state.of(id)
         val view = WalletView(
             kind(wallet.wallet),
-            blocks.worth(state, id, busy),
+            blocks.worth(state, wallet, busy) { coin, counted -> counting.choose(wallet, coin, counted) },
+            counting.place(state, wallet),
             WalletActions(
-                button(R.string.refresh, text(R.string.refresh_addresses), !busy) { refresh() },
+                button(R.string.refresh, text(R.string.refresh_addresses), !busy) { reading.refresh() },
                 button(R.string.follow_address) { add() },
                 button(R.string.rename, text(R.string.rename_named, title)) { forms.rename(wallet) },
                 button(R.string.disconnect, text(R.string.disconnect_named, title)) { forms.disconnect(wallet) },
             ),
             own.map { address(state, it, own.size > 1) },
-            listOf(text(R.string.wallets_footer), text(R.string.only_added_addresses)),
+            listOf(text(R.string.only_added_addresses)),
         )
         return WalletPage.part(view, host.look())
     }
 
     /** The page that connects a wallet of [wallet]'s kind, under its heading. */
     fun connection(wallet: Wallet): PagePart {
-        val state = state()
+        val state = reading.state()
         val connected = state.wallets.filter { it.wallet == wallet }
         val name = wallet.title
         val steps = listOfNotNull(
@@ -86,7 +92,9 @@ internal class WalletPages(
             listOf(byHand),
             steps,
             notes.map { text(it) },
-            connected.map { one -> blocks.row(state, one, tone) { host.openWallet(one.id) } },
+            connected.map { one ->
+                blocks.row(state, one, counting.note(one), tone) { host.openWallet(one.id) }
+            },
         )
         return ConnectPage.part(view, host.look())
     }
@@ -94,7 +102,7 @@ internal class WalletPages(
     /** Opens the form kept before a recreation (FormMemory) again. */
     fun reopen(args: android.os.Bundle) = forms.reopen(args)
 
-    private fun connected(id: String): ConnectedWallet? = state().wallets.firstOrNull { it.id == id }
+    private fun connected(id: String): ConnectedWallet? = reading.state().wallets.firstOrNull { it.id == id }
 
     private fun kind(wallet: Wallet): WalletKind {
         val title = wallet.shownTitle(context)
@@ -107,15 +115,15 @@ internal class WalletPages(
      */
     private fun address(state: WalletsState, address: FollowedAddress, several: Boolean): AddressBlock {
         val title = address.title()
-        val reading = state.readings[address.id]
+        val last = state.readings[address.id]
         val account = state.account(address)
         val note = when {
             account != null -> text(R.string.address_of_account, account.title())
-            several -> blocks.total(WalletHoldings.of(listOf(reading)), state.prices)
+            several -> blocks.total(WalletHoldings.of(listOf(last)), state.prices)
             else -> null
         }
         return AddressBlock(
-            AddressHead(title, address.networks(context, reading), address.shown()),
+            AddressHead(title, address.networks(context, last), address.shown()),
             note,
             AddressActions(
                 button(R.string.rename, text(R.string.rename_named, title)) { forms.rename(address) },

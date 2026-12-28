@@ -124,7 +124,7 @@ class CoinHeldTest {
         assertEquals(
             "С записанным в портфеле — ${quantity(0.7596)} BTC на ${money(BTC_OWN + BTC_HELD)}, как в списке " +
                 "«Активы». Цена покупки монет на биржах неизвестна, поэтому стоимость позиции, результат и график " +
-                "на этой странице — только по записям. Если на бирже лежат те же монеты, что записаны покупками, " +
+                "на этой странице — только по записям. Если на биржах лежат те же монеты, что записаны покупками, " +
                 "в стоимости портфеля они посчитаны дважды.",
             part.last(),
         )
@@ -251,12 +251,12 @@ class CoinHeldTest {
         assertEquals(
             "With what the portfolio records: ${quantity(0.7596)} BTC worth ${money(BTC_OWN + BTC_HELD)}, as in " +
                 "the “Assets” list. The purchase price of the coins on exchanges is unknown, so the position " +
-                "value, the result and the chart on this page come from the records alone. If the exchange holds " +
-                "the same coins that are recorded as purchases, they are counted twice in the portfolio value.",
+                "value, the result and the chart on this page come from the records alone. If the coins on " +
+                "exchanges are the same that are recorded as purchases, they are counted twice in the portfolio value.",
             shown.single { it.startsWith("With what the portfolio records") },
         )
         val said = UiNodes.all(page()).map { it.description }.single { it.startsWith("Binance: ") }
-        assertEquals("Binance: ${quantity(0.31)} BTC, ${money(BTC_HELD)}. Open the exchange", said)
+        assertEquals("Binance: ${quantity(0.31)} BTC, ${money(BTC_HELD)}. Open exchange", said)
     }
 
     private companion object {
