@@ -4,6 +4,7 @@ import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.Exchanges.BYBIT
 import com.coinfolio.portfolio.data.Exchanges.Credentials
 import com.coinfolio.portfolio.data.Exchanges.ExchangeException
+import com.coinfolio.portfolio.data.Exchanges.KeyNotReadOnly
 import com.coinfolio.portfolio.data.Exchanges.STABLE
 import com.coinfolio.portfolio.data.Exchanges.binanceSignature
 import com.coinfolio.portfolio.data.Exchanges.explain
@@ -41,7 +42,7 @@ internal class BybitClient(private val c: Credentials) : Exchanges.Client {
     override fun verify() {
         syncClock()
         if (!readOnly(signed("/v5/user/query-api"))) {
-            throw ExchangeException(UserTexts.get(R.string.exchange_bybit_not_read_only))
+            throw KeyNotReadOnly(UserTexts.get(R.string.exchange_bybit_not_read_only))
         }
     }
 

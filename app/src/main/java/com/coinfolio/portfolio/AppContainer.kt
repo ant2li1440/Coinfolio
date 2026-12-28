@@ -20,6 +20,7 @@ import com.coinfolio.portfolio.data.FxHistory
 import com.coinfolio.portfolio.data.GoogleAccounts
 import com.coinfolio.portfolio.data.HeldRecordsRepository
 import com.coinfolio.portfolio.data.LiveQuoteSources
+import com.coinfolio.portfolio.data.PhoneKey
 import com.coinfolio.portfolio.data.PreferenceText
 import com.coinfolio.portfolio.data.PriceChain
 import com.coinfolio.portfolio.data.PriceProvider
@@ -203,6 +204,14 @@ class AppContainer(context: Context) {
     val wallets: WalletBook by lazy {
         val book = SealedText(PreferenceText(app, WALLETS, "book")) { SealedText.phoneKey(WALLETS) }
         WalletBook(book, WalletHistories(File(app.filesDir, "wallet-history")))
+    }
+
+    /**
+     * Destroys the key the addresses and the connection were encrypted with, once both are forgotten: a copy of the
+     * app's files made before says nothing to anybody. The next address followed makes a new one.
+     */
+    fun forgetWalletsKey() {
+        runCatching { PhoneKey(WALLETS).forget() }
     }
 
     /** Asks the wallets' apps for public addresses; the connection under way is kept encrypted, like the addresses. */

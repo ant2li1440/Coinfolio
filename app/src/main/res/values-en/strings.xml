@@ -1244,7 +1244,8 @@
     <string name="exchange_coinbase_not_read_only">The Coinbase key allows more than viewing. Create a key with the “View” permission only.</string>
     <string name="exchange_coinbase_key_refused">Coinbase did not accept the key. Check the key ID or name and its secret: a key with the “View” permission is needed.</string>
     <string name="exchange_coinbase_key_format">The Coinbase key secret was not recognised. Paste all of it: for Ed25519, the line from the key file (privateKey); for ECDSA, with the lines “-----BEGIN EC PRIVATE KEY-----” and “-----END EC PRIVATE KEY-----”.</string>
-    <string name="exchange_kraken_not_read_only">The Kraken key allows more than viewing: trading or withdrawals. Create a key with the “Query Funds” permission only.</string>
+    <string name="exchange_key_store_busy">The phone did not give the saved exchange key just now. Try again in a minute.</string>
+    <string name="exchange_kraken_not_read_only">The Kraken key allows more than viewing: trading, withdrawals, deposits or Earn. Create a key with the “Query Funds” permission only.</string>
     <string name="exchange_kraken_key_refused">Kraken did not accept the key. Check the API Key and the Private Key: a key with the “Query Funds” permission is needed.</string>
     <string name="exchange_kraken_key_format">The Kraken Private Key was not recognised. Paste all of it, as Kraken showed it.</string>
     <string name="exchange_kraken_nonce">Kraken refused the request (Invalid nonce): the key seems to be used by another program too. Create a separate key for Coinfolio.</string>

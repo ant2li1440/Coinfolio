@@ -6,6 +6,7 @@ import java.net.SocketTimeoutException
 import java.net.URI
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -88,6 +89,23 @@ class ExchangeClientsTest {
                 "(Enable Reading).",
             said { Exchanges.client(Exchanges.BINANCE, binance).verify() },
         )
+    }
+
+    /** Also by a permission the app does not know yet; what only reads by the FIX API is no reason. */
+    @Test fun aBinanceKeyMayDoNothingButRead() {
+        answer("/api/v3/time", """{"serverTime":1700000000000}""")
+        fun key(more: String) = answer(
+            "/sapi/v1/account/apiRestrictions",
+            """{"ipRestrict":true,"createTime":1623840271000,"enableReading":true,$more}""",
+        )
+        key(""""enableFixReadOnly":true,"enableMargin":false,"permitsUniversalTransfer":false""")
+        Exchanges.client(Exchanges.BINANCE, binance).verify()
+        for (more in listOf("permitsUniversalTransfer", "enableInternalTransfer", "enableFutures", "enableEarnTrade")) {
+            key(""""$more":true""")
+            assertThrows(more, Exchanges.KeyNotReadOnly::class.java) {
+                Exchanges.client(Exchanges.BINANCE, binance).verify()
+            }
+        }
     }
 
     private fun binanceHoldings() {

@@ -4,6 +4,7 @@ import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.Exchanges.BINANCE
 import com.coinfolio.portfolio.data.Exchanges.Credentials
 import com.coinfolio.portfolio.data.Exchanges.ExchangeException
+import com.coinfolio.portfolio.data.Exchanges.KeyNotReadOnly
 import com.coinfolio.portfolio.data.Exchanges.STABLE
 import com.coinfolio.portfolio.data.Exchanges.binanceReadOnly
 import com.coinfolio.portfolio.data.Exchanges.binanceSignature
@@ -47,7 +48,7 @@ internal class BinanceClient(private val c: Credentials) : Exchanges.Client {
         syncClock()
         val restrictions = JSONObject(signed("GET", "/sapi/v1/account/apiRestrictions"))
         if (!binanceReadOnly(restrictions)) {
-            throw ExchangeException(UserTexts.get(R.string.exchange_binance_not_read_only))
+            throw KeyNotReadOnly(UserTexts.get(R.string.exchange_binance_not_read_only))
         }
     }
 

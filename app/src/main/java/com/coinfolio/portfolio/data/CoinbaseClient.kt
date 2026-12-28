@@ -4,6 +4,7 @@ import com.coinfolio.portfolio.R
 import com.coinfolio.portfolio.data.Exchanges.COINBASE
 import com.coinfolio.portfolio.data.Exchanges.Credentials
 import com.coinfolio.portfolio.data.Exchanges.ExchangeException
+import com.coinfolio.portfolio.data.Exchanges.KeyNotReadOnly
 import com.coinfolio.portfolio.data.Exchanges.STABLE
 import com.coinfolio.portfolio.data.Exchanges.request
 import com.coinfolio.portfolio.domain.UserTexts
@@ -61,7 +62,7 @@ internal class CoinbaseClient(private val c: Credentials) : Exchanges.Client {
 
     override fun verify() {
         if (!readOnly(signed("$BROKERAGE/key_permissions"))) {
-            throw ExchangeException(UserTexts.get(R.string.exchange_coinbase_not_read_only))
+            throw KeyNotReadOnly(UserTexts.get(R.string.exchange_coinbase_not_read_only))
         }
     }
 
@@ -128,9 +129,10 @@ internal class CoinbaseClient(private val c: Credentials) : Exchanges.Client {
 
         private val random = SecureRandom()
 
-        /** True when the key may only view: it can neither trade nor transfer. */
+        /** True when the key may only view: of all Coinbase says it "can", nothing else (trade, transfer, withdraw). */
         fun readOnly(permissions: JSONObject) = permissions.optBoolean("can_view") &&
-            !permissions.optBoolean("can_trade") && !permissions.optBoolean("can_transfer")
+            permissions.keys().asSequence().filter { it.startsWith("can_") && it != "can_view" }
+                .none { permissions.optBoolean(it) }
 
         /**
          * The key in [secret] as Coinbase gives it: an Ed25519 key (base64 of 64 bytes, or of its first 32) or an ECDSA

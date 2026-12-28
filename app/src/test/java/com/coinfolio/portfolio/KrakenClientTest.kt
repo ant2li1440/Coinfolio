@@ -12,6 +12,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -76,6 +77,7 @@ class KrakenClientTest {
     /** A read-only key: its balance shows, and it may neither place an order nor see a withdrawal. */
     private fun readOnly() {
         answer("/0/private/Balance", """{"XXBT":"0.5"}""")
+        answer("/0/private/GetApiKeyInfo", """{"api_key_name":"c","permissions":["query-funds","query-ledger"]}""")
         refuse("/0/private/AddOrder", "EGeneral:Permission denied")
         refuse("/0/private/WithdrawInfo", "EGeneral:Permission denied")
     }
@@ -90,17 +92,18 @@ class KrakenClientTest {
         )
     }
 
-    @Test fun aReadOnlyKeyIsTakenAfterTwoChecksThatChangeNothing() {
+    @Test fun aReadOnlyKeyIsTakenAfterChecksThatChangeNothing() {
         readOnly()
 
         client.verify()
 
         assertEquals(
-            listOf("/0/private/Balance", "/0/private/AddOrder", "/0/private/WithdrawInfo"),
+            listOf("Balance", "GetApiKeyInfo", "AddOrder", "WithdrawInfo").map { "/0/private/$it" },
             sent.map { it.path },
         )
         assertTrue(sent.all { it.method == "POST" })
-        val order = sent[1].form
+        assertEquals(setOf("nonce"), sent[1].form.keys)
+        val order = sent[2].form
         assertEquals("true", order["validate"])
         assertEquals(
             mapOf(
@@ -111,7 +114,7 @@ class KrakenClientTest {
         )
         assertEquals(
             mapOf("asset" to "XBT", "key" to "coinfolio-read-only-check", "amount" to "0.0001"),
-            sent[2].form - "nonce",
+            sent[3].form - "nonce",
         )
         for (request in sent) {
             assertEquals("kraken-key", request.headers["API-Key"])
@@ -127,7 +130,7 @@ class KrakenClientTest {
     }
 
     @Test fun aKeyThatMayTradeOrWithdrawIsRefused() {
-        val notReadOnly = "Ключ Kraken разрешает не только просмотр: торговлю или вывод. " +
+        val notReadOnly = "Ключ Kraken разрешает не только просмотр: торговлю, вывод, пополнение или Earn. " +
             "Создайте ключ только с разрешением «Query Funds»."
         val past = listOf(
             "/0/private/AddOrder" to null,
@@ -145,6 +148,29 @@ class KrakenClientTest {
             }
             assertEquals("$path $error", notReadOnly, said { client.verify() })
         }
+    }
+
+    /** What the two trials cannot see: a key that may deposit or lock coins in Earn; Kraken names it. */
+    @Test fun aKeyKrakenSaysDoesMoreIsRefusedByItsPermissions() {
+        for (more in listOf("add-funds", "earn-funds", "withdraw-funds", "modify-trades", "close-trades")) {
+            readOnly()
+            answer("/0/private/GetApiKeyInfo", """{"permissions":["query-funds","$more"]}""")
+            assertThrows(more, Exchanges.KeyNotReadOnly::class.java) { client.verify() }
+        }
+        for (reads in listOf("query-open-trades", "query-closed-trades", "export-data", "access-websockets")) {
+            readOnly()
+            answer("/0/private/GetApiKeyInfo", """{"permissions":["query-funds","$reads"]}""")
+            client.verify()
+        }
+    }
+
+    /** Where Kraken does not name the permissions, the two trials tell as before. */
+    @Test fun withoutTheNamesTheTwoTrialsTell() {
+        readOnly()
+        refuse("/0/private/GetApiKeyInfo", "EGeneral:Unknown method")
+        client.verify()
+        answer("/0/private/WithdrawInfo", "{}")
+        assertThrows(Exchanges.KeyNotReadOnly::class.java) { client.verify() }
     }
 
     @Test fun aCheckThatSaysNothingAboutThePermissionStopsWithItsError() {
