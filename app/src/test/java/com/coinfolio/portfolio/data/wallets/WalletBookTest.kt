@@ -136,14 +136,14 @@ class WalletBookTest {
         assertEquals(listOf(FollowedAddress("1", "", EVM, AddressKind.EVM, "1")), book.addresses)
     }
 
-    @Test fun atMostTwentyAddressesAreFollowed() {
+    @Test fun atMostFiftyAddressesAreFollowed() {
         val book = WalletBook(Memory())
-        val twenty = (1..ADDRESS_LIMIT).map { book.follow(evm(it), "") }
+        val fifty = (1..ADDRESS_LIMIT).map { book.follow(evm(it), "") }
 
-        assertTrue(twenty.all { it is WalletBook.Follow.Followed })
+        assertTrue(fifty.all { it is WalletBook.Follow.Followed })
         assertEquals(WalletBook.Follow.TooMany, book.follow(SOLANA, ""))
         book.forget("5")
-        assertEquals(followed("21", "", SOLANA, AddressKind.SOLANA), book.follow(SOLANA, ""))
+        assertEquals(followed("51", "", SOLANA, AddressKind.SOLANA), book.follow(SOLANA, ""))
         assertEquals(WalletBook.Follow.TooMany, book.follow(SEGWIT, ""))
         assertEquals(ADDRESS_LIMIT, book.addresses.size)
     }
@@ -560,7 +560,7 @@ class WalletBookTest {
         const val ETH_USD = 4_000.0
         const val ONE_SATOSHI = 0.00000001
         const val NAME_LIMIT = 40
-        const val ADDRESS_LIMIT = 20
+        const val ADDRESS_LIMIT = 50
         const val BTC_DECIMALS = 8
         const val SOL_DECIMALS = 9
         const val USDC_DECIMALS = 6

@@ -3,9 +3,13 @@ package com.coinfolio.portfolio.data.wallets
 import com.coinfolio.portfolio.data.CoinGeckoClient
 import com.coinfolio.portfolio.data.PriceChain
 import java.math.BigDecimal
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -17,8 +21,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The followed addresses' refresh, with nodes and prices replaced by fakes: every address read in turn, then the
- * prices of the coins held; what an account signed out of brings back is dropped.
+ * The followed addresses' refresh, with nodes and prices replaced by fakes: every address read, then the prices of
+ * the coins held; what an account signed out of brings back is dropped.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WalletRepositoryTest {
@@ -112,6 +116,35 @@ class WalletRepositoryTest {
         )
         assertEquals(listOf(setOf("bitcoin"), setOf("bitcoin")), asked)
         assertEquals(0.5 * BTC_USD, state.prices?.worth(state.readings.getValue("1"))?.usd)
+    }
+
+    /**
+     * The bitcoin address is not answered until the Ethereum-like one is asked about; two of one kind, which the same
+     * node is asked about, never are at once.
+     */
+    @Test fun kindsAreReadAtOnceAndTheAddressesOfAKindInTurn() {
+        val met = CountDownLatch(2)
+        val now = AtomicInteger()
+        val most = AtomicInteger()
+        val repository = WalletRepository(
+            WalletBook(book),
+            priceStore,
+            { address ->
+                if (address.kind == AddressKind.EVM) most.accumulateAndGet(now.incrementAndGet(), ::maxOf)
+                met.countDown()
+                check(met.await(WAIT_SECONDS, TimeUnit.SECONDS)) { "The other kind is not read" }
+                if (address.kind == AddressKind.EVM) now.decrementAndGet()
+                reading(address)
+            },
+            { ids -> answer(ids) },
+            clock = { AT },
+        )
+        for (address in listOf(EVM, GENESIS, OTHER_EVM)) repository.add(address, "")
+
+        runBlocking { repository.refresh() }
+
+        assertEquals(3, repository.state.value.readings.size)
+        assertEquals("Two of a kind at once", 1, most.get())
     }
 
     @Test fun whatIsShownChangesAsTheRefreshGoes() = runTest {
@@ -290,6 +323,8 @@ class WalletRepositoryTest {
     private fun WalletRepository.add(typed: String, name: String) = follow(typed, name, WalletChoice.New(Wallet.OTHER))
 
     private companion object {
+        const val WAIT_SECONDS = 10L
+        const val OTHER_EVM = "0x00000000000000000000000000000000000000ff"
         const val AT = 1_765_641_600_000L
         const val BTC_USD = 92_480.5
         const val ETH_USD = 3_150.25

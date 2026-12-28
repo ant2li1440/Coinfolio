@@ -36,6 +36,7 @@ import com.coinfolio.portfolio.data.imports.ImportPrices
 import com.coinfolio.portfolio.data.wallets.AddressReader
 import com.coinfolio.portfolio.data.wallets.AddressSource
 import com.coinfolio.portfolio.data.wallets.HttpWalletTransport
+import com.coinfolio.portfolio.data.wallets.PatientTransport
 import com.coinfolio.portfolio.data.wallets.TokenCatalogue
 import com.coinfolio.portfolio.data.wallets.WalletBook
 import com.coinfolio.portfolio.data.wallets.WalletPricing
@@ -52,6 +53,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asExecutor
 
 /**
  * The app's shared objects, created once per process and handed to screens and workers.
@@ -223,9 +225,9 @@ class AppContainer(context: Context) {
     }
 
     private val liveWalletRepository: WalletRepository by lazy {
-        walletRepository(AddressReader(HttpWalletTransport(), tokenCatalogue)::read, { ids ->
-            PriceChain.ask(currentQuoteSources.providers, ids)
-        }, Dispatchers.IO)
+        val nodes = PatientTransport(HttpWalletTransport())
+        val reader = AddressReader(nodes, tokenCatalogue, threads = Dispatchers.IO.asExecutor())
+        walletRepository(reader::read, { ids -> PriceChain.ask(currentQuoteSources.providers, ids) }, Dispatchers.IO)
     }
     private var walletRepositoryOverride: WalletRepository? = null
 

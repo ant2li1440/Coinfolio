@@ -264,13 +264,13 @@ class WalletFormsTest : WalletsTestBase() {
         assertEquals(emptyList<FollowedAddress>(), repository.state.value.addresses)
     }
 
-    @Test fun aTwentyFirstAddressIsSaidToBeOneTooMany() {
+    @Test fun aFiftyFirstAddressIsSaidToBeOneTooMany() {
         repeat(WalletBook.MAX_ADDRESSES) { follow("0x" + "%040x".format(it + 1)) }
         val form = followForm(Wallet.TREZOR)
         UiFields.all(form.window!!.decorView)[0].type(GENESIS)
         press(UiDialogs.positive(form))
         assertTrue(form.isShowing)
-        assertTrue(texts(form).toString(), texts(form).contains("Можно следить не больше чем за 20 адресами."))
+        assertTrue(texts(form).toString(), texts(form).contains("Можно следить не больше чем за 50 адресами."))
         assertEquals(WalletBook.MAX_ADDRESSES, repository.state.value.addresses.size)
     }
 

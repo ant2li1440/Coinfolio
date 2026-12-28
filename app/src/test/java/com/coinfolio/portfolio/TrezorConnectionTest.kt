@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Looper
 import com.coinfolio.portfolio.data.wallets.AddressKind
 import com.coinfolio.portfolio.data.wallets.Wallet
+import com.coinfolio.portfolio.data.wallets.WalletBook
 import com.coinfolio.portfolio.data.wallets.connect.TrezorSide
 import com.coinfolio.portfolio.data.wallets.connect.WalletApp
 import com.coinfolio.portfolio.data.wallets.connect.WalletSide
@@ -112,11 +113,11 @@ class TrezorConnectionTest : WalletsTestBase() {
     }
 
     @Test fun moreAccountsThanCanBeFollowedAreSaid() {
-        repeat(17) { follow("0x" + "%040x".format(it + 1), "", Wallet.METAMASK) }
+        repeat(WalletBook.MAX_ADDRESSES - 3) { follow("0x" + "%040x".format(it + 1), "", Wallet.METAMASK) }
         connection.open(WalletApp.TREZOR, null)
         answers(asked()!!, TrezorSide.agreed())
-        assertEquals(20, state.addresses.size)
-        assertEquals("Можно следить не больше чем за 20 адресами.", said())
+        assertEquals(50, state.addresses.size)
+        assertEquals("Можно следить не больше чем за 50 адресами.", said())
         assertEquals("What was added is shown", listOf("wallet/2"), host.opened)
     }
 

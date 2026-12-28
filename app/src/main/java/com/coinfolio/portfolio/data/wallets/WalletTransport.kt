@@ -8,7 +8,8 @@ import java.net.URL
 
 /**
  * How the app asks a network's public node about an address: the body of a 200 answer, or an [IOException] for
- * anything else (no connection, another status, an answer too large). Only public addresses are ever sent.
+ * anything else (no connection, another status — a [NodeRefusal] —, an answer too large). Only public addresses are
+ * ever sent.
  */
 interface WalletTransport {
     /** The body of the answer to a GET of [url]. */
@@ -45,7 +46,10 @@ class HttpWalletTransport(
                 connection.outputStream.use { it.write(body) }
             }
             val status = connection.responseCode
-            if (status != HttpURLConnection.HTTP_OK) throw IOException("HTTP $status from ${URL(url).host}")
+            if (status != HttpURLConnection.HTTP_OK) {
+                val rest = connection.getHeaderField("Retry-After")?.trim()?.toLongOrNull()
+                throw NodeRefusal(URL(url).host, status, rest)
+            }
             return connection.inputStream.use { read(it) }
         } finally {
             connection.disconnect()
