@@ -252,6 +252,15 @@ class KrakenClientTest {
         assertTrue(sent[1].headers.isEmpty())
     }
 
+    /** Kraken's names of 2026-12-28 of what is staked for a term; elsewhere a digit is a part of the coin's name. */
+    @Test fun theDaysOfATermAreNoPartOfTheName() {
+        val named = mapOf(
+            "DOT28.S" to "DOT", "SOL03.S" to "SOL", "ATOM21.S" to "ATOM", "MATIC04.S" to "MATIC", "ETH2.S" to "ETH",
+            "FLOWH.S" to "FLOWH", "USDT0" to "USDT0", "USDT0.TEMPO" to "USDT0", "ETH.INK" to "ETH", "DOT.P" to "DOT",
+        )
+        assertEquals(named, named.mapValues { (code, _) -> KrakenClient.asset(code, mapOf("XETH" to "ETH")) })
+    }
+
     @Test fun pricesComeFromThePublicPairs() {
         answer(
             "/0/public/Assets",

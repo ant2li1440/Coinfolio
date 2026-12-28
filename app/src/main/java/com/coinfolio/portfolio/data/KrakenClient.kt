@@ -20,6 +20,10 @@ import org.json.JSONObject
 
 private const val KRAKEN_API = "https://api.kraken.com"
 private const val HTTP_OK = 200
+
+/** What ends the name of a staked asset. */
+private const val STAKED = ".S"
+
 private const val NONCE_SCALE = 1000L
 
 /** Kraken's answer to a key without the permission a request needs. */
@@ -155,10 +159,12 @@ internal class KrakenClient(private val c: Credentials) : Exchanges.Client {
 
         /**
          * The coin a Kraken asset [code] holds: its own name without what follows a point (staked "DOT.S", earning
-         * "USDC.M", "XBT.F"), with bitcoin, dogecoin and staked ether named as elsewhere.
+         * "USDC.M", "XBT.F"), with bitcoin, dogecoin and staked ether named as elsewhere. Of what is staked for a term,
+         * the days of the term are no part of the name either ("DOT28.S", "SOL03.S").
          */
         fun asset(code: String, names: Map<String, String>): String {
-            val base = code.substringBefore('.')
+            val point = code.substringBefore('.')
+            val base = if (code.endsWith(STAKED)) point.trimEnd(Char::isDigit) else point
             val name = names[base] ?: base
             return RENAMED[name] ?: name
         }
