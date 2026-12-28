@@ -3,7 +3,7 @@ package com.coinfolio.portfolio.data.wallets
 import java.util.Locale
 
 /** The networks an address can belong to: [EVM] is every network that shares Ethereum's addresses, the others one. */
-enum class AddressKind { BITCOIN, EVM, SOLANA, LITECOIN, DOGECOIN, TRON, XRP }
+enum class AddressKind { BITCOIN, EVM, SOLANA, LITECOIN, DOGECOIN, TRON, XRP, TON, CARDANO, SUI, APTOS, STARKNET }
 
 /** Why a typed text is not taken as an address to follow. */
 enum class Refusal {
@@ -15,6 +15,9 @@ enum class Refusal {
 
     /** A private key of any kind ([SecretTexts.isKey]): whoever has it owns the wallet. */
     PRIVATE_KEY,
+
+    /** An address of Sui, Aptos or Starknet or a private key: they are written alike, only the owner can tell. */
+    UNCLEAR,
 
     /** An extended public key (xpub, ypub, zpub and their kin): every address of a wallet; not followed yet. */
     EXTENDED_KEY,
@@ -91,16 +94,23 @@ object WalletAddresses {
     private val EXTENDED = Regex("([xyzYZtuv]pub|[LM]tub|dgub)[1-9A-HJ-NP-Za-km-z]{107}")
     private val XRP = Regex("r[1-9A-HJ-NP-Za-km-z]{24,34}")
 
-    /** What [typed] is, the spaces around it dropped. */
-    fun check(typed: String): AddressCheck {
+    /**
+     * What [typed] is, the spaces around it dropped. [told] is the network its owner said it is an address of, needed
+     * only for those of [HexAddress.KINDS]: without it their addresses are [Refusal.UNCLEAR].
+     */
+    fun check(typed: String, told: AddressKind? = null): AddressCheck {
         val text = typed.trim()
         return when {
             text.isEmpty() -> AddressCheck.Refused(Refusal.EMPTY)
+            told in HexAddress.KINDS && told != null -> HexAddress.check(text, told)
+            HexAddress.looks(text) -> AddressCheck.Refused(Refusal.UNCLEAR)
             SecretTexts.isWords(text) -> AddressCheck.Refused(Refusal.SECRET_WORDS)
             SecretTexts.isKey(text) -> AddressCheck.Refused(Refusal.PRIVATE_KEY)
             EXTENDED.matches(text) -> AddressCheck.Refused(Refusal.EXTENDED_KEY)
             EVM.matches(text) -> evm(text.substring(2))
             BECH32.matches(text) -> bech32(text)
+            CardanoAddress.looks(text) -> CardanoAddress.check(text)
+            TonAddress.looks(text) -> ton(text)
             XRP.matches(text) -> xrp(text)
             else -> base58(text)
         }
@@ -149,6 +159,16 @@ object WalletAddresses {
         val account = Base58.decodeChecked(text, Base58.RIPPLE)
         val right = account?.size == NAMED - CHECK && account.first() == 0.toByte()
         return if (right) AddressCheck.Valid(AddressKind.XRP, text) else AddressCheck.Refused(Refusal.CHECKSUM)
+    }
+
+    /** An address on TON, written as wallets show it. */
+    private fun ton(text: String): AddressCheck {
+        val address = TonAddress.parse(text)
+        return when {
+            address == null -> AddressCheck.Refused(Refusal.CHECKSUM)
+            address.test -> AddressCheck.Refused(Refusal.TEST_NETWORK)
+            else -> AddressCheck.Valid(AddressKind.TON, address.friendly)
+        }
     }
 
     /**

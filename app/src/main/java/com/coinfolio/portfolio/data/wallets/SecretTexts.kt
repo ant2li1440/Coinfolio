@@ -11,7 +11,9 @@ internal object SecretTexts {
     private const val BYTE = 0xff
     private val SPACES = Regex("[\\s\u3000]+")
     private val WORD = Regex("\\p{L}+")
-    private val HEX_KEY = Regex("(0[xX])?\\p{XDigit}{64}")
+
+    /** 64 hex digits; after «0x» they may be an address too ([Refusal.UNCLEAR]). */
+    private val HEX_KEY = Regex("\\p{XDigit}{64}")
     private val KEY_PAIR = Regex("\\[\\s*\\d{1,3}(\\s*,\\s*\\d{1,3}){63}\\s*]")
 
     /** Extended private keys: Bitcoin's (xprv and its kin), Litecoin's (Ltpv, Mtpv) and Dogecoin's (dgpv). */
@@ -19,6 +21,9 @@ internal object SecretTexts {
 
     /** The XRP Ledger's seeds: a family seed, and one of the newer kind of keys. */
     private val XRP_SEED = Regex("s(Ed)?[1-9A-HJ-NP-Za-km-z]{28}")
+
+    /** The private keys that say so themselves: Sui's, Aptos's and Cardano's. */
+    private val NAMED = Regex("suiprivkey1.+|(ed25519|secp256k1)-priv-.+|(xprv|[a-z0-9_]+_x?sk)1.+", RegexOption.IGNORE_CASE)
 
     /** The XRP Ledger's secret numbers: eight rows of six digits, lettered or not. */
     private const val XRP_ROWS = 8
@@ -51,5 +56,5 @@ internal object SecretTexts {
         return bytes?.size == SOLANA_SECRET || bytes?.size in WIF..WIF_COMPRESSED && first in WIF_FIRST
     }
 
-    private val LOOKS = listOf(HEX_KEY, KEY_PAIR, EXTENDED, XRP_SEED)
+    private val LOOKS = listOf(HEX_KEY, KEY_PAIR, EXTENDED, XRP_SEED, NAMED)
 }
