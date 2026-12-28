@@ -1,0 +1,18 @@
+# What the search for secrets in the code (gitleaks, .github/workflows/security.yml) may pass by.
+title = "Coinfolio"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Keys made up for the tests; every other rule (tokens of Google, GitHub, Slack …) still looks at the tests"
+targetRules = ["generic-api-key", "private-key"]
+paths = ['''^app/src/test/java/''']
+
+[[allowlists]]
+description = "The pattern that recognises a key of Coinbase; there is no key in it"
+targetRules = ["private-key"]
+condition = "AND"
+paths = ['''^app/src/main/java/com/coinfolio/portfolio/data/CoinbaseClient\.kt$''']
+regexes = ['''KEY-----\(\.\*\?\)-----END''']
+regexTarget = "match"
