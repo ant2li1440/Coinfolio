@@ -67,7 +67,7 @@
     <string name="usage_stats_off">لا تُرسل</string>
     <string name="usage_stats_on">تُرسل إلى Google Analytics</string>
     <string name="send_usage_stats">إرسال إحصاءات الاستخدام</string>
-    <string name="usage_stats_note">عند التفعيل، يُرسل إلى Google Analytics for Firebase ما يُفتح من شاشات: اسم الشاشة فقط، مثل portfolio أو settings، وكيف انتهت إضافة عملية شراء: حُفظت أو أُغلق النموذج، وعند أي حقل. دون أي مبالغ أو عملات أو تواريخ أو محافظ أو عناوين. ومع ذلك تتلقى Google طراز الهاتف، وإصدارَي Android والتطبيق، واللغة، والبلد حسب الشبكة، ومعرّف تثبيت التطبيق. لا يُجمع معرّف الإعلانات. وما دام متوقفًا لا يُجمع شيء؛ وعند الإيقاف يُحذف ما جُمع على الهاتف ويُعاد تعيين معرّف التثبيت.</string>
+    <string name="usage_stats_note">عند التفعيل، يُرسل إلى Google Analytics for Firebase ما يُفتح من شاشات: اسم الشاشة فقط، مثل portfolio أو settings، وكيف انتهت إضافة عملية شراء: حُفظت أو أُغلق النموذج، وعند أي حقل. دون أي مبالغ أو عملات أو تواريخ أو محافظ أو عناوين. ومع ذلك تتلقى Google طراز الهاتف، وإصدارَي Android والتطبيق، واللغة، والبلد والمدينة حسب الشبكة، ومعرّف تثبيت التطبيق. لا يُجمع معرّف الإعلانات. وما دام متوقفًا لا يُجمع شيء؛ وعند الإيقاف يُحذف ما جُمع على الهاتف ويُعاد تعيين معرّف التثبيت.</string>
     <string name="to_portfolio">إلى المحفظة</string>
     <string name="notifications_refused">الإشعارات متوقفة</string>
     <string name="notifications_refused_note">لم يسمح Android للتطبيق بعرض الإشعارات. يمكن تفعيلها من إعدادات الهاتف: التطبيقات ← Coinfolio ← الإشعارات.</string>

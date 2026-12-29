@@ -67,7 +67,7 @@
     <string name="usage_stats_off">לא נשלחים</string>
     <string name="usage_stats_on">נשלחים אל Google Analytics</string>
     <string name="send_usage_stats">שליחת נתוני שימוש</string>
-    <string name="usage_stats_note">כשההגדרה מופעלת, Google Analytics for Firebase מקבל מידע על המסכים שנפתחים: רק שם המסך, למשל portfolio או settings, ואיך הסתיימה הוספת קנייה: נשמרה, או שהטופס נסגר, ובאיזה שדה. ללא סכומים, מטבעות, תאריכים, תיקים או כתובות. יחד עם זה Google מקבלת את דגם הטלפון, גרסאות Android והאפליקציה, השפה, המדינה לפי הרשת ומזהה ההתקנה של האפליקציה. מזהה הפרסום אינו נאסף. כל עוד זה כבוי, דבר אינו נאסף; כיבוי מוחק את מה שנאסף בטלפון ומאפס את מזהה ההתקנה.</string>
+    <string name="usage_stats_note">כשההגדרה מופעלת, Google Analytics for Firebase מקבל מידע על המסכים שנפתחים: רק שם המסך, למשל portfolio או settings, ואיך הסתיימה הוספת קנייה: נשמרה, או שהטופס נסגר, ובאיזה שדה. ללא סכומים, מטבעות, תאריכים, תיקים או כתובות. יחד עם זה Google מקבלת את דגם הטלפון, גרסאות Android והאפליקציה, השפה, המדינה והעיר לפי הרשת ומזהה ההתקנה של האפליקציה. מזהה הפרסום אינו נאסף. כל עוד זה כבוי, דבר אינו נאסף; כיבוי מוחק את מה שנאסף בטלפון ומאפס את מזהה ההתקנה.</string>
     <string name="to_portfolio">אל התיק</string>
     <string name="notifications_refused">ההתראות כבויות</string>
     <string name="notifications_refused_note">Android לא אישר לאפליקציה להציג התראות. אפשר להפעיל אותן בהגדרות הטלפון: אפליקציות ← Coinfolio ← התראות.</string>
