@@ -11,6 +11,8 @@ import com.coinfolio.portfolio.data.SaidUsageStats
 import com.coinfolio.portfolio.data.SymbolCoin
 import com.coinfolio.portfolio.data.wallets.AddressReader
 import com.coinfolio.portfolio.data.wallets.WalletTransport
+import com.coinfolio.portfolio.data.wallets.connect.TonBridge
+import com.coinfolio.portfolio.data.wallets.connect.WalletServers
 import com.coinfolio.portfolio.domain.UserTexts
 import com.coinfolio.portfolio.ui.login.Onboarding
 import java.io.File
@@ -48,9 +50,10 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
      * Crashlytics is not told the settings' choice: a stand-in is, which the tests read (CrashReportsTest). The daily
      * rates of the display currency are not asked of Frankfurter: there are none unless a test puts its own. The
      * addresses of the coins' logos are not asked of CoinGecko: it does not answer, unless a test puts its own. The
-     * followed addresses are not read from the networks' nodes nor priced: each network fails to answer. The cards
-     * before the first sign-in were seen: a signed-out page shows its sign-in card, unless a test clears them
-     * (OnboardingTest).
+     * followed addresses are not read from the networks' nodes nor priced: each network fails to answer. The app
+     * has no Project ID at WalletConnect, whether the build was given one or not, unless a test puts a relay of its
+     * own. The cards before the first sign-in were seen: a signed-out page shows its sign-in card, unless a test
+     * clears them (OnboardingTest).
      */
     override fun onCreate() {
         container.replaceCrashReports(SaidCrashReports())
@@ -62,6 +65,10 @@ class TestCoinfolioApplication : CoinfolioApplication(), TestLifecycleApplicatio
             AddressReader(OfflineNodes, container.tokenCatalogue)::read,
             { PriceChain.Answer(null, "no network in unit tests") },
             Dispatchers.IO,
+        )
+        container.replaceWalletServers(
+            Dispatchers.IO,
+            WalletServers(relay = null) { url -> TonBridge(url, OfflineNodes) },
         )
         super.onCreate()
         Onboarding.of(this).finish()
