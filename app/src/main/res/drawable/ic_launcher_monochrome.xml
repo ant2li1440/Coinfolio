@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same case in one colour: Android 13 paints it in the colours of the wallpaper. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="768" android:viewportHeight="768">
+    <group android:translateX="128" android:translateY="128">
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="20"
+            android:pathData="M190,176 V150 Q190,118 222,118 H290 Q322,118 322,150 V176" />
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M82,250 V198 Q82,168 112,168 H400 Q430,168 430,198 V250 Q372,268 319,274 A65,65 0 0,0
+                193,274 Q140,268 82,250 Z M82,268 Q140,286 192,292 A65,65 0 0,0 320,292 Q372,286
+                430,268 V374 Q430,404 400,404 H112 Q82,404 82,374 Z" />
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+            android:pathData="M210,290 a46,46 0 1,0 92,0 a46,46 0 1,0 -92,0 Z M229,291 h13 V312 h-13 Z M249.5,278
+                h13 V312 h-13 Z M270,264 h13 V312 h-13 Z" />
+    </group>
+</vector>
