@@ -67,7 +67,7 @@
     <string name="usage_stats_off">不发送</string>
     <string name="usage_stats_on">发送至 Google Analytics</string>
     <string name="send_usage_stats">发送使用情况统计</string>
-    <string name="usage_stats_note">开启后，Google Analytics for Firebase 会获知打开了哪些页面（仅页面名称，例如 portfolio 或 settings），以及添加买入记录的结果：已保存，或表单在哪个字段处被关闭。不包含金额、币种、日期、投资组合或地址。同时，Google 还会收到手机型号、Android 和应用版本、语言、根据网络判断的国家以及应用的安装 ID。不收集广告 ID。关闭期间不收集任何内容；关闭后，手机上已收集的数据会被删除，安装 ID 会重置。</string>
+    <string name="usage_stats_note">开启后，Google Analytics for Firebase 会获知打开了哪些页面（仅页面名称，例如 portfolio 或 settings），以及添加买入记录的结果：已保存，或表单在哪个字段处被关闭。不包含金额、币种、日期、投资组合或地址。同时，Google 还会收到手机型号、Android 和应用版本、语言、根据网络判断的国家和城市，以及应用的安装 ID。不收集广告 ID。关闭期间不收集任何内容；关闭后，手机上已收集的数据会被删除，安装 ID 会重置。</string>
     <string name="to_portfolio">返回组合</string>
     <string name="notifications_refused">通知已关闭</string>
     <string name="notifications_refused_note">Android 未允许应用显示通知。您可以在手机设置中开启：应用 → Coinfolio → 通知。</string>

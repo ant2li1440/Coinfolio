@@ -67,7 +67,7 @@
     <string name="usage_stats_off">보내지 않음</string>
     <string name="usage_stats_on">Google Analytics로 전송</string>
     <string name="send_usage_stats">사용 통계 보내기</string>
-    <string name="usage_stats_note">이 기능을 켜면 어떤 화면을 열었는지가 Google Analytics for Firebase로 전송됩니다. portfolio나 settings 같은 화면 이름만 보내며, 매수 추가가 어떻게 끝났는지(저장했는지, 양식을 닫았는지와 어느 입력란에서였는지)도 보냅니다. 금액, 코인, 날짜, 포트폴리오, 주소는 보내지 않습니다. 이와 함께 Google은 휴대전화 모델, Android 및 앱 버전, 언어, 네트워크로 확인한 국가, 앱 설치 ID를 받습니다. 광고 ID는 수집하지 않습니다. 꺼져 있는 동안에는 아무것도 수집하지 않으며, 끄면 휴대전화에 수집된 데이터가 삭제되고 설치 ID가 재설정됩니다.</string>
+    <string name="usage_stats_note">이 기능을 켜면 어떤 화면을 열었는지가 Google Analytics for Firebase로 전송됩니다. portfolio나 settings 같은 화면 이름만 보내며, 매수 추가가 어떻게 끝났는지(저장했는지, 양식을 닫았는지와 어느 입력란에서였는지)도 보냅니다. 금액, 코인, 날짜, 포트폴리오, 주소는 보내지 않습니다. 이와 함께 Google은 휴대전화 모델, Android 및 앱 버전, 언어, 네트워크로 확인한 국가와 도시, 앱 설치 ID를 받습니다. 광고 ID는 수집하지 않습니다. 꺼져 있는 동안에는 아무것도 수집하지 않으며, 끄면 휴대전화에 수집된 데이터가 삭제되고 설치 ID가 재설정됩니다.</string>
     <string name="to_portfolio">포트폴리오로</string>
     <string name="notifications_refused">알림이 꺼져 있습니다</string>
     <string name="notifications_refused_note">Android에서 앱의 알림 표시를 허용하지 않았습니다. 휴대전화 설정에서 켤 수 있습니다: 애플리케이션 → Coinfolio → 알림.</string>

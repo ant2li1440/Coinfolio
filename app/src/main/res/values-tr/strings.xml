@@ -67,7 +67,7 @@
     <string name="usage_stats_off">Gönderilmiyor</string>
     <string name="usage_stats_on">Google Analytics’e gönderiliyor</string>
     <string name="send_usage_stats">Kullanım istatistiklerini gönder</string>
-    <string name="usage_stats_note">Açarsanız Firebase için Google Analytics’e hangi ekranların açıldığı bildirilir: yalnızca ekranın adı (örneğin portfolio veya settings) ve alış eklemenin nasıl sonuçlandığı: kaydedildi mi, yoksa form mu kapatıldı ve hangi alanda. Tutar, coin, tarih, portföy veya adres gönderilmez. Bununla birlikte Google telefon modelini, Android ve uygulama sürümlerini, dili, ağdan anlaşılan ülkeyi ve uygulamanın kurulum kimliğini alır. Reklam kimliği toplanmaz. Kapalıyken hiçbir şey toplanmaz; kapattığınızda telefonda toplananlar silinir ve kurulum kimliği sıfırlanır.</string>
+    <string name="usage_stats_note">Açarsanız Firebase için Google Analytics’e hangi ekranların açıldığı bildirilir: yalnızca ekranın adı (örneğin portfolio veya settings) ve alış eklemenin nasıl sonuçlandığı: kaydedildi mi, yoksa form mu kapatıldı ve hangi alanda. Tutar, coin, tarih, portföy veya adres gönderilmez. Bununla birlikte Google telefon modelini, Android ve uygulama sürümlerini, dili, ağdan anlaşılan ülkeyi ve şehri ve uygulamanın kurulum kimliğini alır. Reklam kimliği toplanmaz. Kapalıyken hiçbir şey toplanmaz; kapattığınızda telefonda toplananlar silinir ve kurulum kimliği sıfırlanır.</string>
     <string name="to_portfolio">Portföye dön</string>
     <string name="notifications_refused">Bildirimler kapalı</string>
     <string name="notifications_refused_note">Android, uygulamanın bildirim göstermesine izin vermedi. Telefon ayarlarından açabilirsiniz: Uygulamalar → Coinfolio → Bildirimler.</string>

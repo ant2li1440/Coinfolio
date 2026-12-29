@@ -67,7 +67,7 @@
     <string name="usage_stats_off">送信しない</string>
     <string name="usage_stats_on">Google Analyticsに送信</string>
     <string name="send_usage_stats">利用状況の統計を送信</string>
-    <string name="usage_stats_note">オンにすると、Google Analytics for Firebaseに次の情報が送られます。開いた画面（portfolioやsettingsのような画面名のみ）と、購入の追加がどう終わったか（保存されたか、フォームがどの項目で閉じられたか）です。金額、コイン、日付、ポートフォリオ、アドレスは送られません。あわせてGoogleは、端末の機種、Androidとアプリのバージョン、言語、ネットワークから判定した国、アプリのインストールIDを受け取ります。広告IDは収集されません。オフの間は何も収集されません。オフにすると、端末で収集されたデータは削除され、インストールIDはリセットされます。</string>
+    <string name="usage_stats_note">オンにすると、Google Analytics for Firebaseに次の情報が送られます。開いた画面（portfolioやsettingsのような画面名のみ）と、購入の追加がどう終わったか（保存されたか、フォームがどの項目で閉じられたか）です。金額、コイン、日付、ポートフォリオ、アドレスは送られません。あわせてGoogleは、端末の機種、Androidとアプリのバージョン、言語、ネットワークから判定した国と都市、アプリのインストールIDを受け取ります。広告IDは収集されません。オフの間は何も収集されません。オフにすると、端末で収集されたデータは削除され、インストールIDはリセットされます。</string>
     <string name="to_portfolio">ポートフォリオへ</string>
     <string name="notifications_refused">通知はオフです</string>
     <string name="notifications_refused_note">Androidがこのアプリの通知表示を許可しませんでした。端末の設定でオンにできます：アプリ → Coinfolio → 通知。</string>
