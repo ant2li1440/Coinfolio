@@ -15,7 +15,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The top of a page: the «Coinfolio» row with the theme switch, search, the portfolio menu and
+ * The top of a page: the «Capitaro» row with the theme switch, search, the portfolio menu and
  * the eye; the «Назад» row of an inner page; the picture over the sign-in form.
  */
 final class PageHeader {
@@ -57,7 +57,7 @@ final class PageHeader {
         this.host = host;
     }
 
-    /** The «Coinfolio» row with its buttons, as a part of a page drawn as one Compose view. */
+    /** The «Capitaro» row with its buttons, as a part of a page drawn as one Compose view. */
     void addBrand(List<PagePart> page) {
         drawnIn = null;
         drawnAt = null;

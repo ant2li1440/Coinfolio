@@ -303,8 +303,10 @@ class PageButtonsTest {
             assertTrue(UiDialogs.title(confirm)!!.startsWith("Отключить Binance"))
         }
         show(EXCHANGE)
+        // In a test the refresh may be over before it is seen busy, but as it starts it clears the last error.
+        exchangeErrors()["binance"] = EARLIER_ERROR
         tap("Обновить")
-        assertTrue("«Обновить» starts a refresh of Binance", "binance" in exchangesLoading())
+        assertNotEquals("«Обновить» starts a refresh of Binance", EARLIER_ERROR, exchangeErrors()["binance"])
         for (download in listOf("Повторить загрузку", "↻ Обновить цены и историю")) {
             show(HISTORY)
             fixture.set("downloadedHistoryKey", EARLIER_KEY)

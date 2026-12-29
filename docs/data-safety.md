@@ -67,13 +67,13 @@
 
 Форму заполняют все приложения. Отметьте одно: **Trading and funds → Stock trading and portfolio management**.
 
-Не отмечайте *Cryptocurrency wallet* и *Cryptocurrency exchange*: Coinfolio не хранит монеты и ключи к ним, не
+Не отмечайте *Cryptocurrency wallet* и *Cryptocurrency exchange*: Capitaro не хранит монеты и ключи к ним, не
 переводит и не меняет их. Если проверяющий с этим не согласится, у формы кошелька есть пункт «I confirm that my app is a
 non-custodial software wallet», а биржевые лицензии приложению без сделок не нужны. Решение здесь за Google.
 
 Для ответа проверяющему, по-английски:
 
-> Coinfolio is a read-only portfolio tracker. It never holds, sends, swaps or sells cryptocurrency, never asks for a
+> Capitaro is a read-only portfolio tracker. It never holds, sends, swaps or sells cryptocurrency, never asks for a
 > seed phrase or private keys, and never signs transactions. Exchange API keys are accepted only when they can neither
 > trade nor withdraw. Wallet balances are read from public blockchain data by public address.
 

@@ -70,7 +70,7 @@
     <string name="usage_stats_note">عند التفعيل، يُرسل إلى Google Analytics for Firebase ما يُفتح من شاشات: اسم الشاشة فقط، مثل portfolio أو settings، وكيف انتهت إضافة عملية شراء: حُفظت أو أُغلق النموذج، وعند أي حقل. دون أي مبالغ أو عملات أو تواريخ أو محافظ أو عناوين. ومع ذلك تتلقى Google طراز الهاتف، وإصدارَي Android والتطبيق، واللغة، والبلد والمدينة حسب الشبكة، ومعرّف تثبيت التطبيق. لا يُجمع معرّف الإعلانات. وما دام متوقفًا لا يُجمع شيء؛ وعند الإيقاف يُحذف ما جُمع على الهاتف ويُعاد تعيين معرّف التثبيت.</string>
     <string name="to_portfolio">إلى المحفظة</string>
     <string name="notifications_refused">الإشعارات متوقفة</string>
-    <string name="notifications_refused_note">لم يسمح Android للتطبيق بعرض الإشعارات. يمكن تفعيلها من إعدادات الهاتف: التطبيقات ← Coinfolio ← الإشعارات.</string>
+    <string name="notifications_refused_note">لم يسمح Android للتطبيق بعرض الإشعارات. يمكن تفعيلها من إعدادات الهاتف: التطبيقات ← Capitaro ← الإشعارات.</string>
     <string name="understood">حسنًا</string>
     <string name="personal_account">الحساب الشخصي</string>
     <string name="sign_out">تسجيل الخروج</string>
@@ -364,7 +364,7 @@
     <string name="prices_credit">الأسعار والسجل: البيانات مقدمة من CoinGecko (coingecko.com)، ومن Binance وCoinbase وOKX.</string>
     <string name="refresh_quotes">تحديث الأسعار</string>
     <string name="price_history">سجل الأسعار</string>
-    <string name="exchanges_intro">اتصال للقراءة فقط: يطّلع Coinfolio على الأرصدة، وفي Binance وOKX على الصفقات والإيداعات والسحوبات أيضًا، لكنه لا يستطيع التداول ولا التحويل ولا سحب الأموال. تُحفظ المفاتيح مشفَّرة على هذا الهاتف فقط — لا في السحابة ولا في النسخ الاحتياطية.</string>
+    <string name="exchanges_intro">اتصال للقراءة فقط: يطّلع Capitaro على الأرصدة، وفي Binance وOKX على الصفقات والإيداعات والسحوبات أيضًا، لكنه لا يستطيع التداول ولا التحويل ولا سحب الأموال. تُحفظ المفاتيح مشفَّرة على هذا الهاتف فقط — لا في السحابة ولا في النسخ الاحتياطية.</string>
     <string name="exchanges_footer">تدخل أرصدة المنصة في قيمة المحفظة التي رُبطت فيها. سعر شراء هذه العملات غير معروف، لذا لا تدخل ضمن «المستثمَر» ولا في النتيجة. وإذا كانت العملات نفسها مسجلة أيضًا كمشتريات، فهي محسوبة مرتين.</string>
     <string name="exchanges_footer_history">تدخل أرصدة المنصة في قيمة المحفظة التي رُبطت فيها. يأخذ التطبيق سعر الشراء من سجل صفقات المنصة، وما لا يرد فيه يقدّره بسعر يوم وصوله. وإذا كانت العملات نفسها مسجلة أيضًا كمشتريات، فهي محسوبة مرتين.</string>
     <string name="connected_read_only">متصلة · للقراءة فقط</string>
@@ -445,7 +445,7 @@
         <item quantity="many">%1$d مركزًا إضافيًا في محافظ عملات غير مضافة إلى أي محفظة.</item>
         <item quantity="other">%1$d مركز إضافي في محافظ عملات غير مضافة إلى أي محفظة.</item>
     </plurals>
-    <string name="staking_footer">يعرض Coinfolio هذه المراكز فقط: لا يمكن إيداع العملات أو سحبها إلا حيث هي. المعدلات والمكافآت تبلّغ عنها المنصات والشبكات وقد تتغير؛ أما العملات التي علّمتها بنفسك فمعدلاتها ومكافآتها كما كتبتها.</string>
+    <string name="staking_footer">يعرض Capitaro هذه المراكز فقط: لا يمكن إيداع العملات أو سحبها إلا حيث هي. المعدلات والمكافآت تبلّغ عنها المنصات والشبكات وقد تتغير؛ أما العملات التي علّمتها بنفسك فمعدلاتها ومكافآتها كما كتبتها.</string>
     <string name="rewards_title">سجل المكافآت</string>
     <string name="rewards_counted">لآخر %1$d يومًا، بالأسعار الحالية.</string>
     <string name="rewards_unpriced">بلا سعر، وغير داخلة في المجموع: %1$s</string>
@@ -482,13 +482,13 @@
     <string name="nfts_closed">غير متاحة بعد: %1$s. رموز NFT على هذه الشبكات غير معروضة هنا.</string>
     <string name="nfts_evm">Ethereum والشبكات المتوافقة</string>
     <string name="nfts_more">قد لا تكون كلها معروضة: لا يُقرأ أكثر من 200 عنصر من العنوان الواحد في المرة الواحدة.</string>
-    <string name="nfts_footer">لا توجد أسعار هنا، ولا تدخل NFT في قيمة المحفظة: لا يتوفر لها تقدير مجاني موثوق. الأسماء والصور والأوصاف من وضع صانعيها. لا يتحقق Coinfolio منها ولا يفتح أي روابط منها.</string>
+    <string name="nfts_footer">لا توجد أسعار هنا، ولا تدخل NFT في قيمة المحفظة: لا يتوفر لها تقدير مجاني موثوق. الأسماء والصور والأوصاف من وضع صانعيها. لا يتحقق Capitaro منها ولا يفتح أي روابط منها.</string>
     <string name="nfts_pictures">إظهار الصور</string>
     <string name="nfts_pictures_note">تُحمَّل الصور عبر خدمة wsrv.nl (وفي Aptos عبر خوادم Aptos Labs)، لا من مواقع صانعيها. ترى الخدمة عنوان IP للهاتف وعنوان الصورة. صور العناصر المستبعدة لا تُحمَّل تلقائيًا.</string>
     <string name="nfts_again">إعادة القراءة</string>
     <string name="nfts_apart">المستبعدة: %1$d</string>
     <string name="nfts_apart_title">رموز NFT المستبعدة</string>
-    <string name="nfts_apart_note">هذه العناصر تشبه الطُّعم، أو أنك استبعدتها. يُرسَل الطُّعم إلى الجميع لاستدراجهم إلى موقع احتيالي. يحكم Coinfolio من النص وقد يخطئ: افتح العنصر لمعرفة السبب ولإعادته إلى المعرض.</string>
+    <string name="nfts_apart_note">هذه العناصر تشبه الطُّعم، أو أنك استبعدتها. يُرسَل الطُّعم إلى الجميع لاستدراجهم إلى موقع احتيالي. يحكم Capitaro من النص وقد يخطئ: افتح العنصر لمعرفة السبب ولإعادته إلى المعرض.</string>
     <string name="nfts_apart_none">لا يوجد شيء هنا.</string>
     <string name="nft_unnamed">بلا اسم</string>
     <string name="nft_gone">هذا العنصر غير موجود في القائمة الآن. ارجع إلى قائمة NFT وافتحه من جديد.</string>
@@ -525,7 +525,7 @@
     <string name="unlocks_daily">قليلًا كل يوم</string>
     <string name="unlocks_remind">التذكير قبلها بيوم</string>
     <string name="unlocks_remind_note">يصلك إشعار قبل يوم من فتح توكنات عملة موجودة في محفظتك.</string>
-    <string name="unlocks_remind_refused">إشعارات Coinfolio متوقفة في إعدادات الهاتف. اسمح بها، وإلا لن تصل التذكيرات.</string>
+    <string name="unlocks_remind_refused">إشعارات Capitaro متوقفة في إعدادات الهاتف. اسمح بها، وإلا لن تصل التذكيرات.</string>
     <plurals name="unlocks_footer">
         <item quantity="zero">في التقويم %1$d عملة. ليست هذه كل عمليات الفتح في السوق: لا يضم إلا الجداول التي نشرتها المشاريع نفسها. آخر مراجعة: %2$s.</item>
         <item quantity="one">في التقويم عملة واحدة. ليست هذه كل عمليات الفتح في السوق: لا يضم إلا الجداول التي نشرتها المشاريع نفسها. آخر مراجعة: %2$s.</item>
@@ -599,7 +599,7 @@
     <string name="own_stake_add">تعليم كستيكينغ</string>
     <string name="own_stake_edit">تعديل العلامة</string>
     <string name="own_stake_title">ستيكينغ %1$s</string>
-    <string name="own_stake_note">للعملات الموجودة بالفعل في المحفظة لكنها في الستيكينغ حيث لا يراه Coinfolio. العلامة لا تغيّر قيمة المحفظة.</string>
+    <string name="own_stake_note">للعملات الموجودة بالفعل في المحفظة لكنها في الستيكينغ حيث لا يراه Capitaro. العلامة لا تغيّر قيمة المحفظة.</string>
     <string name="own_stake_amount">كمية %1$s في الستيكينغ</string>
     <string name="own_stake_place">المكان: محفظة عملات أو خدمة</string>
     <string name="own_stake_rate" formatted="false">المعدل، % سنويًا (اختياري)</string>
@@ -614,9 +614,9 @@
     <string name="own_stake_no_coins">لا توجد عملات في المحفظة بعد. أضف أولًا عملية شراء أو منصة أو محفظة عملات.</string>
     <string name="own_stake_short">المعلَّم أكثر من الموجود: في المحفظة %1$s %2$s</string>
     <string name="coinbase_key_steps">في Coinbase: بوابة مطوري CDP (portal.cdp.coinbase.com) ← API Keys ← Create API key. الأذونات: «View» (العرض) فقط. يصلح مفتاح Ed25519 (الافتراضي) أو ECDSA. الصق معرّف المفتاح (أو اسمه في ECDSA) والسر كاملًا؛ وفي ECDSA مع سطرَي BEGIN وEND.</string>
-    <string name="kraken_key_steps">في Kraken: الإعدادات (Settings) ← API ← Create API key. الأذونات: «Query Funds» (الاطلاع على الأموال) فقط. الصق API Key وPrivate Key كاملين. يُفضَّل إنشاء مفتاح منفصل لـ Coinfolio.</string>
+    <string name="kraken_key_steps">في Kraken: الإعدادات (Settings) ← API ← Create API key. الأذونات: «Query Funds» (الاطلاع على الأموال) فقط. الصق API Key وPrivate Key كاملين. يُفضَّل إنشاء مفتاح منفصل لـ Capitaro.</string>
     <string name="binance_key_steps">في Binance: الملف الشخصي (Profile) ← إدارة API (API Management) ← إنشاء API (مُولَّد من النظام). اترك «Enable Reading» (تفعيل القراءة) وحده مفعّلًا.</string>
-    <string name="read_only_key_only">لن يقبل Coinfolio مفتاحًا يسمح بالتداول أو السحب.</string>
+    <string name="read_only_key_only">لن يقبل Capitaro مفتاحًا يسمح بالتداول أو السحب.</string>
     <string name="connect">ربط</string>
     <string name="checking_key">جارٍ التحقق من المفتاح…</string>
     <string name="keys_not_kept">لا تُحفظ المفاتيح عند إعادة إنشاء الشاشة: الصقها مرة أخرى.</string>
@@ -645,16 +645,16 @@
     <string name="connect_step_paste">ارجع إلى هنا، واضغط «%1$s» والصق ما نسخته.</string>
     <string name="connect_app_open">اضغط «%1$s»: سيُفتح تطبيق محفظة العملات.</string>
     <string name="connect_app_agree">أكّد الاتصال فيه. يُنقل العنوان فقط: لا حاجة إلى توقيع أي شيء.</string>
-    <string name="connect_app_back">ارجع إلى هنا: سيعثر Coinfolio على العملات في هذا العنوان ويعرضها.</string>
+    <string name="connect_app_back">ارجع إلى هنا: سيعثر Capitaro على العملات في هذا العنوان ويعرضها.</string>
     <string name="connect_trezor_agree">صِل Trezor بالهاتف واسمح في Trezor Suite بمشاركة المفاتيح العامة لحساباتك. فهي تُظهر العملات ولا يمكن إنفاقها بها.</string>
-    <string name="connect_accounts_back">ارجع إلى هنا: سيعثر Coinfolio على العملات في هذه الحسابات ويعرضها.</string>
+    <string name="connect_accounts_back">ارجع إلى هنا: سيعثر Capitaro على العملات في هذه الحسابات ويعرضها.</string>
     <string name="connect_accounts_agree">اختر الحسابات فيه وأكّد الاتصال. تُنقل العناوين فقط: لا حاجة إلى توقيع أي شيء.</string>
     <string name="connect_code_open">اضغط «%1$s»: سيظهر رمز لمحفظة العملات.</string>
     <string name="connect_code_take">امسحه بتطبيق %1$s. إذا كان التطبيق على هذا الهاتف نفسه، فانسخ الرابط أسفل الرمز والصقه هناك.</string>
-    <string name="accounts_told">يشارك %1$s عناوين Ethereum والشبكات الثماني المشتركة معها في العنوان، وعناوين Solana وTron إن وُجدت. أضف Bitcoin والعملات الأخرى يدويًا. قد تعرض محفظة العملات قائمة أذونات WalletConnect المعتادة: لا يرسل Coinfolio أي طلبات توقيع، ويُنهي الاتصال فور حصوله على العناوين.</string>
+    <string name="accounts_told">يشارك %1$s عناوين Ethereum والشبكات الثماني المشتركة معها في العنوان، وعناوين Solana وTron إن وُجدت. أضف Bitcoin والعملات الأخرى يدويًا. قد تعرض محفظة العملات قائمة أذونات WalletConnect المعتادة: لا يرسل Capitaro أي طلبات توقيع، ويُنهي الاتصال فور حصوله على العناوين.</string>
     <string name="relay_unreachable">لم يستجب خادم WalletConnect. تحقق من الإنترنت وحاول مرة أخرى، أو أضف العنوان يدويًا.</string>
     <string name="trezor_tells">يشارك Trezor Suite أول حسابات Bitcoin وLitecoin وEthereum، مع الشبكات المتوافقة التي تشترك في عناوين Ethereum. أضف الحسابات والعملات الأخرى يدويًا.</string>
-    <string name="app_link_taken">هناك تطبيق آخر على هذا الهاتف يفتح روابط Coinfolio أيضًا: قد يتمكن من رؤية مفاتيح حساباتك. احذفه أو أضف الحسابات يدويًا.</string>
+    <string name="app_link_taken">هناك تطبيق آخر على هذا الهاتف يفتح روابط Capitaro أيضًا: قد يتمكن من رؤية مفاتيح حساباتك. احذفه أو أضف الحسابات يدويًا.</string>
     <string name="app_tells_one">لا يشارك تطبيق %1$s إلا عنوان شبكة %2$s. أضف عناوين الشبكات الأخرى يدويًا: اضغط «استلام» (Receive) في محفظة العملات، واختر الشبكة وانسخ العنوان.</string>
     <string name="connect_address_of">ربط عنوان %1$s</string>
     <string name="connect_by_qr">عرض رمز QR</string>
@@ -672,8 +672,8 @@
     <string name="add_address_how">كيف تريد إضافة العنوان؟</string>
     <string name="add_through_app">عبر تطبيق %1$s</string>
     <string name="connect_safety">الأمان</string>
-    <string name="connect_never">لا يطلب Coinfolio العبارة السرية ولا المفاتيح الخاصة أبدًا، ولا يوقّع أي معاملات، ولا يمكنه التصرف في عملاتك.</string>
-    <string name="only_added_addresses">لا تُربط إلا العناوين التي تضيفها، لا محفظة العملات كلها: لا يرى Coinfolio حساباتها الأخرى.</string>
+    <string name="connect_never">لا يطلب Capitaro العبارة السرية ولا المفاتيح الخاصة أبدًا، ولا يوقّع أي معاملات، ولا يمكنه التصرف في عملاتك.</string>
+    <string name="only_added_addresses">لا تُربط إلا العناوين التي تضيفها، لا محفظة العملات كلها: لا يرى Capitaro حساباتها الأخرى.</string>
     <string name="add_address_where">أين تريد إضافة العنوان؟</string>
     <string name="new_wallet">محفظة عملات جديدة</string>
     <string name="new_wallet_of">جديدة: %1$s</string>
@@ -712,9 +712,9 @@
         <item quantity="many">سيُحذف من هذا الهاتف %1$d عنوانًا لمحفظة العملات مع آخر أرصدتها. لن تتأثر محفظة العملات نفسها ولا العملات.</item>
         <item quantity="other">سيُحذف من هذا الهاتف %1$d عنوان لمحفظة العملات مع آخر أرصدتها. لن تتأثر محفظة العملات نفسها ولا العملات.</item>
     </plurals>
-    <string name="hardware_wallets_intro">اختر محفظة العملات لربطها. لا حاجة إلى الجهاز نفسه ولا إلى العبارة السرية أو المفاتيح: يقرأ Coinfolio العناوين العامة فقط.</string>
-    <string name="wallet_apps_intro">اختر محفظة العملات لربطها. لا حاجة إلى العبارة السرية ولا إلى المفاتيح: يقرأ Coinfolio العناوين العامة فقط.</string>
-    <string name="wallets_how_read">يقرأ Coinfolio أرصدة عشرين شبكة — Bitcoin وLitecoin وDogecoin وSolana وTron وXRP وTON وCardano وSui وAptos وStarknet وتسع شبكات Ethereum — من عقدها العامة مباشرة من هذا الهاتف. في شبكات Ethereum وStarknet تظهر توكنات أكبر العملات: قد لا يظهر توكن نادر. تُحفظ العناوين على هذا الهاتف فقط.</string>
+    <string name="hardware_wallets_intro">اختر محفظة العملات لربطها. لا حاجة إلى الجهاز نفسه ولا إلى العبارة السرية أو المفاتيح: يقرأ Capitaro العناوين العامة فقط.</string>
+    <string name="wallet_apps_intro">اختر محفظة العملات لربطها. لا حاجة إلى العبارة السرية ولا إلى المفاتيح: يقرأ Capitaro العناوين العامة فقط.</string>
+    <string name="wallets_how_read">يقرأ Capitaro أرصدة عشرين شبكة — Bitcoin وLitecoin وDogecoin وSolana وTron وXRP وTON وCardano وSui وAptos وStarknet وتسع شبكات Ethereum — من عقدها العامة مباشرة من هذا الهاتف. في شبكات Ethereum وStarknet تظهر توكنات أكبر العملات: قد لا يظهر توكن نادر. تُحفظ العناوين على هذا الهاتف فقط.</string>
     <string name="account">حساب</string>
     <plurals name="account_addresses">
         <item quantity="zero">حساب، %1$d عنوان</item>
@@ -755,19 +755,19 @@
     <string name="follow">متابعة</string>
     <string name="address_hint">العنوان أو مفتاح الحساب (xpub)</string>
     <string name="address_name_hint">الاسم، إن رغبت</string>
-    <string name="follow_address_steps">الصق عنوانًا عامًا: يتعرف Coinfolio على الشبكة بنفسه. تصلح عناوين Bitcoin وEthereum (والعنوان نفسه يخدم Arbitrum وBase وBSC وPolygon وOptimism وAvalanche وLinea وzkSync) وSolana وLitecoin وDogecoin وTron وXRP وTON وCardano (يكفي عنوان واحد من الحساب) وSui وAptos وStarknet. في Bitcoin وLitecoin يُفضَّل مفتاح الحساب (xpub أو ypub أو zpub): فهو يُظهر كل العناوين دفعة واحدة، ولا يمكن إنفاق العملات به.</string>
-    <string name="never_secret">لا تُدخل أبدًا العبارة السرية أو المفتاح الخاص: من يعرفهما يملك محفظة العملات. ولن يقبلهما Coinfolio.</string>
+    <string name="follow_address_steps">الصق عنوانًا عامًا: يتعرف Capitaro على الشبكة بنفسه. تصلح عناوين Bitcoin وEthereum (والعنوان نفسه يخدم Arbitrum وBase وBSC وPolygon وOptimism وAvalanche وLinea وzkSync) وSolana وLitecoin وDogecoin وTron وXRP وTON وCardano (يكفي عنوان واحد من الحساب) وSui وAptos وStarknet. في Bitcoin وLitecoin يُفضَّل مفتاح الحساب (xpub أو ypub أو zpub): فهو يُظهر كل العناوين دفعة واحدة، ولا يمكن إنفاق العملات به.</string>
+    <string name="never_secret">لا تُدخل أبدًا العبارة السرية أو المفتاح الخاص: من يعرفهما يملك محفظة العملات. ولن يقبلهما Capitaro.</string>
     <string name="address_not_kept">الصق العنوان مرة أخرى: لا يُحفظ ما يُكتب في هذا الحقل عند إعادة إنشاء الشاشة.</string>
     <string name="refused_empty">الصق عنوانًا.</string>
     <string name="refused_secret_words">هذه عبارة سرية لا عنوان: من يعرفها يملك محفظة العملات. تم مسح الحقل — امسح العبارة من الحافظة أيضًا.</string>
     <string name="refused_private_key">هذا مفتاح خاص لا عنوان: من يعرفه يملك محفظة العملات. تم مسح الحقل — امسح المفتاح من الحافظة أيضًا.</string>
-    <string name="refused_extended_key">لا يقرأ Coinfolio هذا النوع من مفاتيح الحسابات. تصلح مفاتيح الحسابات العادية في Bitcoin (xpub وypub وzpub) وLitecoin (Ltub وMtub). في Dogecoin والتوقيع المتعدد أضف العناوين واحدًا واحدًا.</string>
+    <string name="refused_extended_key">لا يقرأ Capitaro هذا النوع من مفاتيح الحسابات. تصلح مفاتيح الحسابات العادية في Bitcoin (xpub وypub وzpub) وLitecoin (Ltub وMtub). في Dogecoin والتوقيع المتعدد أضف العناوين واحدًا واحدًا.</string>
     <string name="refused_test_network">هذا عنوان على شبكة اختبار: عملاتها بلا قيمة.</string>
     <string name="refused_hidden">هذا عنوان Litecoin مخفي (MWEB): لا يرى رصيده إلا مالكه. الصق عنوانًا عاديًا يبدأ بـ ltc1 أو L أو M.</string>
     <string name="refused_checksum">في العنوان خطأ كتابي: المجموع الاختباري لا يتطابق.</string>
     <string name="which_network">على أي شبكة هذا العنوان؟</string>
     <string name="which_network_note">هكذا تُكتب عناوين Sui وAptos وStarknet — والمفتاح الخاص يبدو بالشكل نفسه تمامًا. إذا كنت قد نسخت مفتاحًا، فاضغط «إلغاء» وامسحه من الحافظة.</string>
-    <string name="refused_unknown">هذا ليس عنوانًا على شبكة يقرؤها Coinfolio.</string>
+    <string name="refused_unknown">هذا ليس عنوانًا على شبكة يقرؤها Capitaro.</string>
     <string name="already_followed">هذا العنوان مضاف بالفعل: محفظة العملات «%1$s».</string>
     <plurals name="address_name_too_long">
         <item quantity="zero">الحد الأقصى لعدد أحرف الاسم: %1$d.</item>
@@ -817,7 +817,7 @@
     <string name="privacy_policy_full">سياسة الخصوصية</string>
     <string name="feedback">الملاحظات والاقتراحات</string>
     <string name="feedback_summary">رسالة إلى المطوّر</string>
-    <string name="feedback_subject">Coinfolio: ملاحظات</string>
+    <string name="feedback_subject">Capitaro: ملاحظات</string>
     <string name="feedback_prompt">اكتب هنا ما حدث أو ما يمكن تحسينه.</string>
     <string name="feedback_phone">الهاتف: %1$s</string>
     <string name="feedback_no_mail">لا يوجد تطبيق بريد على هذا الهاتف. راسلنا على: %1$s</string>
@@ -1113,7 +1113,7 @@
     <string name="do_export">تصدير</string>
     <string name="export_sealed">نسخة محمية بكلمة مرور</string>
     <string name="export_sealed_about">نسخة محمية بكلمة مرور — ملف JSON نفسه لكنه مشفَّر</string>
-    <string name="export_sealed_message">سيُشفَّر الملف: لا يمكن قراءة أي شيء فيه دون كلمة المرور. يمكنك حفظه في السحابة أو إرساله إلى نفسك. ويُفتح عبر «استيراد JSON» على أي هاتف فيه Coinfolio.</string>
+    <string name="export_sealed_message">سيُشفَّر الملف: لا يمكن قراءة أي شيء فيه دون كلمة المرور. يمكنك حفظه في السحابة أو إرساله إلى نفسك. ويُفتح عبر «استيراد JSON» على أي هاتف فيه Capitaro.</string>
     <string name="backup_password">كلمة المرور</string>
     <string name="backup_password_new">كلمة مرور جديدة (الحد الأدنى للأحرف: %1$d)</string>
     <string name="backup_password_again">مرة أخرى</string>
@@ -1238,7 +1238,7 @@
     <string name="alert_set">ضبط</string>
     <string name="alert_level_wrong">أدخل الحد كرقم موجب.</string>
     <string name="alerts_too_many">الحد الأقصى 50 تنبيهًا: احذف ما لا تحتاج إليه.</string>
-    <string name="alerts_not_permitted">إشعارات Coinfolio متوقفة، لذا لا تُفحص التنبيهات. اسمح بها في إعدادات Android.</string>
+    <string name="alerts_not_permitted">إشعارات Capitaro متوقفة، لذا لا تُفحص التنبيهات. اسمح بها في إعدادات Android.</string>
     <string name="alerts_none">لا توجد تنبيهات بعد. يُضبط تنبيه السعر من صفحة العملة: «عملية» ← «تنبيه بالسعر».</string>
     <string name="alerts_note">تُحفظ التنبيهات وتُفحص على هذا الهاتف فقط. اضغط على تنبيه لحذفه.</string>
     <string name="alert_move_row">%1$s: ±%2$s خلال 24 س</string>
@@ -1249,7 +1249,7 @@
     <string name="alert_remove">حذف التنبيه؟</string>
     <string name="summary_24h">ملخص اليوم</string>
     <string name="portfolio_caps">المحفظة</string>
-    <string name="open_and_sign_in">افتح Coinfolio وسجّل الدخول</string>
+    <string name="open_and_sign_in">افتح Capitaro وسجّل الدخول</string>
     <string name="no_valuation_lower">لا يوجد تقييم</string>
     <string name="change_24h_no_data">24 س — لا توجد بيانات</string>
     <string name="change_24h">"%1$s  خلال 24 س"</string>
@@ -1301,7 +1301,7 @@
     <string name="do_sign_out">خروج</string>
     <string name="delete_account">حذف الحساب وكل البيانات</string>
     <string name="delete_account_title">حذف الحساب</string>
-    <string name="delete_account_what">سيُحذف نهائيًا: الحساب %1$s، وكل المحافظ والسجلات في السحابة، وكل ما يحفظه Coinfolio على هذا الهاتف: مفاتيح المنصات والعناوين والإعدادات والنسخ المحلية. سيُغلق التطبيق بعد ذلك.</string>
+    <string name="delete_account_what">سيُحذف نهائيًا: الحساب %1$s، وكل المحافظ والسجلات في السحابة، وكل ما يحفظه Capitaro على هذا الهاتف: مفاتيح المنصات والعناوين والإعدادات والنسخ المحلية. سيُغلق التطبيق بعد ذلك.</string>
     <string name="delete_account_backup">للاحتفاظ بمحفظتك، احفظ أولًا نسخة في ملف: «حفظ نسخة».</string>
     <string name="delete_confirm_word">حذف</string>
     <string name="delete_confirm_label">اكتب %1$s</string>
@@ -1500,7 +1500,7 @@
     <string name="exchange_kraken_not_read_only">مفتاح Kraken يسمح بأكثر من العرض: التداول أو السحب أو الإيداع أو Earn. أنشئ مفتاحًا بإذن «Query Funds» فقط.</string>
     <string name="exchange_kraken_key_refused">لم تقبل Kraken المفتاح. تحقق من API Key وPrivate Key: يلزم مفتاح بإذن «Query Funds».</string>
     <string name="exchange_kraken_key_format">لم يتم التعرف على Private Key من Kraken. الصقه كاملًا كما عرضته Kraken.</string>
-    <string name="exchange_kraken_nonce">رفضت Kraken الطلب (Invalid nonce): يبدو أن هذا المفتاح مستخدم في برنامج آخر أيضًا. أنشئ مفتاحًا منفصلًا لـ Coinfolio.</string>
+    <string name="exchange_kraken_nonce">رفضت Kraken الطلب (Invalid nonce): يبدو أن هذا المفتاح مستخدم في برنامج آخر أيضًا. أنشئ مفتاحًا منفصلًا لـ Capitaro.</string>
     <string name="exchange_okx_not_read_only">مفتاح OKX هذا يسمح بأكثر من القراءة. أنشئ مفتاحًا بإذن «Read» (القراءة) فقط.</string>
     <string name="exchange_fill_key">املأ كل حقول المفتاح.</string>
     <string name="exchange_not_connected">%1$s غير متصلة.</string>
@@ -1635,7 +1635,7 @@
     <string name="settings_lock_off">الدخول إلى التطبيق غير محمي</string>
     <string name="lock_section">الدخول إلى التطبيق</string>
     <string name="lock_switch">الدخول ببصمة الإصبع أو رمز الهاتف</string>
-    <string name="lock_note">لن يُفتح Coinfolio إلا بعد بصمة الإصبع أو الوجه أو الرمز الذي تفتح به قفل هاتفك. يتحقق منها Android نفسه: التطبيق لا يراها ولا يحفظها.</string>
+    <string name="lock_note">لن يُفتح Capitaro إلا بعد بصمة الإصبع أو الوجه أو الرمز الذي تفتح به قفل هاتفك. يتحقق منها Android نفسه: التطبيق لا يراها ولا يحفظها.</string>
     <string name="lock_impossible">قفل الشاشة غير مفعّل على هذا الهاتف، لذا لا يمكن التعرف على صاحبه. عيّن رمز PIN أو نقشًا أو بصمة في إعدادات الهاتف.</string>
     <string name="lock_phone_settings">فتح إعدادات الهاتف</string>
     <string name="lock_after">القفل بعد مغادرة التطبيق</string>
@@ -1649,18 +1649,18 @@
     <string name="lock_reason_off">إيقاف قفل التطبيق</string>
     <string name="privacy_section">ما يراه الآخرون</string>
     <string name="no_pictures_switch">منع لقطات الشاشة</string>
-    <string name="no_pictures_note">لا يمكن التقاط أو تسجيل شاشة Coinfolio، ولا تظهر بياناتك في قائمة التطبيقات الأخيرة. النافذة التي فيها مفتاح المنصة محمية هكذا دائمًا.</string>
+    <string name="no_pictures_note">لا يمكن التقاط أو تسجيل شاشة Capitaro، ولا تظهر بياناتك في قائمة التطبيقات الأخيرة. النافذة التي فيها مفتاح المنصة محمية هكذا دائمًا.</string>
     <string name="hide_outside_switch">إخفاء المبالغ خارج التطبيق</string>
     <string name="hide_outside_note">تعرض الأداة المصغرة والإشعارات النسب المئوية فقط.</string>
     <string name="protection_section">كيف تتم الحماية</string>
     <string name="keys_encrypted">تُحفظ مفاتيح المنصات وقائمة محافظ العملات على الهاتف مشفَّرة (AES-256).</string>
     <string name="key_in_hardware">مفتاح التشفير في الجزء المحمي من المعالج؛ ولا يستطيع حتى التطبيق نفسه قراءته.</string>
     <string name="key_in_android">مفتاح التشفير في مخزن مفاتيح Android (Keystore)؛ ولا يستطيع حتى التطبيق نفسه قراءته.</string>
-    <string name="build_developer">التطبيق موقَّع من مطوّر Coinfolio: لم يغيّره أحد.</string>
+    <string name="build_developer">التطبيق موقَّع من مطوّر Capitaro: لم يغيّره أحد.</string>
     <string name="build_store">التطبيق مثبَّت من Google Play، وقد تحقق المتجر من توقيعه.</string>
     <string name="build_test">هذه نسخة للاختبار، لا للاستخدام العادي.</string>
-    <string name="build_unknown">هذا التطبيق لم يوقّعه مطوّر Coinfolio. ربما تم تغييره: احذفه وثبّته من جديد من مصدر موثوق.</string>
-    <string name="never_asked">لا يطلب Coinfolio العبارة السرية ولا المفاتيح الخاصة أبدًا، ولا يوقّع أي شيء. من يطلبها باسم Coinfolio فهو محتال.</string>
+    <string name="build_unknown">هذا التطبيق لم يوقّعه مطوّر Capitaro. ربما تم تغييره: احذفه وثبّته من جديد من مصدر موثوق.</string>
+    <string name="never_asked">لا يطلب Capitaro العبارة السرية ولا المفاتيح الخاصة أبدًا، ولا يوقّع أي شيء. من يطلبها باسم Capitaro فهو محتال.</string>
     <string name="data_section">إلى أين تذهب البيانات</string>
     <string name="data_cloud">سحابة Google Firebase</string>
     <string name="data_cloud_note">بريد تسجيل الدخول والمشتريات والعمليات وأسماء المحافظ: لتتمكن من فتحها على هاتف آخر. قواعد قاعدة البيانات لا تفتحها إلا لحسابك.</string>
@@ -1671,7 +1671,7 @@
     <string name="data_nfts">صور NFT</string>
     <string name="data_nfts_note">فقط إذا فعّلتها: يُرسل عنوان الصورة إلى خدمة wsrv.nl، وفي Aptos إلى خوادم Aptos Labs.</string>
     <string name="data_unlocks">تقويم فتح التوكنات</string>
-    <string name="data_unlocks_note">يأخذ الهاتف من موقع Coinfolio (GitHub Pages) ملف الجداول، وهو واحد للجميع. لا يعرف الموقع أي العملات لديك.</string>
+    <string name="data_unlocks_note">يأخذ الهاتف من موقع Capitaro (GitHub Pages) ملف الجداول، وهو واحد للجميع. لا يعرف الموقع أي العملات لديك.</string>
     <string name="data_prices">خدمات الأسعار</string>
     <string name="data_prices_note">قائمة العملات المشفرة والعملات النقدية فقط، دون كميات أو مبالغ.</string>
     <string name="data_reports">تقارير الأعطال وإحصاءات الاستخدام</string>

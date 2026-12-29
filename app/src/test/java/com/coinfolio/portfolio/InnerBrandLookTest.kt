@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The «Coinfolio» row at the top of the pages other than the home page and «Аналитика» (PageHeader.addBrand), in
+ * The «Capitaro» row at the top of the pages other than the home page and «Аналитика» (PageHeader.addBrand), in
  * the real MainActivity, whole and pixel for pixel as the screen shows it: on «История портфеля» (the theme switch,
  * search, the portfolio's menu and the eye), on a page reached from the portfolio («Другие активы»: the theme
  * switch and the eye) and signed out (the theme switch only). In the light and dark themes (the switch shows the sun
@@ -119,13 +119,13 @@ class InnerBrandLookTest {
         settle()
     }
 
-    /** The «Coinfolio» row of a page: the [view] it is drawn in, and where it is on screen ([bounds]). */
+    /** The «Capitaro» row of a page: the [view] it is drawn in, and where it is on screen ([bounds]). */
     private class Row(val view: View, val bounds: Rect) {
         /** The row's controls, as a screen reader finds them. */
         val controls get() = UiNodes.all(view).filter { bounds.contains(it.bounds) }
     }
 
-    /** The «Coinfolio» row of [scene], drawn: the first part of the page, drawn as one Compose view. */
+    /** The «Capitaro» row of [scene], drawn: the first part of the page, drawn as one Compose view. */
     private fun row(scene: Scene): Row {
         val root = fixture.activity.window.decorView
         val brand = UiNodes.texts(root).firstOrNull { it.value == BRAND }
@@ -135,7 +135,7 @@ class InnerBrandLookTest {
         return Row(root, first!!)
     }
 
-    /** Draws [scene] and returns its «Coinfolio» row, as the screen shows it. */
+    /** Draws [scene] and returns its «Capitaro» row, as the screen shows it. */
     private fun show(scene: Scene): Bitmap {
         draw(scene)
         var row = row(scene)
@@ -234,7 +234,7 @@ class InnerBrandLookTest {
         val PNG = Bitmap.CompressFormat.PNG
         const val FULL = 100
 
-        const val BRAND = "Coinfolio"
+        const val BRAND = "Capitaro"
         const val BUTTON_DP = 48
         const val PREPARING = "Подготавливаем историю…"
         const val SWITCH_TO_DARK = "Включить тёмную тему"

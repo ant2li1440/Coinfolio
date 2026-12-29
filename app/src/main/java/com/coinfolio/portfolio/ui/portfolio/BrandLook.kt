@@ -72,7 +72,7 @@ private val EndCenterVertically = Alignment { size, space, direction ->
 }
 
 /**
- * As the row of Views was: «Coinfolio» as wide as itself, the name in the room left, at its end, and the theme
+ * As the row of Views was: «Capitaro» as wide as itself, the name in the room left, at its end, and the theme
  * switch, all centred on each other, 2dp above and below.
  */
 @Composable

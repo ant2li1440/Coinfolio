@@ -197,7 +197,7 @@ final class ViewKit {
     }
 
     /**
-     * The «Coinfolio» row of an inner page or the signed-out page, in the logo's ink and the icons' accent, as a part of
+     * The «Capitaro» row of an inner page or the signed-out page, in the logo's ink and the icons' accent, as a part of
      * a page drawn as one Compose view; [placed] hears where its theme switch is.
      */
     PagePart brandPart(InnerBrand brand, SwitchPlaced placed) {

@@ -1,4 +1,4 @@
-# Выпуск Coinfolio: ключ, GitHub Actions и Google Play
+# Выпуск Capitaro: ключ, GitHub Actions и Google Play
 
 Для Google Play приложение собрано под Android 16 (API 36): с 31 августа 2026 года новые приложения с более старым
 `targetSdk` не принимаются ([правило](https://developer.android.com/google/play/requirements/target-sdk)). Что нужно для
@@ -139,7 +139,7 @@ gh variable set COINFOLIO_RELEASE_CERT_SHA256 --repo $repo --body "$fingerprint"
 4. **Сервисный аккаунт.** В Google Cloud (тот же проект или новый) включите
    Google Play Android Developer API, создайте сервисный аккаунт и JSON-ключ к
    нему. В Play Console: **Пользователи и разрешения → Пригласить** адрес
-   сервисного аккаунта, доступ к Coinfolio с правом выпускать в тестовые
+   сервисного аккаунта, доступ к Capitaro с правом выпускать в тестовые
    версии.
 5. Запишите JSON в секрет `COINFOLIO_PLAY_SERVICE_ACCOUNT_JSON`, а переменную
    `COINFOLIO_PLAY_RELEASE_STATUS` — `draft`, пока приложение ни разу не

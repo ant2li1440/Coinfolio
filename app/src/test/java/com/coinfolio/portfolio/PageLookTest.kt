@@ -68,7 +68,7 @@ class PageLookTest {
         OfflineQuotes.install(app)
         // «Безопасность» offers the lock of the app on a phone with a screen lock of its own.
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
-        // «Настройки» says the app's version («Coinfolio 3.2.2»): a fixed one, so a new version keeps the pictures.
+        // «Настройки» says the app's version («Capitaro 3.2.2»): a fixed one, so a new version keeps the pictures.
         shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).versionName = VERSION
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         fixture.activity = controller!!.get()

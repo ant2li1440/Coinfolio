@@ -18,7 +18,7 @@ CoinGecko о монете не чаще раза в минуту, сколько
 
 ## Кому отвечает
 
-Только приложению Coinfolio: в заголовке `X-Firebase-AppCheck` должен быть токен Firebase App Check
+Только приложению Capitaro: в заголовке `X-Firebase-AppCheck` должен быть токен Firebase App Check
 проекта, номер которого задан Worker'у (`FIREBASE_PROJECT_NUMBER`). Токен проверяется так, как
 описано в [документации Firebase](https://firebase.google.com/docs/app-check/custom-resource-backend):
 

@@ -1,6 +1,6 @@
-# Coinfolio для iPhone: требования App Store и план
+# Capitaro для iPhone: требования App Store и план
 
-Что нужно, чтобы выпустить Coinfolio в App Store, и в каком порядке это делать. Правила Apple прочитаны 28 декабря 2026
+Что нужно, чтобы выпустить Capitaro в App Store, и в каком порядке это делать. Правила Apple прочитаны 28 декабря 2026
 года: [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/),
 [требования к сборкам](https://developer.apple.com/news/upcoming-requirements/). Кода для iOS пока нет.
 
@@ -13,7 +13,7 @@
 | Настоящий iPhone | вход, Face ID, уведомления, виджет в симуляторе проверяются не полностью | — |
 
 **Аккаунт: личный или организации.** У личного в App Store видно ваше имя. Организации нужен номер D-U-N-S. Правило
-3.1.5 (i) разрешает кошельки только организациям. Coinfolio монет не хранит, поэтому под него, вероятно, не попадает, но
+3.1.5 (i) разрешает кошельки только организациям. Capitaro монет не хранит, поэтому под него, вероятно, не попадает, но
 это моё чтение правила, а не ответ Apple. Аккаунт организации снимает вопрос.
 
 ## Что потребует App Store
@@ -43,7 +43,7 @@
 - **App Privacy** в карточке. По [определениям Apple](https://developer.apple.com/app-store/app-privacy-details/): почта и
   имя, идентификатор пользователя, другие финансовые данные, при согласии — сбои и статистика. Для слежки не
   используется ничего.
-- **Шифрование.** App Store Connect спросит о нём при каждой сборке. Своих алгоритмов в Coinfolio нет, но кроме
+- **Шифрование.** App Store Connect спросит о нём при каждой сборке. Своих алгоритмов в Capitaro нет, но кроме
   шифрования самой iOS понадобится библиотека для WalletConnect и копии под паролем. Какой ответ верен, надо сверить с
   [правилами экспорта](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations):
   при подготовке плана эта страница не прочитана.
@@ -59,7 +59,7 @@
    понадобится сайту ([web.md](web.md)).
 2. **Чтение данных.** Разбор ответов бирж, узлов и форматы резервных копий тоже переносятся в ядро; сама сеть остаётся
    платформе.
-3. **Экраны.** SwiftUI или Compose Multiplatform. Оформление Coinfolio нарисовано на Compose, поэтому Compose
+3. **Экраны.** SwiftUI или Compose Multiplatform. Оформление Capitaro нарисовано на Compose, поэтому Compose
    Multiplatform сохранит его почти целиком. Решать стоит на пробной главной странице на настоящем iPhone.
 4. **Платформа.** Keychain вместо Android Keystore, Face ID вместо замка, виджет WidgetKit, фоновое обновление
    BGTaskScheduler, Sign in with Apple, App Attest вместо Play Integrity.

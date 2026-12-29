@@ -1,4 +1,4 @@
-Coinfolio keeps your crypto portfolio honest: what you really put in, fees included, and what you really made. It only looks. It is not a wallet or an exchange and can never move your coins.
+Capitaro keeps your crypto portfolio honest: what you really put in, fees included, and what you really made. It only looks. It is not a wallet or an exchange and can never move your coins.
 
 HONEST COST
 • Every purchase keeps the amount you paid, in dollars or one of 44 other currencies at that day's rate.
@@ -23,4 +23,4 @@ PRIVATE
 • App lock, hidden amounts and a password-protected backup.
 • No ads. Statistics and crash reports only if you turn them on.
 
-Coinfolio shows information and gives no investment advice. Prices come from public sources and may be delayed.
+Capitaro shows information and gives no investment advice. Prices come from public sources and may be delayed.

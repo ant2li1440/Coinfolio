@@ -70,7 +70,7 @@
     <string name="usage_stats_note">オンにすると、Google Analytics for Firebaseに次の情報が送られます。開いた画面（portfolioやsettingsのような画面名のみ）と、購入の追加がどう終わったか（保存されたか、フォームがどの項目で閉じられたか）です。金額、コイン、日付、ポートフォリオ、アドレスは送られません。あわせてGoogleは、端末の機種、Androidとアプリのバージョン、言語、ネットワークから判定した国と都市、アプリのインストールIDを受け取ります。広告IDは収集されません。オフの間は何も収集されません。オフにすると、端末で収集されたデータは削除され、インストールIDはリセットされます。</string>
     <string name="to_portfolio">ポートフォリオへ</string>
     <string name="notifications_refused">通知はオフです</string>
-    <string name="notifications_refused_note">Androidがこのアプリの通知表示を許可しませんでした。端末の設定でオンにできます：アプリ → Coinfolio → 通知。</string>
+    <string name="notifications_refused_note">Androidがこのアプリの通知表示を許可しませんでした。端末の設定でオンにできます：アプリ → Capitaro → 通知。</string>
     <string name="understood">OK</string>
     <string name="personal_account">個人アカウント</string>
     <string name="sign_out">ログアウト</string>
@@ -334,7 +334,7 @@
     <string name="prices_credit">価格と履歴：CoinGecko（coingecko.com）、Binance、Coinbase、OKXのデータを使用しています。</string>
     <string name="refresh_quotes">価格を更新</string>
     <string name="price_history">価格の履歴</string>
-    <string name="exchanges_intro">読み取り専用の接続です。Coinfolioは残高を参照し、BinanceとOKXでは取引、入金、出金の履歴も参照しますが、売買、送金、出金はできません。キーはこの端末にのみ暗号化して保存され、クラウドやバックアップには含まれません。</string>
+    <string name="exchanges_intro">読み取り専用の接続です。Capitaroは残高を参照し、BinanceとOKXでは取引、入金、出金の履歴も参照しますが、売買、送金、出金はできません。キーはこの端末にのみ暗号化して保存され、クラウドやバックアップには含まれません。</string>
     <string name="exchanges_footer">取引所の残高は、接続したポートフォリオの評価額に含まれます。これらのコインは取得価格が不明なため、「投資額」と損益には含まれません。同じコインを購入としても記録している場合は、二重に計上されます。</string>
     <string name="exchanges_footer_history">取引所の残高は、接続したポートフォリオの評価額に含まれます。取得価格は取引所の取引履歴から取得し、履歴にない分は入った日の価格で推定します。同じコインを購入としても記録している場合は、二重に計上されます。</string>
     <string name="connected_read_only">接続済み・読み取り専用</string>
@@ -400,7 +400,7 @@
     <plurals name="staking_uncounted">
         <item quantity="other">ポートフォリオに追加していないウォレットにあと%1$d件のポジションがあります。</item>
     </plurals>
-    <string name="staking_footer">Coinfolioはこれらのポジションを表示するだけです。コインの預け入れや引き出しは、コインがある場所でのみ行えます。利率と報酬は取引所やネットワークが提供する情報で、変わることがあります。ご自身で登録したコインの値は、入力された内容のとおりです。</string>
+    <string name="staking_footer">Capitaroはこれらのポジションを表示するだけです。コインの預け入れや引き出しは、コインがある場所でのみ行えます。利率と報酬は取引所やネットワークが提供する情報で、変わることがあります。ご自身で登録したコインの値は、入力された内容のとおりです。</string>
     <string name="rewards_title">報酬の履歴</string>
     <string name="rewards_counted">過去%1$d日間分を現在の価格で計算しています。</string>
     <string name="rewards_unpriced">価格がなく合計に含まれないもの：%1$s</string>
@@ -427,13 +427,13 @@
     <string name="nfts_closed">まだ利用できません：%1$s。これらのネットワークのNFTは表示されません。</string>
     <string name="nfts_evm">Ethereumと互換ネットワーク</string>
     <string name="nfts_more">すべてが表示されていない可能性があります。1つのアドレスから一度に読み取るのは200点までです。</string>
-    <string name="nfts_footer">ここには価格がなく、NFTはポートフォリオ評価額に含まれません。信頼できる無料の評価方法がないためです。名前、画像、説明は作成者が付けたものです。Coinfolioはその内容を確認しておらず、そこにあるリンクを開くこともありません。</string>
+    <string name="nfts_footer">ここには価格がなく、NFTはポートフォリオ評価額に含まれません。信頼できる無料の評価方法がないためです。名前、画像、説明は作成者が付けたものです。Capitaroはその内容を確認しておらず、そこにあるリンクを開くこともありません。</string>
     <string name="nfts_pictures">画像を表示</string>
     <string name="nfts_pictures_note">画像は作成者のサイトではなく、wsrv.nlというサービス（AptosはAptos Labsのサーバー）から読み込みます。このサービスには端末のIPアドレスと画像のアドレスがわかります。除外した項目の画像は自動では読み込みません。</string>
     <string name="nfts_again">もう一度読み取る</string>
     <string name="nfts_apart">除外済み：%1$d</string>
     <string name="nfts_apart_title">除外したNFT</string>
-    <string name="nfts_apart_note">これらは詐欺の誘い（おとり）と思われるもの、またはご自身で除外したものです。おとりは不特定多数に送りつけられ、詐欺サイトへ誘導します。Coinfolioは文章から判断しているため、誤る場合があります。項目を開くと理由を確認でき、ギャラリーに戻せます。</string>
+    <string name="nfts_apart_note">これらは詐欺の誘い（おとり）と思われるもの、またはご自身で除外したものです。おとりは不特定多数に送りつけられ、詐欺サイトへ誘導します。Capitaroは文章から判断しているため、誤る場合があります。項目を開くと理由を確認でき、ギャラリーに戻せます。</string>
     <string name="nfts_apart_none">ここには何もありません。</string>
     <string name="nft_unnamed">名称なし</string>
     <string name="nft_gone">この項目は現在一覧にありません。NFTの一覧に戻って、もう一度開いてください。</string>
@@ -470,7 +470,7 @@
     <string name="unlocks_daily">毎日少しずつ</string>
     <string name="unlocks_remind">前日に通知</string>
     <string name="unlocks_remind_note">ポートフォリオにあるコインのロック解除の前日に通知します。</string>
-    <string name="unlocks_remind_refused">Coinfolioの通知が端末の設定でオフになっています。許可しないと通知は届きません。</string>
+    <string name="unlocks_remind_refused">Capitaroの通知が端末の設定でオフになっています。許可しないと通知は届きません。</string>
     <plurals name="unlocks_footer">
         <item quantity="other">カレンダーのコイン数：%1$d。市場のすべてのロック解除ではなく、プロジェクト自身が公開したスケジュールのみを掲載しています。最終確認：%2$s。</item>
     </plurals>
@@ -529,7 +529,7 @@
     <string name="own_stake_add">ステーキングを登録</string>
     <string name="own_stake_edit">登録を編集</string>
     <string name="own_stake_title">%1$sのステーキング</string>
-    <string name="own_stake_note">ポートフォリオにすでにあり、Coinfolioが確認できない場所でステーキングしているコイン向けです。登録してもポートフォリオ評価額は変わりません。</string>
+    <string name="own_stake_note">ポートフォリオにすでにあり、Capitaroが確認できない場所でステーキングしているコイン向けです。登録してもポートフォリオ評価額は変わりません。</string>
     <string name="own_stake_amount">ステーキング中の%1$sの数量</string>
     <string name="own_stake_place">場所：ウォレットまたはサービス</string>
     <string name="own_stake_rate" formatted="false">年率%（任意）</string>
@@ -544,9 +544,9 @@
     <string name="own_stake_no_coins">ポートフォリオにコインがまだありません。先に購入、取引所、またはウォレットを追加してください。</string>
     <string name="own_stake_short">登録数が保有数を超えています。ポートフォリオの保有数は%1$s %2$sです</string>
     <string name="coinbase_key_steps">Coinbaseで：CDP開発者ポータル（portal.cdp.coinbase.com）→ API Keys → Create API key。権限は「View」のみにしてください。Ed25519キー（既定）またはECDSAキーが使えます。キーID（ECDSAの場合はキー名）とシークレット全体を貼り付けます。ECDSAはBEGINとENDの行も含めてください。</string>
-    <string name="kraken_key_steps">Krakenで：設定 → API → APIキーを作成（Create API key）。権限は「Query Funds」（資金の参照）のみにしてください。API KeyとPrivate Key全体を貼り付けます。Coinfolio専用のキーを作成することをおすすめします。</string>
+    <string name="kraken_key_steps">Krakenで：設定 → API → APIキーを作成（Create API key）。権限は「Query Funds」（資金の参照）のみにしてください。API KeyとPrivate Key全体を貼り付けます。Capitaro専用のキーを作成することをおすすめします。</string>
     <string name="binance_key_steps">Binanceで：プロフィール → API管理 → APIを作成（システム生成）。「読み取りを有効にする（Enable Reading）」のみをオンのままにしてください。</string>
-    <string name="read_only_key_only">売買や出金の権限があるキーは、Coinfolioでは受け付けません。</string>
+    <string name="read_only_key_only">売買や出金の権限があるキーは、Capitaroでは受け付けません。</string>
     <string name="connect">接続</string>
     <string name="checking_key">キーを確認しています…</string>
     <string name="keys_not_kept">画面が作り直されるとキーは保持されません。もう一度貼り付けてください。</string>
@@ -575,16 +575,16 @@
     <string name="connect_step_paste">ここに戻って「%1$s」をタップし、コピーした内容を貼り付けます。</string>
     <string name="connect_app_open">「%1$s」をタップすると、ウォレットアプリが開きます。</string>
     <string name="connect_app_agree">アプリで接続を承認します。共有されるのはアドレスだけで、署名は必要ありません。</string>
-    <string name="connect_app_back">ここに戻ると、Coinfolioがそのアドレスのコインを自動で見つけて表示します。</string>
+    <string name="connect_app_back">ここに戻ると、Capitaroがそのアドレスのコインを自動で見つけて表示します。</string>
     <string name="connect_trezor_agree">Trezorを端末に接続し、Trezor Suiteでアカウントの公開鍵の共有を許可します。公開鍵ではコインを確認できますが、使うことはできません。</string>
-    <string name="connect_accounts_back">ここに戻ると、Coinfolioがこれらのアカウントのコインを自動で見つけて表示します。</string>
+    <string name="connect_accounts_back">ここに戻ると、Capitaroがこれらのアカウントのコインを自動で見つけて表示します。</string>
     <string name="connect_accounts_agree">アプリでアカウントを選び、接続を承認します。共有されるのはアドレスだけで、署名は必要ありません。</string>
     <string name="connect_code_open">「%1$s」をタップすると、ウォレット用のコードが表示されます。</string>
     <string name="connect_code_take">%1$sアプリでコードを読み取ります。アプリがこの端末にある場合は、コードの下のリンクをコピーしてアプリに貼り付けます。</string>
-    <string name="accounts_told">%1$sは、Ethereumとアドレスを共有する8つのネットワークのアドレス、そしてある場合はSolanaとTronのアドレスを共有します。Bitcoinなどのコインは手動で追加してください。ウォレットにWalletConnectの標準の権限一覧が表示されることがありますが、Coinfolioは署名のリクエストを送らず、アドレスを受け取るとすぐに接続を終了します。</string>
+    <string name="accounts_told">%1$sは、Ethereumとアドレスを共有する8つのネットワークのアドレス、そしてある場合はSolanaとTronのアドレスを共有します。Bitcoinなどのコインは手動で追加してください。ウォレットにWalletConnectの標準の権限一覧が表示されることがありますが、Capitaroは署名のリクエストを送らず、アドレスを受け取るとすぐに接続を終了します。</string>
     <string name="relay_unreachable">WalletConnectのサーバーから応答がありません。インターネット接続を確認してもう一度試すか、アドレスを手動で追加してください。</string>
     <string name="trezor_tells">Trezor Suiteは、Bitcoin、Litecoin、Ethereumの最初のアカウントと、Ethereumとアドレスを共有するネットワークを共有します。他のアカウントやコインは手動で追加してください。</string>
-    <string name="app_link_taken">この端末の別のアプリもCoinfolioのリンクを開きます。そのアプリにアカウントのキーを見られる可能性があります。そのアプリを削除するか、アカウントを手動で追加してください。</string>
+    <string name="app_link_taken">この端末の別のアプリもCapitaroのリンクを開きます。そのアプリにアカウントのキーを見られる可能性があります。そのアプリを削除するか、アカウントを手動で追加してください。</string>
     <string name="app_tells_one">%1$sアプリが共有するのは%2$sのアドレスだけです。他のネットワークのアドレスは手動で追加してください。ウォレットで「受け取る」をタップし、ネットワークを選んでアドレスをコピーします。</string>
     <string name="connect_address_of">%1$sのアドレスを接続</string>
     <string name="connect_by_qr">QRコードを表示</string>
@@ -602,8 +602,8 @@
     <string name="add_address_how">アドレスの追加方法</string>
     <string name="add_through_app">%1$sアプリで追加</string>
     <string name="connect_safety">安全性</string>
-    <string name="connect_never">Coinfolioがシードフレーズや秘密鍵を求めることは一切ありません。取引に署名せず、コインを動かすこともできません。</string>
-    <string name="only_added_addresses">接続されるのは追加したアドレスだけで、ウォレット全体ではありません。Coinfolioにはウォレット内の他のアカウントは見えません。</string>
+    <string name="connect_never">Capitaroがシードフレーズや秘密鍵を求めることは一切ありません。取引に署名せず、コインを動かすこともできません。</string>
+    <string name="only_added_addresses">接続されるのは追加したアドレスだけで、ウォレット全体ではありません。Capitaroにはウォレット内の他のアカウントは見えません。</string>
     <string name="add_address_where">アドレスの追加先</string>
     <string name="new_wallet">新しいウォレット</string>
     <string name="new_wallet_of">新規：%1$s</string>
@@ -637,9 +637,9 @@
     <plurals name="disconnect_wallet_message">
         <item quantity="other">このウォレットのアドレス%1$d件と最後に取得した残高が、この端末から削除されます。ウォレット本体とコインには影響ありません。</item>
     </plurals>
-    <string name="hardware_wallets_intro">接続するウォレットを選んでください。機器本体、シードフレーズ、キーは必要ありません。Coinfolioは公開アドレスを読み取るだけです。</string>
-    <string name="wallet_apps_intro">接続するウォレットを選んでください。シードフレーズもキーも必要ありません。Coinfolioは公開アドレスを読み取るだけです。</string>
-    <string name="wallets_how_read">Coinfolioは、20のネットワーク（Bitcoin、Litecoin、Dogecoin、Solana、Tron、XRP、TON、Cardano、Sui、Aptos、Starknet、およびEthereum系の9ネットワーク）の残高を、この端末から直接、各公開ノードで読み取ります。Ethereum系ネットワークとStarknetで確認できるのは主要なコインのトークンで、珍しいトークンは表示されないことがあります。アドレスはこの端末にのみ保存されます。</string>
+    <string name="hardware_wallets_intro">接続するウォレットを選んでください。機器本体、シードフレーズ、キーは必要ありません。Capitaroは公開アドレスを読み取るだけです。</string>
+    <string name="wallet_apps_intro">接続するウォレットを選んでください。シードフレーズもキーも必要ありません。Capitaroは公開アドレスを読み取るだけです。</string>
+    <string name="wallets_how_read">Capitaroは、20のネットワーク（Bitcoin、Litecoin、Dogecoin、Solana、Tron、XRP、TON、Cardano、Sui、Aptos、Starknet、およびEthereum系の9ネットワーク）の残高を、この端末から直接、各公開ノードで読み取ります。Ethereum系ネットワークとStarknetで確認できるのは主要なコインのトークンで、珍しいトークンは表示されないことがあります。アドレスはこの端末にのみ保存されます。</string>
     <string name="account">アカウント</string>
     <plurals name="account_addresses">
         <item quantity="other">アカウント、アドレス%1$d件</item>
@@ -670,19 +670,19 @@
     <string name="follow">追跡</string>
     <string name="address_hint">アドレスまたはアカウントキー（xpub）</string>
     <string name="address_name_hint">名前（任意）</string>
-    <string name="follow_address_steps">公開アドレスを貼り付けると、Coinfolioがネットワークを自動で判別します。対応するのは、Bitcoin、Ethereum（同じアドレスでArbitrum、Base、BSC、Polygon、Optimism、Avalanche、Linea、zkSyncにも対応）、Solana、Litecoin、Dogecoin、Tron、XRP、TON、Cardano（アカウントのアドレス1つで十分です）、Sui、Aptos、Starknetです。BitcoinとLitecoinはアカウントのキー（xpub、ypub、zpub）がおすすめです。すべてのアドレスをまとめて確認でき、コインを使うことはできません。</string>
-    <string name="never_secret">シードフレーズや秘密鍵は絶対に入力しないでください。それを知る人がウォレットの持ち主になります。Coinfolioは受け付けません。</string>
+    <string name="follow_address_steps">公開アドレスを貼り付けると、Capitaroがネットワークを自動で判別します。対応するのは、Bitcoin、Ethereum（同じアドレスでArbitrum、Base、BSC、Polygon、Optimism、Avalanche、Linea、zkSyncにも対応）、Solana、Litecoin、Dogecoin、Tron、XRP、TON、Cardano（アカウントのアドレス1つで十分です）、Sui、Aptos、Starknetです。BitcoinとLitecoinはアカウントのキー（xpub、ypub、zpub）がおすすめです。すべてのアドレスをまとめて確認でき、コインを使うことはできません。</string>
+    <string name="never_secret">シードフレーズや秘密鍵は絶対に入力しないでください。それを知る人がウォレットの持ち主になります。Capitaroは受け付けません。</string>
     <string name="address_not_kept">アドレスをもう一度貼り付けてください。画面が作り直されると、この欄に入力した内容は保持されません。</string>
     <string name="refused_empty">アドレスを貼り付けてください。</string>
     <string name="refused_secret_words">これはアドレスではなくシードフレーズです。これを知る人がウォレットの持ち主になります。入力欄は消去しました。クリップボードからも消去してください。</string>
     <string name="refused_private_key">これはアドレスではなく秘密鍵です。これを知る人がウォレットの持ち主になります。入力欄は消去しました。クリップボードからも消去してください。</string>
-    <string name="refused_extended_key">この種類のアカウントキーはCoinfolioで読み取れません。通常のBitcoin（xpub、ypub、zpub）とLitecoin（Ltub、Mtub）のアカウントのキーに対応しています。Dogecoinとマルチシグはアドレスを1つずつ追加してください。</string>
+    <string name="refused_extended_key">この種類のアカウントキーはCapitaroで読み取れません。通常のBitcoin（xpub、ypub、zpub）とLitecoin（Ltub、Mtub）のアカウントのキーに対応しています。Dogecoinとマルチシグはアドレスを1つずつ追加してください。</string>
     <string name="refused_test_network">これはテストネットワークのアドレスです。そのコインに価値はありません。</string>
     <string name="refused_hidden">これはLitecoinの非公開アドレス（MWEB）で、残高は持ち主にしか見えません。ltc1、L、Mのいずれかで始まる通常のアドレスを貼り付けてください。</string>
     <string name="refused_checksum">アドレスに入力ミスがあります。チェックサムが一致しません。</string>
     <string name="which_network">このアドレスはどのネットワークのものですか？</string>
     <string name="which_network_note">Sui、Aptos、Starknetのアドレスはこの形式で書かれますが、秘密鍵もまったく同じ見た目です。キーをコピーしてしまった場合は、「キャンセル」をタップしてクリップボードから消去してください。</string>
-    <string name="refused_unknown">Coinfolioが読み取るネットワークのアドレスではありません。</string>
+    <string name="refused_unknown">Capitaroが読み取るネットワークのアドレスではありません。</string>
     <string name="already_followed">このアドレスはすでに追加されています。ウォレット「%1$s」にあります。</string>
     <plurals name="address_name_too_long">
         <item quantity="other">名前は%1$d文字以内にしてください。</item>
@@ -722,7 +722,7 @@
     <string name="privacy_policy_full">プライバシーポリシー</string>
     <string name="feedback">ご意見・ご要望</string>
     <string name="feedback_summary">開発者にメール</string>
-    <string name="feedback_subject">Coinfolio：ご意見</string>
+    <string name="feedback_subject">Capitaro：ご意見</string>
     <string name="feedback_prompt">起きたことや改善してほしい点を、ここにご記入ください。</string>
     <string name="feedback_phone">端末：%1$s</string>
     <string name="feedback_no_mail">端末にメールアプリがありません。こちらのアドレスにお送りください：%1$s</string>
@@ -1018,7 +1018,7 @@
     <string name="do_export">書き出す</string>
     <string name="export_sealed">パスワード付きコピー</string>
     <string name="export_sealed_about">パスワード付きコピー：同じJSONを暗号化したもの</string>
-    <string name="export_sealed_message">ファイルは暗号化され、パスワードがなければ中身は読めません。クラウドに保存したり、ご自身に送ったりできます。Coinfolioが入っているどの端末でも「JSONを読み込み」で開けます。</string>
+    <string name="export_sealed_message">ファイルは暗号化され、パスワードがなければ中身は読めません。クラウドに保存したり、ご自身に送ったりできます。Capitaroが入っているどの端末でも「JSONを読み込み」で開けます。</string>
     <string name="backup_password">パスワード</string>
     <string name="backup_password_new">新しいパスワード（%1$d文字以上）</string>
     <string name="backup_password_again">もう一度入力</string>
@@ -1133,7 +1133,7 @@
     <string name="alert_set">設定</string>
     <string name="alert_level_wrong">設定値を正の数で入力してください。</string>
     <string name="alerts_too_many">アラートは50件までです。不要なものを削除してください。</string>
-    <string name="alerts_not_permitted">Coinfolioの通知がオフのため、アラートは確認されません。Androidの設定で許可してください。</string>
+    <string name="alerts_not_permitted">Capitaroの通知がオフのため、アラートは確認されません。Androidの設定で許可してください。</string>
     <string name="alerts_none">アラートはまだありません。価格アラートはコインのページの「取引」→「価格アラート」で設定できます。</string>
     <string name="alerts_note">アラートはこの端末にのみ保存され、この端末で確認されます。アラートをタップすると削除できます。</string>
     <string name="alert_move_row">%1$s：24時間で±%2$s</string>
@@ -1144,7 +1144,7 @@
     <string name="alert_remove">アラートを削除しますか？</string>
     <string name="summary_24h">1日のまとめ</string>
     <string name="portfolio_caps">ポートフォリオ</string>
-    <string name="open_and_sign_in">Coinfolioを開いてログイン</string>
+    <string name="open_and_sign_in">Capitaroを開いてログイン</string>
     <string name="no_valuation_lower">評価なし</string>
     <string name="change_24h_no_data">24時間：データなし</string>
     <string name="change_24h">"%1$s  24時間"</string>
@@ -1196,7 +1196,7 @@
     <string name="do_sign_out">ログアウト</string>
     <string name="delete_account">アカウントと全データを削除</string>
     <string name="delete_account_title">アカウントの削除</string>
-    <string name="delete_account_what">次のものが完全に削除されます。アカウント%1$s、クラウドにあるすべてのポートフォリオと記録、そしてCoinfolioがこの端末に保存しているすべてのもの（取引所のキー、アドレス、設定、端末内のコピー）。削除後、アプリは終了します。</string>
+    <string name="delete_account_what">次のものが完全に削除されます。アカウント%1$s、クラウドにあるすべてのポートフォリオと記録、そしてCapitaroがこの端末に保存しているすべてのもの（取引所のキー、アドレス、設定、端末内のコピー）。削除後、アプリは終了します。</string>
     <string name="delete_account_backup">ポートフォリオを手元に残すには、先に「コピーを保存」でファイルに保存してください。</string>
     <string name="delete_confirm_word">削除</string>
     <string name="delete_confirm_label">「%1$s」と入力</string>
@@ -1395,7 +1395,7 @@
     <string name="exchange_kraken_not_read_only">Krakenのキーには閲覧以外の権限（取引、出金、入金、Earn）があります。「Query Funds」権限のみのキーを作成してください。</string>
     <string name="exchange_kraken_key_refused">Krakenがキーを受け付けませんでした。API KeyとPrivate Keyを確認してください。「Query Funds」権限のあるキーが必要です。</string>
     <string name="exchange_kraken_key_format">KrakenのPrivate Keyを認識できませんでした。Krakenに表示されたとおり、全体を貼り付けてください。</string>
-    <string name="exchange_kraken_nonce">Krakenがリクエストを拒否しました（Invalid nonce）。このキーは別のプログラムでも使われているようです。Coinfolio専用のキーを作成してください。</string>
+    <string name="exchange_kraken_nonce">Krakenがリクエストを拒否しました（Invalid nonce）。このキーは別のプログラムでも使われているようです。Capitaro専用のキーを作成してください。</string>
     <string name="exchange_okx_not_read_only">このOKXのキーには読み取り以外の権限があります。「読み取り（Read）」権限のみのキーを作成してください。</string>
     <string name="exchange_fill_key">キーの欄をすべて入力してください。</string>
     <string name="exchange_not_connected">%1$sは接続されていません。</string>
@@ -1525,7 +1525,7 @@
     <string name="settings_lock_off">アプリはロックなしで開きます</string>
     <string name="lock_section">アプリの起動</string>
     <string name="lock_switch">指紋または端末の暗証番号で開く</string>
-    <string name="lock_note">Coinfolioは、端末のロック解除に使う指紋、顔、暗証番号で認証した後にのみ開きます。確認するのはAndroid自体で、アプリがそれらを見たり保存したりすることはありません。</string>
+    <string name="lock_note">Capitaroは、端末のロック解除に使う指紋、顔、暗証番号で認証した後にのみ開きます。確認するのはAndroid自体で、アプリがそれらを見たり保存したりすることはありません。</string>
     <string name="lock_impossible">この端末には画面ロックが設定されていないため、持ち主を確認できません。端末の設定でPIN、パターン、指紋のいずれかを設定してください。</string>
     <string name="lock_phone_settings">端末の設定を開く</string>
     <string name="lock_after">アプリを離れた後にロック</string>
@@ -1539,18 +1539,18 @@
     <string name="lock_reason_off">アプリのロックをオフにする</string>
     <string name="privacy_section">他の人に見えるもの</string>
     <string name="no_pictures_switch">スクリーンショットを禁止</string>
-    <string name="no_pictures_note">Coinfolioの画面は撮影も録画もできなくなり、最近使ったアプリの一覧にもデータは表示されません。取引所のキーを扱う画面は常にこのように保護されます。</string>
+    <string name="no_pictures_note">Capitaroの画面は撮影も録画もできなくなり、最近使ったアプリの一覧にもデータは表示されません。取引所のキーを扱う画面は常にこのように保護されます。</string>
     <string name="hide_outside_switch">アプリ外では金額を非表示</string>
     <string name="hide_outside_note">ウィジェットと通知には割合のみ表示されます。</string>
     <string name="protection_section">保護の仕組み</string>
     <string name="keys_encrypted">取引所のキーとウォレットの一覧は、暗号化して端末に保存されます（AES-256）。</string>
     <string name="key_in_hardware">暗号化キーはプロセッサの保護領域にあり、アプリ自体も読み取れません。</string>
     <string name="key_in_android">暗号化キーはAndroidのキーストアにあり、アプリ自体も読み取れません。</string>
-    <string name="build_developer">このアプリはCoinfolioの開発者が署名したもので、改変されていません。</string>
+    <string name="build_developer">このアプリはCapitaroの開発者が署名したもので、改変されていません。</string>
     <string name="build_store">このアプリはGoogle Playからインストールされ、署名はストアで確認されています。</string>
     <string name="build_test">これは検証用のビルドで、通常の利用向けではありません。</string>
-    <string name="build_unknown">このアプリはCoinfolioの開発者が署名したものではありません。改変されている可能性があります。アンインストールして、信頼できる入手元からインストールし直してください。</string>
-    <string name="never_asked">Coinfolioがシードフレーズや秘密鍵を求めることは一切なく、署名も一切行いません。Coinfolioを名乗ってこれらを求める者は詐欺師です。</string>
+    <string name="build_unknown">このアプリはCapitaroの開発者が署名したものではありません。改変されている可能性があります。アンインストールして、信頼できる入手元からインストールし直してください。</string>
+    <string name="never_asked">Capitaroがシードフレーズや秘密鍵を求めることは一切なく、署名も一切行いません。Capitaroを名乗ってこれらを求める者は詐欺師です。</string>
     <string name="data_section">データの送信先</string>
     <string name="data_cloud">Google Firebaseクラウド</string>
     <string name="data_cloud_note">ログイン用のメールアドレス、購入、取引、ポートフォリオ名。別の端末で開けるようにするためです。データベースのルールにより、お客様のアカウントだけが参照できます。</string>
@@ -1561,7 +1561,7 @@
     <string name="data_nfts">NFTの画像</string>
     <string name="data_nfts_note">画像表示をオンにした場合のみ、画像のアドレスがwsrv.nlというサービス（AptosはAptos Labsのサーバー）に送られます。</string>
     <string name="data_unlocks">ロック解除カレンダー</string>
-    <string name="data_unlocks_note">端末は、CoinfolioのサイトGitHub Pagesから、全員に共通のスケジュールファイルを取得します。お持ちのコインがサイトに知られることはありません。</string>
+    <string name="data_unlocks_note">端末は、CapitaroのサイトGitHub Pagesから、全員に共通のスケジュールファイルを取得します。お持ちのコインがサイトに知られることはありません。</string>
     <string name="data_prices">価格サービス</string>
     <string name="data_prices_note">送るのはコインと通貨の一覧のみで、数量や金額は含みません。</string>
     <string name="data_reports">クラッシュレポートと利用状況の統計</string>

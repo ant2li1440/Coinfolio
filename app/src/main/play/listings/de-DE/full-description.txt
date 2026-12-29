@@ -1,4 +1,4 @@
-Coinfolio führt dein Krypto-Portfolio ehrlich: was du wirklich eingesetzt hast, Gebühren inklusive, und was du wirklich verdient hast. Die App schaut nur zu. Sie ist weder Wallet noch Börse und kann deine Coins niemals bewegen.
+Capitaro führt dein Krypto-Portfolio ehrlich: was du wirklich eingesetzt hast, Gebühren inklusive, und was du wirklich verdient hast. Die App schaut nur zu. Sie ist weder Wallet noch Börse und kann deine Coins niemals bewegen.
 
 EHRLICHE KOSTEN
 • Jeder Kauf behält den gezahlten Betrag, in Dollar oder einer von 44 anderen Währungen zum Kurs des Tages.
@@ -23,4 +23,4 @@ PRIVAT
 • App-Sperre, ausgeblendete Beträge und eine passwortgeschützte Sicherung.
 • Keine Werbung. Statistik und Absturzberichte nur, wenn du sie einschaltest.
 
-Coinfolio zeigt Informationen und gibt keine Anlageberatung. Preise stammen aus öffentlichen Quellen und können verzögert sein.
+Capitaro zeigt Informationen und gibt keine Anlageberatung. Preise stammen aus öffentlichen Quellen und können verzögert sein.

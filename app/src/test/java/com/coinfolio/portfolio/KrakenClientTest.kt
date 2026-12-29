@@ -178,7 +178,7 @@ class KrakenClientTest {
             "EAPI:Rate limit exceeded" to "Kraken ограничила частоту запросов. Повторите через минуту.",
             "EService:Unavailable" to "Kraken вернула ошибку (HTTP 200, код EService:Unavailable).",
             "EAPI:Invalid nonce" to "Kraken отклонила запрос (Invalid nonce): похоже, этот ключ используется и в " +
-                "другой программе. Создайте для Coinfolio отдельный ключ.",
+                "другой программе. Создайте для Capitaro отдельный ключ.",
         )
         for ((error, text) in cases) {
             for (path in listOf("/0/private/AddOrder", "/0/private/WithdrawInfo")) {

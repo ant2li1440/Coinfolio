@@ -5,7 +5,7 @@ import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
 
 /**
- * Coinfolio 3.0 "Vogue" design tokens. Every colour in the app comes from here
+ * The app's 3.0 "Vogue" design tokens. Every colour in the app comes from here
  * (through [AuroraTheme.Palette]); no screen defines its own palette.
  */
 object VogueTheme {

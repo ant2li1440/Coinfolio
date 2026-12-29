@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The whole sign-in page in the real MainActivity, as it is drawn: the «Coinfolio» row with its theme switch, the
+ * The whole sign-in page in the real MainActivity, as it is drawn: the «Capitaro» row with its theme switch, the
  * welcome picture and the card with the Google button; also while signing in (the button unusable). In the light and
  * dark themes, in English and in larger type, every pixel of the window; on a small screen in the largest type, where
  * the page is longer than the screen, at its top and at its end. Each is recorded in sign-in/. The pictures are

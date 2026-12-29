@@ -115,7 +115,7 @@ class SettingsDialogsTest {
         dialogs.showAbout()
         val about = shown()
 
-        assertEquals(listOf("Coinfolio", ABOUT, "Закрыть"), said(about))
+        assertEquals(listOf("Capitaro", ABOUT, "Закрыть"), said(about))
         UiDialogs.positive(about).press()
         shadowOf(Looper.getMainLooper()).idle()
         assertFalse(about.isShowing)
@@ -131,9 +131,9 @@ class SettingsDialogsTest {
         AppLanguage.use(true)
         dialogs.showAbout()
 
-        val about = "Coinfolio 3.2 — Vogue Edition\nVersion 9.9.9\n\nA personal portfolio of crypto and other " +
+        val about = "Capitaro — Vogue Edition\nVersion 9.9.9\n\nA personal portfolio of crypto and other " +
             "assets. Data stays in your account; exchange keys stay on this phone.\n\nFinance meets Art."
-        assertEquals(listOf("Coinfolio", about, "Close"), said(shown()))
+        assertEquals(listOf("Capitaro", about, "Close"), said(shown()))
     }
 
     /** «Конфиденциальность» in «О приложении» opens the privacy policy in the browser and keeps the dialog. */
@@ -184,7 +184,7 @@ class SettingsDialogsTest {
         val letter = shadowOf(activity).nextStartedActivity
         assertEquals(Intent.ACTION_SENDTO, letter.action)
         val body = "Напишите здесь, что случилось или что стоит улучшить.\n\n—\n" +
-            "Coinfolio ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
+            "Capitaro ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n" +
             "Телефон: ${Build.MANUFACTURER} ${Build.MODEL}"
         val mailto = letter.dataString.orEmpty()
@@ -194,10 +194,10 @@ class SettingsDialogsTest {
         // A mailto address is not hierarchical: its query is read by hand.
         val query = mailto.substringAfter('?').split('&')
             .associate { it.substringBefore('=') to Uri.decode(it.substringAfter('=')) }
-        assertEquals("Coinfolio: отзыв", query["subject"])
+        assertEquals("Capitaro: отзыв", query["subject"])
         assertEquals(body, query["body"])
         assertEquals(listOf(FEEDBACK_ADDRESS), letter.getStringArrayExtra(Intent.EXTRA_EMAIL)?.toList())
-        assertEquals("Coinfolio: отзыв", letter.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals("Capitaro: отзыв", letter.getStringExtra(Intent.EXTRA_SUBJECT))
         assertEquals(body, letter.getStringExtra(Intent.EXTRA_TEXT))
     }
 
@@ -208,9 +208,9 @@ class SettingsDialogsTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         val letter = shadowOf(activity).nextStartedActivity
-        assertEquals("Coinfolio: feedback", letter.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals("Capitaro: feedback", letter.getStringExtra(Intent.EXTRA_SUBJECT))
         val body = letter.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
-        assertTrue(body, body.startsWith("Write here what happened or what could be better.\n\n—\nCoinfolio "))
+        assertTrue(body, body.startsWith("Write here what happened or what could be better.\n\n—\nCapitaro "))
         assertTrue(body, body.endsWith("\nPhone: ${Build.MANUFACTURER} ${Build.MODEL}"))
     }
 
@@ -539,7 +539,7 @@ class SettingsDialogsTest {
 
     private companion object {
         /** What «О приложении» says, with the version the host gives. */
-        const val ABOUT = "Coinfolio 3.2 — Vogue Edition\nВерсия 9.9.9\n\nЛичный портфель: криптовалюта и другие " +
+        const val ABOUT = "Capitaro — Vogue Edition\nВерсия 9.9.9\n\nЛичный портфель: криптовалюта и другие " +
             "активы. Данные хранятся в вашем аккаунте, ключи бирж — только на телефоне.\n\nFinance meets Art."
 
         /** The privacy policy on GitHub Pages (site/privacy.html in the repository). */

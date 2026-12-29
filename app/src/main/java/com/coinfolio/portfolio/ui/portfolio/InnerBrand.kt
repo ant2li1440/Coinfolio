@@ -27,7 +27,7 @@ import java.util.function.BooleanSupplier
 import kotlin.math.roundToInt
 
 /*
- * The «Coinfolio» row at the top of an inner page and of the signed-out page (the home page has its own:
+ * The «Capitaro» row at the top of an inner page and of the signed-out page (the home page has its own:
  * HomeBrandRow).
  */
 
@@ -50,7 +50,7 @@ class InnerBrand(
 )
 
 /**
- * As the row of Views was: «Coinfolio» in the room the buttons leave, then the theme switch, the search, the menu and
+ * As the row of Views was: «Capitaro» in the room the buttons leave, then the theme switch, the search, the menu and
  * the eye, every part centred in the row's height (a 48dp button's, or the logo's when larger). [placed] hears where
  * the theme switch is in the row.
  */
@@ -85,7 +85,7 @@ fun interface SwitchPlaced {
     fun placed(view: View, at: Rect)
 }
 
-/** The «Coinfolio» row as a part of a page drawn as one Compose view; [placed] hears where its theme switch is. */
+/** The «Capitaro» row as a part of a page drawn as one Compose view; [placed] hears where its theme switch is. */
 fun brandPart(brand: InnerBrand, colors: HeadingColors, motion: BooleanSupplier, placed: SwitchPlaced): PagePart =
     object : PagePart {
         @Composable

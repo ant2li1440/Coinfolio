@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Prices through Coinfolio's price proxy: what is asked, with which token, how the answer is read, and when CoinGecko
+ * Prices through Capitaro's price proxy: what is asked, with which token, how the answer is read, and when CoinGecko
  * is asked itself instead. The proxy's HTTP and App Check are fakes; no network here.
  */
 @RunWith(RobolectricTestRunner::class)

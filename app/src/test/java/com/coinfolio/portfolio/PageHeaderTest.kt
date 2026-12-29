@@ -133,7 +133,7 @@ class PageHeaderTest {
 
     @Test fun theHomeRowHasTheThemeSwitchSearchAndMenu() {
         val brand = page { header.addBrand(it) }
-        assertEquals(listOf("Coinfolio"), UiNodes.texts(brand).map { it.value })
+        assertEquals(listOf("Capitaro"), UiNodes.texts(brand).map { it.value })
         val expected = if (theme.dark) "Включить светлую тему" else "Включить тёмную тему"
         assertEquals(listOf(expected, "Поиск активов", "Действия портфеля"), described(brand))
         assertTrue("Every one is a button", UiNodes.all(brand).all { it.button })

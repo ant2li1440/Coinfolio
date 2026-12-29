@@ -36,7 +36,7 @@ class WalletsScreenTest : WalletsTestBase() {
         assertFalse("None is connected", shown.contains("ПОДКЛЮЧЕНЫ"))
         val footer = shown.takeLast(2)
         assertTrue(footer[0].startsWith("В стоимость портфеля входят только кошельки, которые вы в него добавили."))
-        assertTrue(footer[1].startsWith("Coinfolio читает балансы двадцати сетей — Bitcoin, Litecoin"))
+        assertTrue(footer[1].startsWith("Capitaro читает балансы двадцати сетей — Bitcoin, Litecoin"))
         assertNull("Nothing to refresh", UiNodes.find(root, "Обновить адреса"))
         tap(root, "Trezor: Подключить. Через приложение или по адресу")
         assertEquals(listOf("connect/trezor"), host.opened)

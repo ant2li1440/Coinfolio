@@ -71,8 +71,8 @@ final class SettingsDialogs {
     }
 
     void showAbout() {
-        host.question().setTitle("Coinfolio")
-                .setMessage("Coinfolio 3.2 — Vogue Edition\n" + text(R.string.about_version, host.versionName())
+        host.question().setTitle("Capitaro")
+                .setMessage("Capitaro — Vogue Edition\n" + text(R.string.about_version, host.versionName())
                         + "\n\n" + text(R.string.about_text) + translated() + "\n\nFinance meets Art.")
                 .setNeutralButton(text(R.string.privacy_policy), (d, w) -> openPrivacyPolicy())
                 .setPositiveButton(text(R.string.close), null).show();
