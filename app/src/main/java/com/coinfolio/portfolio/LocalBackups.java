@@ -230,7 +230,7 @@ public final class LocalBackups implements BackupStager.Archive {
 
     /** A copy's name in the folder. One under another password, or none, is another file: neither is overwritten. */
     static String folderName(File file, SealedBackup.Key key) {
-        return "Coinfolio-" + (key == null ? "" : "protected-" + key.getName() + "-") + file.getName();
+        return "Capitaro-" + (key == null ? "" : "protected-" + key.getName() + "-") + file.getName();
     }
 
     /** What the folder gets of the [copy]: itself, or it under the password of [key]. */

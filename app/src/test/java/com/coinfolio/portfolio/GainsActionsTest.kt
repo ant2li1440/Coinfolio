@@ -312,10 +312,10 @@ class GainsActionsTest {
         assertEquals(
             listOf(
                 listOf(BackupActions.GAINS_CSV, Intent.ACTION_CREATE_DOCUMENT, "text/csv",
-                    "Coinfolio-gains-2024-fifo.csv", "2024:FIFO"),
+                    "Capitaro-gains-2024-fifo.csv", "2024:FIFO"),
                 listOf(BackupActions.GAINS_XLSX, Intent.ACTION_CREATE_DOCUMENT,
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    "Coinfolio-Мой_портфель_2-gains-2025-average.xlsx", "2025:AVERAGE"),
+                    "Capitaro-Мой_портфель_2-gains-2025-average.xlsx", "2025:AVERAGE"),
             ),
             asked,
         )

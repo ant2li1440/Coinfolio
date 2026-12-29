@@ -212,7 +212,7 @@ class UnlocksLookTest {
         compose.onNodeWithText("Напоминать накануне").performClick()
         assertTrue(settings.unlockReminders())
         assertEquals(1, host.permissions)
-        assertTrue(texts(screen.part()).any { it.startsWith("Уведомления Coinfolio выключены") })
+        assertTrue(texts(screen.part()).any { it.startsWith("Уведомления Capitaro выключены") })
         shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         assertTrue(texts(screen.part()).any { it.startsWith("Уведомление придёт") })
         compose.onNodeWithText("Напоминать накануне").performClick()

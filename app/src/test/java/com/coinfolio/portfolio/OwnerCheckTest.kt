@@ -41,7 +41,7 @@ class OwnerCheckTest {
     fun theScreenOfAndroidNineTellsTheOwner() {
         val (activity, check) = started()
         shadowOf(activity.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
-        check.ask("Coinfolio", "Вход", said::add)
+        check.ask("Capitaro", "Вход", said::add)
         val asked = shadowOf(activity).nextStartedActivity
         assertNotNull(asked)
         assertEquals(emptyList<OwnerAnswer>(), said)
@@ -53,7 +53,7 @@ class OwnerCheckTest {
     fun aScreenLeftWithoutAnAnswerIsNoOwner() {
         val (activity, check) = started()
         shadowOf(activity.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
-        check.ask("Coinfolio", "Вход", said::add)
+        check.ask("Capitaro", "Вход", said::add)
         answered(activity, shadowOf(activity).nextStartedActivity, Activity.RESULT_CANCELED)
         assertEquals(listOf<OwnerAnswer>(OwnerAnswer.Refused(null)), said)
     }
@@ -62,7 +62,7 @@ class OwnerCheckTest {
     fun aQuestionTakenBackIsNotAnswered() {
         val (activity, check) = started()
         shadowOf(activity.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
-        check.ask("Coinfolio", "Вход", said::add)
+        check.ask("Capitaro", "Вход", said::add)
         check.cancel()
         answered(activity, shadowOf(activity).nextStartedActivity, Activity.RESULT_OK)
         assertEquals(emptyList<OwnerAnswer>(), said)
@@ -72,7 +72,7 @@ class OwnerCheckTest {
     fun aPhoneWithoutAScreenLockHasNoOwnerToAsk() {
         val (activity, check) = started()
         shadowOf(activity.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(false)
-        check.ask("Coinfolio", "Вход", said::add)
+        check.ask("Capitaro", "Вход", said::add)
         assertNull(shadowOf(activity).nextStartedActivity)
         assertEquals(listOf<OwnerAnswer>(OwnerAnswer.Refused(null)), said)
     }

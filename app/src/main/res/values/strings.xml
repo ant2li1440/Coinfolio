@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The app's texts in Russian, its own language; English in values-en (Texts picks the app's language). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ru">
-    <string name="app_name" translatable="false">Coinfolio</string>
+    <string name="app_name" translatable="false">Capitaro</string>
     <string name="widget_description">Стоимость портфеля и изменение за 24 часа</string>
 
     <!-- Said in many places. -->
@@ -22,7 +22,7 @@
     <string name="chosen_after">", выбрано"</string>
     <string name="coin_logo">Логотип %1$s</string>
 
-    <!-- The «Портфель» menu of the «Coinfolio» row (PageHeader). -->
+    <!-- The «Портфель» menu of the «Capitaro» row (PageHeader). -->
     <string name="portfolio_history">История портфеля</string>
     <string name="refresh_prices">Обновить цены</string>
     <string name="export_excel">Экспорт в Excel</string>
@@ -89,7 +89,7 @@
     <!-- The «Настройки» page: its back button, a refusal of notifications, the account. -->
     <string name="to_portfolio">К портфелю</string>
     <string name="notifications_refused">Уведомления выключены</string>
-    <string name="notifications_refused_note">Android не разрешил приложению показывать уведомления. Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления.</string>
+    <string name="notifications_refused_note">Android не разрешил приложению показывать уведомления. Включить их можно в настройках телефона: Приложения → Capitaro → Уведомления.</string>
     <string name="understood">Понятно</string>
     <string name="personal_account">Личный аккаунт</string>
     <string name="sign_out">Выйти из аккаунта</string>
@@ -467,7 +467,7 @@
     <string name="price_history">История цен</string>
 
     <!-- «Биржи»: the page, an exchange on it, and its connect and disconnect dialogs. -->
-    <string name="exchanges_intro">Подключение только для чтения: Coinfolio видит балансы, а у Binance и OKX — ещё сделки, пополнения и выводы, но не может торговать, переводить или выводить средства. Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии.</string>
+    <string name="exchanges_intro">Подключение только для чтения: Capitaro видит балансы, а у Binance и OKX — ещё сделки, пополнения и выводы, но не может торговать, переводить или выводить средства. Ключи хранятся зашифрованными только на этом телефоне — не в облаке и не в резервной копии.</string>
     <string name="exchanges_footer">Балансы биржи входят в стоимость портфеля, в котором она подключена. Цена покупки этих монет неизвестна, поэтому в «Инвестировано» и в результат они не входят. Если те же монеты записаны и покупками, они посчитаны дважды.</string>
     <!-- The same under an exchange whose trades the app reads (Binance, OKX). -->
     <string name="exchanges_footer_history">Балансы биржи входят в стоимость портфеля, в котором она подключена. Цену покупки приложение берёт из истории сделок биржи, а чего в ней нет — оценивает по цене дня поступления. Если те же монеты записаны и покупками, они посчитаны дважды.</string>
@@ -567,7 +567,7 @@
         <item quantity="many">Ещё %1$d позиций — в кошельках, которые не добавлены в портфель.</item>
         <item quantity="other">Ещё %1$d позиции — в кошельках, которые не добавлены в портфель.</item>
     </plurals>
-    <string name="staking_footer">Coinfolio только показывает эти позиции: вложить или вывести монеты можно только там, где они лежат. Ставки и награды сообщают биржи и сети, и они могут меняться; у отмеченных вами монет они записаны с ваших слов.</string>
+    <string name="staking_footer">Capitaro только показывает эти позиции: вложить или вывести монеты можно только там, где они лежат. Ставки и награды сообщают биржи и сети, и они могут меняться; у отмеченных вами монет они записаны с ваших слов.</string>
 
     <!-- The history of the rewards of the earn products: a button of «Стейкинг» and the page it opens. -->
     <string name="rewards_title">История наград</string>
@@ -612,14 +612,14 @@
     <!-- One of the names in nfts_closed: all networks with addresses like those of Ethereum. -->
     <string name="nfts_evm">Ethereum и совместимые сети</string>
     <string name="nfts_more">Возможно, показаны не все: за один раз читается не больше 200 предметов одного адреса.</string>
-    <string name="nfts_footer">Цен здесь нет, и в стоимость портфеля NFT не входят: надёжной бесплатной оценки для них нет. Названия, картинки и описания придумывают создатели. Coinfolio их не проверяет и ссылок из них не открывает.</string>
+    <string name="nfts_footer">Цен здесь нет, и в стоимость портфеля NFT не входят: надёжной бесплатной оценки для них нет. Названия, картинки и описания придумывают создатели. Capitaro их не проверяет и ссылок из них не открывает.</string>
     <string name="nfts_pictures">Показывать картинки</string>
     <string name="nfts_pictures_note">Картинки загружает сервис wsrv.nl (для Aptos — серверы Aptos Labs), а не сайты создателей. Сервис видит IP-адрес телефона и адрес картинки. Картинки отложенных предметов сами не загружаются.</string>
     <string name="nfts_again">Прочитать ещё раз</string>
     <!-- A button that opens nfts_apart_title. %1$d: how many there are. -->
     <string name="nfts_apart">Отложенные: %1$d</string>
     <string name="nfts_apart_title">Отложенные NFT</string>
-    <string name="nfts_apart_note">Эти предметы похожи на приманку, или их отложили вы. Приманку рассылают всем подряд, чтобы завести на мошеннический сайт. Coinfolio судит по тексту и может ошибиться: откройте предмет, чтобы узнать причину и вернуть его в галерею.</string>
+    <string name="nfts_apart_note">Эти предметы похожи на приманку, или их отложили вы. Приманку рассылают всем подряд, чтобы завести на мошеннический сайт. Capitaro судит по тексту и может ошибиться: откройте предмет, чтобы узнать причину и вернуть его в галерею.</string>
     <string name="nfts_apart_none">Здесь пусто.</string>
     <string name="nft_unnamed">Без названия</string>
     <string name="nft_gone">Этого предмета сейчас нет в списке. Вернитесь к списку NFT и откройте его ещё раз.</string>
@@ -660,7 +660,7 @@
     <string name="unlocks_daily">Понемногу каждый день</string>
     <string name="unlocks_remind">Напоминать накануне</string>
     <string name="unlocks_remind_note">Уведомление придёт за день до разлока монет, которые есть в портфеле.</string>
-    <string name="unlocks_remind_refused">Уведомления Coinfolio выключены в настройках телефона. Разрешите их, иначе напоминания не придут.</string>
+    <string name="unlocks_remind_refused">Уведомления Capitaro выключены в настройках телефона. Разрешите их, иначе напоминания не придут.</string>
     <!-- %1$d: how many coins the calendar has. %2$s: a day. -->
     <plurals name="unlocks_footer">
         <item quantity="one">В календаре %1$d монета. Это не все разлоки рынка: сюда попадают только графики, которые опубликовали сами проекты. Последняя сверка: %2$s.</item>
@@ -743,7 +743,7 @@
     <string name="own_stake_edit">Изменить отметку</string>
     <!-- %1$s: the coin's ticker, here and below. -->
     <string name="own_stake_title">Стейкинг %1$s</string>
-    <string name="own_stake_note">Для монет, которые уже есть в портфеле, но лежат в стейкинге там, где Coinfolio этого не видит. Отметка не меняет стоимость портфеля.</string>
+    <string name="own_stake_note">Для монет, которые уже есть в портфеле, но лежат в стейкинге там, где Capitaro этого не видит. Отметка не меняет стоимость портфеля.</string>
     <string name="own_stake_amount">Сколько %1$s в стейкинге</string>
     <string name="own_stake_place">Где: кошелёк или сервис</string>
     <string name="own_stake_rate" formatted="false">Ставка, % в год (необязательно)</string>
@@ -760,9 +760,9 @@
     <!-- Under a marked coin. %1$s: how much the portfolio holds. %2$s: the ticker. -->
     <string name="own_stake_short">Отмечено больше, чем есть: в портфеле %1$s %2$s</string>
     <string name="coinbase_key_steps">На Coinbase: портал разработчика CDP (portal.cdp.coinbase.com) → API Keys → Create API key. Разрешения: только «View». Подходит ключ Ed25519 (по умолчанию) или ECDSA. Вставьте ID ключа (или его имя у ECDSA) и секрет целиком; у ECDSA — со строками BEGIN и END.</string>
-    <string name="kraken_key_steps">На Kraken: Настройки → API → Создать ключ API (Create API key). Разрешения: только «Query Funds» (просмотр средств). Вставьте API Key и Private Key целиком. Для Coinfolio лучше создать отдельный ключ.</string>
+    <string name="kraken_key_steps">На Kraken: Настройки → API → Создать ключ API (Create API key). Разрешения: только «Query Funds» (просмотр средств). Вставьте API Key и Private Key целиком. Для Capitaro лучше создать отдельный ключ.</string>
     <string name="binance_key_steps">На Binance: Профиль → Управление API → Создать API (системный ключ). Оставьте включённым только «Включить чтение» (Enable Reading).</string>
-    <string name="read_only_key_only">Ключ с правом торговли или вывода Coinfolio не примет.</string>
+    <string name="read_only_key_only">Ключ с правом торговли или вывода Capitaro не примет.</string>
     <string name="connect">Подключить</string>
     <string name="checking_key">Проверяем ключ…</string>
     <string name="keys_not_kept">Ключи не сохраняются, когда экран создаётся заново: вставьте их ещё раз.</string>
@@ -796,17 +796,17 @@
     <!-- Connecting through the wallet's own app; %1$s: the wallet, or in the first step the button. -->
     <string name="connect_app_open">Нажмите «%1$s»: откроется приложение кошелька.</string>
     <string name="connect_app_agree">Подтвердите в нём подключение. Передаётся только адрес: подписывать ничего не нужно.</string>
-    <string name="connect_app_back">Вернитесь сюда: Coinfolio сам найдёт монеты по этому адресу и покажет их.</string>
+    <string name="connect_app_back">Вернитесь сюда: Capitaro сам найдёт монеты по этому адресу и покажет их.</string>
     <string name="connect_trezor_agree">Подключите Trezor к телефону и разрешите в Trezor Suite передать публичные ключи счетов. По ним видны монеты, а потратить их нельзя.</string>
-    <string name="connect_accounts_back">Вернитесь сюда: Coinfolio сам найдёт монеты на этих счетах и покажет их.</string>
+    <string name="connect_accounts_back">Вернитесь сюда: Capitaro сам найдёт монеты на этих счетах и покажет их.</string>
     <!-- WalletConnect: the wallet's app opened by a link, or by a code (%1$s: the button that shows it; the wallet). -->
     <string name="connect_accounts_agree">Выберите в нём счета и подтвердите подключение. Передаются только адреса: подписывать ничего не нужно.</string>
     <string name="connect_code_open">Нажмите «%1$s»: появится код для кошелька.</string>
     <string name="connect_code_take">Отсканируйте его приложением %1$s. Если оно на этом же телефоне, скопируйте ссылку под кодом и вставьте её там.</string>
-    <string name="accounts_told">%1$s передаёт адреса Ethereum и восьми совместимых сетей, а если есть — Solana и Tron. Bitcoin и другие монеты добавьте вручную. Кошелёк может показать общий список разрешений WalletConnect: Coinfolio не отправляет запросов на подпись и закрывает подключение, как только получит адреса.</string>
+    <string name="accounts_told">%1$s передаёт адреса Ethereum и восьми совместимых сетей, а если есть — Solana и Tron. Bitcoin и другие монеты добавьте вручную. Кошелёк может показать общий список разрешений WalletConnect: Capitaro не отправляет запросов на подпись и закрывает подключение, как только получит адреса.</string>
     <string name="relay_unreachable">Сервер WalletConnect не ответил. Проверьте интернет и попробуйте ещё раз или добавьте адрес вручную.</string>
     <string name="trezor_tells">Trezor Suite передаёт первые счета Bitcoin, Litecoin и Ethereum вместе с совместимыми с ним сетями. Другие счета и монеты добавьте вручную.</string>
-    <string name="app_link_taken">Ссылки Coinfolio открывает ещё одно приложение на этом телефоне: оно могло бы увидеть ключи ваших счетов. Удалите его или добавьте счета вручную.</string>
+    <string name="app_link_taken">Ссылки Capitaro открывает ещё одно приложение на этом телефоне: оно могло бы увидеть ключи ваших счетов. Удалите его или добавьте счета вручную.</string>
     <!-- %1$s: the wallet, %2$s: the network, "Solana". -->
     <string name="app_tells_one">Приложение %1$s передаёт только адрес сети %2$s. Адреса других сетей добавьте вручную: в кошельке нажмите «Получить», выберите сеть и скопируйте адрес.</string>
     <!-- %1$s: the network, "TON". -->
@@ -826,8 +826,8 @@
     <string name="add_address_how">Как добавить адрес?</string>
     <string name="add_through_app">Через приложение %1$s</string>
     <string name="connect_safety">Безопасность</string>
-    <string name="connect_never">Coinfolio никогда не просит секретную фразу и приватные ключи, не подписывает транзакции и не может распоряжаться монетами.</string>
-    <string name="only_added_addresses">Подключаются только добавленные адреса, а не весь кошелёк: других его счетов Coinfolio не видит.</string>
+    <string name="connect_never">Capitaro никогда не просит секретную фразу и приватные ключи, не подписывает транзакции и не может распоряжаться монетами.</string>
+    <string name="only_added_addresses">Подключаются только добавленные адреса, а не весь кошелёк: других его счетов Capitaro не видит.</string>
     <string name="add_address_where">Куда добавить адрес?</string>
     <string name="new_wallet">Новый кошелёк</string>
     <!-- %1$s: the kind of wallet. -->
@@ -873,9 +873,9 @@
         <item quantity="many">%1$d адресов кошелька и их последние балансы удалятся с этого телефона. Сам кошелёк и монеты это не затронет.</item>
         <item quantity="other">%1$d адреса кошелька и их последние балансы удалятся с этого телефона. Сам кошелёк и монеты это не затронет.</item>
     </plurals>
-    <string name="hardware_wallets_intro">Выберите кошелёк, чтобы подключить его. Само устройство, секретная фраза и ключи не нужны: Coinfolio только читает публичные адреса.</string>
-    <string name="wallet_apps_intro">Выберите кошелёк, чтобы подключить его. Секретная фраза и ключи не нужны: Coinfolio только читает публичные адреса.</string>
-    <string name="wallets_how_read">Coinfolio читает балансы двадцати сетей — Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet и девяти сетей Ethereum — в их открытых узлах прямо с телефона. В сетях Ethereum и Starknet видны токены крупнейших монет: редкий токен может не показаться. Адреса хранятся только на этом телефоне.</string>
+    <string name="hardware_wallets_intro">Выберите кошелёк, чтобы подключить его. Само устройство, секретная фраза и ключи не нужны: Capitaro только читает публичные адреса.</string>
+    <string name="wallet_apps_intro">Выберите кошелёк, чтобы подключить его. Секретная фраза и ключи не нужны: Capitaro только читает публичные адреса.</string>
+    <string name="wallets_how_read">Capitaro читает балансы двадцати сетей — Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet и девяти сетей Ethereum — в их открытых узлах прямо с телефона. В сетях Ethereum и Starknet видны токены крупнейших монет: редкий токен может не показаться. Адреса хранятся только на этом телефоне.</string>
     <!-- A wallet's account, followed by its key: beside its network, before its addresses were looked for and after. -->
     <string name="account">счёт</string>
     <plurals name="account_addresses">
@@ -925,19 +925,19 @@
     <string name="follow">Следить</string>
     <string name="address_hint">Адрес или ключ счёта (xpub)</string>
     <string name="address_name_hint">Название, если нужно</string>
-    <string name="follow_address_steps">Вставьте публичный адрес: сеть Coinfolio узнает сам. Подходят Bitcoin, Ethereum (он же для Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea и zkSync), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (хватит одного адреса счёта), Sui, Aptos и Starknet. Для Bitcoin и Litecoin лучше ключ счёта (xpub, ypub, zpub): по нему видны все адреса сразу, а потратить монеты нельзя.</string>
-    <string name="never_secret">Никогда не вводите секретную фразу или приватный ключ: кто их знает, владеет кошельком. Coinfolio их не примет.</string>
+    <string name="follow_address_steps">Вставьте публичный адрес: сеть Capitaro узнает сам. Подходят Bitcoin, Ethereum (он же для Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea и zkSync), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (хватит одного адреса счёта), Sui, Aptos и Starknet. Для Bitcoin и Litecoin лучше ключ счёта (xpub, ypub, zpub): по нему видны все адреса сразу, а потратить монеты нельзя.</string>
+    <string name="never_secret">Никогда не вводите секретную фразу или приватный ключ: кто их знает, владеет кошельком. Capitaro их не примет.</string>
     <string name="address_not_kept">Вставьте адрес ещё раз: введённое в это поле не сохраняется, когда экран создаётся заново.</string>
     <string name="refused_empty">Вставьте адрес.</string>
     <string name="refused_secret_words">Это секретная фраза, а не адрес: кто её знает, владеет кошельком. Поле очищено — уберите фразу и из буфера обмена.</string>
     <string name="refused_private_key">Это приватный ключ, а не адрес: кто его знает, владеет кошельком. Поле очищено — уберите ключ и из буфера обмена.</string>
-    <string name="refused_extended_key">Такой ключ счёта Coinfolio не читает. Подходят ключи обычных счетов Bitcoin (xpub, ypub, zpub) и Litecoin (Ltub, Mtub). Для Dogecoin и мультиподписи добавьте адреса по одному.</string>
+    <string name="refused_extended_key">Такой ключ счёта Capitaro не читает. Подходят ключи обычных счетов Bitcoin (xpub, ypub, zpub) и Litecoin (Ltub, Mtub). Для Dogecoin и мультиподписи добавьте адреса по одному.</string>
     <string name="refused_test_network">Это адрес тестовой сети: её монеты ничего не стоят.</string>
     <string name="refused_hidden">Это скрытый адрес Litecoin (MWEB): его баланс виден только владельцу. Вставьте обычный адрес, он начинается с ltc1, L или M.</string>
     <string name="refused_checksum">В адресе опечатка: не сходится контрольная сумма.</string>
     <string name="which_network">Какой сети этот адрес?</string>
     <string name="which_network_note">Так записывают адреса Sui, Aptos и Starknet — и точно так же выглядит приватный ключ. Если вы скопировали ключ, нажмите «Отмена» и уберите его из буфера обмена.</string>
-    <string name="refused_unknown">Это не адрес сети, которую читает Coinfolio.</string>
+    <string name="refused_unknown">Это не адрес сети, которую читает Capitaro.</string>
     <string name="already_followed">Этот адрес уже добавлен: кошелёк «%1$s».</string>
     <!-- %1$d: the longest name allowed. -->
     <plurals name="address_name_too_long">
@@ -993,7 +993,7 @@
     <!-- «Отзыв и предложения» в настройках (FeedbackLetter) -->
     <string name="feedback">Отзыв и предложения</string>
     <string name="feedback_summary">Письмо разработчику</string>
-    <string name="feedback_subject">Coinfolio: отзыв</string>
+    <string name="feedback_subject">Capitaro: отзыв</string>
     <string name="feedback_prompt">Напишите здесь, что случилось или что стоит улучшить.</string>
     <string name="feedback_phone">Телефон: %1$s</string>
     <string name="feedback_no_mail">На телефоне нет почтового приложения. Напишите на адрес: %1$s</string>
@@ -1360,7 +1360,7 @@
     <string name="do_export">Экспортировать</string>
     <string name="export_sealed">Копия под паролем</string>
     <string name="export_sealed_about">Копия под паролем — тот же JSON, но зашифрован</string>
-    <string name="export_sealed_message">Файл будет зашифрован: без пароля в нём ничего не прочесть. Его можно хранить в облаке или отправить себе. Открыть его можно через «Импорт JSON» на любом телефоне с Coinfolio.</string>
+    <string name="export_sealed_message">Файл будет зашифрован: без пароля в нём ничего не прочесть. Его можно хранить в облаке или отправить себе. Открыть его можно через «Импорт JSON» на любом телефоне с Capitaro.</string>
     <string name="backup_password">Пароль</string>
     <!-- %1$d: the fewest letters of a password. -->
     <string name="backup_password_new">Новый пароль (от %1$d знаков)</string>
@@ -1500,7 +1500,7 @@
     <string name="alert_set">Поставить</string>
     <string name="alert_level_wrong">Укажите порог положительным числом.</string>
     <string name="alerts_too_many">Не больше 50 алертов: удалите ненужные.</string>
-    <string name="alerts_not_permitted">Уведомления для Coinfolio выключены — алерты не проверяются. Разрешите их в настройках Android.</string>
+    <string name="alerts_not_permitted">Уведомления для Capitaro выключены — алерты не проверяются. Разрешите их в настройках Android.</string>
     <string name="alerts_none">Алертов пока нет. Алерт на цену ставится на странице монеты: «Операция» → «Уведомить о цене».</string>
     <string name="alerts_note">Алерты хранятся и проверяются только на этом телефоне. Нажмите на алерт, чтобы удалить его.</string>
     <string name="alert_move_row">%1$s: ±%2$s за 24 ч</string>
@@ -1511,7 +1511,7 @@
     <string name="alert_remove">Удалить алерт?</string>
     <string name="summary_24h">Сводка за сутки</string>
     <string name="portfolio_caps">ПОРТФЕЛЬ</string>
-    <string name="open_and_sign_in">Откройте Coinfolio и войдите</string>
+    <string name="open_and_sign_in">Откройте Capitaro и войдите</string>
     <string name="no_valuation_lower">нет оценки</string>
     <string name="change_24h_no_data">за 24 ч — нет данных</string>
     <!-- %1$s: the change in money and percent, «+$50,00  +2,50%». -->
@@ -1573,7 +1573,7 @@
     <!-- «Удалить аккаунт и все данные» (AccountDeletionDialogs). -->
     <string name="delete_account">Удалить аккаунт и все данные</string>
     <string name="delete_account_title">Удаление аккаунта</string>
-    <string name="delete_account_what">Будут удалены навсегда: аккаунт %1$s, все портфели и записи в облаке, а также всё, что Coinfolio хранит на этом телефоне: ключи бирж, адреса, настройки, локальные копии. После удаления приложение закроется.</string>
+    <string name="delete_account_what">Будут удалены навсегда: аккаунт %1$s, все портфели и записи в облаке, а также всё, что Capitaro хранит на этом телефоне: ключи бирж, адреса, настройки, локальные копии. После удаления приложение закроется.</string>
     <string name="delete_account_backup">Чтобы портфель остался у вас, сначала сохраните копию в файл: «Сохранить копию».</string>
     <string name="delete_confirm_word">УДАЛИТЬ</string>
     <string name="delete_confirm_label">Введите %1$s</string>
@@ -1798,7 +1798,7 @@
     <string name="exchange_kraken_not_read_only">Ключ Kraken разрешает не только просмотр: торговлю, вывод, пополнение или Earn. Создайте ключ только с разрешением «Query Funds».</string>
     <string name="exchange_kraken_key_refused">Kraken не приняла ключ. Проверьте API Key и Private Key: нужен ключ с разрешением «Query Funds».</string>
     <string name="exchange_kraken_key_format">Private Key от Kraken не распознан. Вставьте его целиком, как его показала Kraken.</string>
-    <string name="exchange_kraken_nonce">Kraken отклонила запрос (Invalid nonce): похоже, этот ключ используется и в другой программе. Создайте для Coinfolio отдельный ключ.</string>
+    <string name="exchange_kraken_nonce">Kraken отклонила запрос (Invalid nonce): похоже, этот ключ используется и в другой программе. Создайте для Capitaro отдельный ключ.</string>
     <string name="exchange_okx_not_read_only">Ключ OKX разрешает не только чтение. Создайте ключ только с разрешением «Чтение» (Read).</string>
     <string name="exchange_fill_key">Заполните все поля ключа.</string>
     <!-- %1$s — the exchange: Binance or OKX. -->
@@ -1954,7 +1954,7 @@
     <string name="settings_lock_off">Вход в приложение не защищён</string>
     <string name="lock_section">Вход в приложение</string>
     <string name="lock_switch">Вход по отпечатку или коду телефона</string>
-    <string name="lock_note">Coinfolio откроется только после отпечатка пальца, лица или кода, которыми вы разблокируете телефон. Их проверяет сам Android: приложение их не видит и не хранит.</string>
+    <string name="lock_note">Capitaro откроется только после отпечатка пальца, лица или кода, которыми вы разблокируете телефон. Их проверяет сам Android: приложение их не видит и не хранит.</string>
     <string name="lock_impossible">На этом телефоне не включена блокировка экрана, поэтому узнать владельца нельзя. Задайте PIN-код, графический ключ или отпечаток в настройках телефона.</string>
     <string name="lock_phone_settings">Открыть настройки телефона</string>
     <string name="lock_after">Блокировать после выхода из приложения</string>
@@ -1968,18 +1968,18 @@
     <string name="lock_reason_off">Выключить защиту входа</string>
     <string name="privacy_section">Что видно другим</string>
     <string name="no_pictures_switch">Запретить снимки экрана</string>
-    <string name="no_pictures_note">Снимок и запись экрана Coinfolio не получатся, а в списке открытых приложений не будет видно ваших данных. Окно с ключом биржи защищено так всегда.</string>
+    <string name="no_pictures_note">Снимок и запись экрана Capitaro не получатся, а в списке открытых приложений не будет видно ваших данных. Окно с ключом биржи защищено так всегда.</string>
     <string name="hide_outside_switch">Скрывать суммы вне приложения</string>
     <string name="hide_outside_note">В виджете и уведомлениях останутся только проценты.</string>
     <string name="protection_section">Как это защищено</string>
     <string name="keys_encrypted">Ключи бирж и список кошельков хранятся на телефоне зашифрованными (AES-256).</string>
     <string name="key_in_hardware">Ключ шифрования лежит в защищённой части процессора, прочесть его не может даже само приложение.</string>
     <string name="key_in_android">Ключ шифрования лежит в хранилище ключей Android, прочесть его не может даже само приложение.</string>
-    <string name="build_developer">Приложение подписано разработчиком Coinfolio: его никто не изменял.</string>
+    <string name="build_developer">Приложение подписано разработчиком Capitaro: его никто не изменял.</string>
     <string name="build_store">Приложение установлено из Google Play, его подпись проверил магазин.</string>
     <string name="build_test">Это сборка для проверки, не для обычной установки.</string>
-    <string name="build_unknown">Это приложение подписал не разработчик Coinfolio. Его могли изменить: удалите его и установите заново из надёжного источника.</string>
-    <string name="never_asked">Coinfolio никогда не спрашивает seed-фразу и приватные ключи и ничего не подписывает. Если их просят от имени Coinfolio, это мошенники.</string>
+    <string name="build_unknown">Это приложение подписал не разработчик Capitaro. Его могли изменить: удалите его и установите заново из надёжного источника.</string>
+    <string name="never_asked">Capitaro никогда не спрашивает seed-фразу и приватные ключи и ничего не подписывает. Если их просят от имени Capitaro, это мошенники.</string>
     <string name="data_section">Куда уходят данные</string>
     <string name="data_cloud">Облако Google Firebase</string>
     <string name="data_cloud_note">Почта для входа, покупки, операции и названия портфелей: чтобы открыть их на другом телефоне. Правила базы открывают их только вашему аккаунту.</string>
@@ -1990,7 +1990,7 @@
     <string name="data_nfts">Картинки NFT</string>
     <string name="data_nfts_note">Только если вы их включили: адрес картинки уходит сервису wsrv.nl, а для Aptos — серверам Aptos Labs.</string>
     <string name="data_unlocks">Календарь разлоков</string>
-    <string name="data_unlocks_note">Телефон забирает с сайта Coinfolio (GitHub Pages) файл с графиками, общий для всех. Какие монеты у вас есть, сайт не узнаёт.</string>
+    <string name="data_unlocks_note">Телефон забирает с сайта Capitaro (GitHub Pages) файл с графиками, общий для всех. Какие монеты у вас есть, сайт не узнаёт.</string>
     <string name="data_prices">Сервисы цен</string>
     <string name="data_prices_note">Только список монет и валют, без количества и сумм.</string>
     <string name="data_reports">Отчёты о сбоях и статистика</string>

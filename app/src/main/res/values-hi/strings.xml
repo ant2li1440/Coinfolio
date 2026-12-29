@@ -70,7 +70,7 @@
     <string name="usage_stats_note">इसे चालू करने पर Google Analytics for Firebase को पता चलता है कि कौन-सी स्क्रीन खुलती हैं: सिर्फ़ स्क्रीन का नाम, जैसे portfolio या settings, और ख़रीद जोड़ना कैसा रहा: सेव हुई, या फ़ॉर्म बंद हुआ और किस फ़ील्ड पर। कोई रकम, कॉइन, तारीख़, पोर्टफ़ोलियो या पता नहीं। इसके साथ Google को फ़ोन का मॉडल, Android और ऐप का वर्शन, भाषा, नेटवर्क से देश और शहर, और ऐप का इंस्टॉल ID मिलता है। विज्ञापन ID नहीं लिया जाता। बंद रहने पर कुछ भी इकट्ठा नहीं होता; बंद करने पर फ़ोन पर इकट्ठा डेटा मिट जाता है और इंस्टॉल ID रीसेट हो जाता है।</string>
     <string name="to_portfolio">पोर्टफ़ोलियो पर</string>
     <string name="notifications_refused">सूचनाएँ बंद हैं</string>
-    <string name="notifications_refused_note">Android ने ऐप को सूचनाएँ दिखाने की अनुमति नहीं दी। इन्हें फ़ोन की सेटिंग में चालू किया जा सकता है: ऐप्स → Coinfolio → सूचनाएँ।</string>
+    <string name="notifications_refused_note">Android ने ऐप को सूचनाएँ दिखाने की अनुमति नहीं दी। इन्हें फ़ोन की सेटिंग में चालू किया जा सकता है: ऐप्स → Capitaro → सूचनाएँ।</string>
     <string name="understood">ठीक है</string>
     <string name="personal_account">निजी खाता</string>
     <string name="sign_out">साइन आउट करें</string>
@@ -340,7 +340,7 @@
     <string name="prices_credit">कीमतें और इतिहास: डेटा CoinGecko (coingecko.com), और Binance, Coinbase तथा OKX से।</string>
     <string name="refresh_quotes">भाव रीफ़्रेश करें</string>
     <string name="price_history">कीमत का इतिहास</string>
-    <string name="exchanges_intro">सिर्फ़ देखने वाला कनेक्शन: Coinfolio बैलेंस देखता है, और Binance व OKX पर ट्रेड, जमा और निकासी भी, पर ट्रेड, ट्रांसफ़र या फ़ंड निकाल नहीं सकता। की एन्क्रिप्ट होकर सिर्फ़ इस फ़ोन पर रहती हैं — क्लाउड या बैकअप में नहीं।</string>
+    <string name="exchanges_intro">सिर्फ़ देखने वाला कनेक्शन: Capitaro बैलेंस देखता है, और Binance व OKX पर ट्रेड, जमा और निकासी भी, पर ट्रेड, ट्रांसफ़र या फ़ंड निकाल नहीं सकता। की एन्क्रिप्ट होकर सिर्फ़ इस फ़ोन पर रहती हैं — क्लाउड या बैकअप में नहीं।</string>
     <string name="exchanges_footer">एक्सचेंज के बैलेंस उस पोर्टफ़ोलियो की वैल्यू में शामिल होते हैं जिसमें उसे जोड़ा गया है। इन कॉइन की ख़रीद कीमत पता नहीं है, इसलिए ये «निवेश» और नतीजे में शामिल नहीं हैं। ख़रीद के रूप में भी दर्ज कॉइन दो बार गिने जाते हैं।</string>
     <string name="exchanges_footer_history">एक्सचेंज के बैलेंस उस पोर्टफ़ोलियो की वैल्यू में शामिल होते हैं जिसमें उसे जोड़ा गया है। ख़रीद कीमत ऐप एक्सचेंज के ट्रेड इतिहास से लेता है, और जो उसमें नहीं है, उसका अनुमान कॉइन आने के दिन की कीमत से लगाता है। ख़रीद के रूप में भी दर्ज कॉइन दो बार गिने जाते हैं।</string>
     <string name="connected_read_only">कनेक्टेड · सिर्फ़ देखने के लिए</string>
@@ -409,7 +409,7 @@
         <item quantity="one">%1$d और पोज़िशन ऐसे वॉलेट में है जो पोर्टफ़ोलियो में नहीं जोड़े गए।</item>
         <item quantity="other">%1$d और पोज़िशन ऐसे वॉलेट में हैं जो पोर्टफ़ोलियो में नहीं जोड़े गए।</item>
     </plurals>
-    <string name="staking_footer">Coinfolio इन पोज़िशन को सिर्फ़ दिखाता है: कॉइन लगाना या निकालना वहीं हो सकता है जहाँ वे रखे हैं। दरें और रिवॉर्ड एक्सचेंज और नेटवर्क बताते हैं और ये बदल सकते हैं; आपके चिह्नित कॉइन की दरें और रिवॉर्ड वही हैं जो आपने लिखे।</string>
+    <string name="staking_footer">Capitaro इन पोज़िशन को सिर्फ़ दिखाता है: कॉइन लगाना या निकालना वहीं हो सकता है जहाँ वे रखे हैं। दरें और रिवॉर्ड एक्सचेंज और नेटवर्क बताते हैं और ये बदल सकते हैं; आपके चिह्नित कॉइन की दरें और रिवॉर्ड वही हैं जो आपने लिखे।</string>
     <string name="rewards_title">रिवॉर्ड इतिहास</string>
     <string name="rewards_counted">पिछले %1$d दिन के, मौजूदा कीमतों पर।</string>
     <string name="rewards_unpriced">कीमत नहीं, कुल में शामिल नहीं: %1$s</string>
@@ -438,13 +438,13 @@
     <string name="nfts_closed">अभी उपलब्ध नहीं: %1$s। इन नेटवर्क के NFT यहाँ नहीं दिखाए गए हैं।</string>
     <string name="nfts_evm">Ethereum और संगत नेटवर्क</string>
     <string name="nfts_more">शायद सब नहीं दिखे: एक पते के एक बार में 200 से ज़्यादा आइटम नहीं पढ़े जाते।</string>
-    <string name="nfts_footer">यहाँ कीमतें नहीं हैं, और NFT पोर्टफ़ोलियो की वैल्यू में शामिल नहीं हैं: इनका कोई भरोसेमंद मुफ़्त आकलन नहीं है। नाम, तस्वीरें और विवरण इन्हें बनाने वालों के हैं। Coinfolio उनकी जाँच नहीं करता और उनमें दिए लिंक नहीं खोलता।</string>
+    <string name="nfts_footer">यहाँ कीमतें नहीं हैं, और NFT पोर्टफ़ोलियो की वैल्यू में शामिल नहीं हैं: इनका कोई भरोसेमंद मुफ़्त आकलन नहीं है। नाम, तस्वीरें और विवरण इन्हें बनाने वालों के हैं। Capitaro उनकी जाँच नहीं करता और उनमें दिए लिंक नहीं खोलता।</string>
     <string name="nfts_pictures">तस्वीरें दिखाएँ</string>
     <string name="nfts_pictures_note">तस्वीरें wsrv.nl सेवा से (Aptos के लिए Aptos Labs के सर्वर से) लोड होती हैं, बनाने वालों की साइट से नहीं। सेवा को फ़ोन का IP पता और तस्वीर का पता दिखता है। अलग रखे आइटम की तस्वीरें अपने आप लोड नहीं होतीं।</string>
     <string name="nfts_again">दोबारा पढ़ें</string>
     <string name="nfts_apart">अलग रखे: %1$d</string>
     <string name="nfts_apart_title">अलग रखे NFT</string>
-    <string name="nfts_apart_note">ये आइटम झाँसे जैसे दिखते हैं, या इन्हें आपने अलग रखा है। झाँसे वाले आइटम सबको भेजे जाते हैं, ताकि उन्हें धोखाधड़ी वाली साइट पर ले जाया जाए। Coinfolio टेक्स्ट से अंदाज़ा लगाता है और ग़लत हो सकता है: कारण देखने और आइटम को गैलरी में लौटाने के लिए उसे खोलें।</string>
+    <string name="nfts_apart_note">ये आइटम झाँसे जैसे दिखते हैं, या इन्हें आपने अलग रखा है। झाँसे वाले आइटम सबको भेजे जाते हैं, ताकि उन्हें धोखाधड़ी वाली साइट पर ले जाया जाए। Capitaro टेक्स्ट से अंदाज़ा लगाता है और ग़लत हो सकता है: कारण देखने और आइटम को गैलरी में लौटाने के लिए उसे खोलें।</string>
     <string name="nfts_apart_none">यहाँ कुछ नहीं है।</string>
     <string name="nft_unnamed">बिना नाम</string>
     <string name="nft_gone">यह आइटम अभी सूची में नहीं है। NFT की सूची पर लौटें और इसे दोबारा खोलें।</string>
@@ -481,7 +481,7 @@
     <string name="unlocks_daily">हर दिन थोड़ा-थोड़ा</string>
     <string name="unlocks_remind">एक दिन पहले याद दिलाएँ</string>
     <string name="unlocks_remind_note">पोर्टफ़ोलियो के किसी कॉइन के अनलॉक से एक दिन पहले सूचना आएगी।</string>
-    <string name="unlocks_remind_refused">फ़ोन की सेटिंग में Coinfolio की सूचनाएँ बंद हैं। अनुमति दें, वरना रिमाइंडर नहीं आएँगे।</string>
+    <string name="unlocks_remind_refused">फ़ोन की सेटिंग में Capitaro की सूचनाएँ बंद हैं। अनुमति दें, वरना रिमाइंडर नहीं आएँगे।</string>
     <plurals name="unlocks_footer">
         <item quantity="one">कैलेंडर में %1$d कॉइन है। यह बाज़ार के सभी अनलॉक नहीं हैं: यहाँ सिर्फ़ वे शेड्यूल हैं जो ख़ुद प्रोजेक्ट ने प्रकाशित किए हैं। आख़िरी जाँच: %2$s।</item>
         <item quantity="other">कैलेंडर में %1$d कॉइन हैं। यह बाज़ार के सभी अनलॉक नहीं हैं: यहाँ सिर्फ़ वे शेड्यूल हैं जो ख़ुद प्रोजेक्ट ने प्रकाशित किए हैं। आख़िरी जाँच: %2$s।</item>
@@ -543,7 +543,7 @@
     <string name="own_stake_add">स्टेकिंग चिह्नित करें</string>
     <string name="own_stake_edit">निशान बदलें</string>
     <string name="own_stake_title">%1$s स्टेकिंग</string>
-    <string name="own_stake_note">उन कॉइन के लिए जो पोर्टफ़ोलियो में पहले से हैं, पर ऐसी जगह स्टेक हैं जो Coinfolio को नहीं दिखती। निशान से पोर्टफ़ोलियो की वैल्यू नहीं बदलती।</string>
+    <string name="own_stake_note">उन कॉइन के लिए जो पोर्टफ़ोलियो में पहले से हैं, पर ऐसी जगह स्टेक हैं जो Capitaro को नहीं दिखती। निशान से पोर्टफ़ोलियो की वैल्यू नहीं बदलती।</string>
     <string name="own_stake_amount">कितने %1$s स्टेक किए हैं</string>
     <string name="own_stake_place">कहाँ: वॉलेट या सेवा</string>
     <string name="own_stake_rate" formatted="false">दर, % सालाना (वैकल्पिक)</string>
@@ -558,9 +558,9 @@
     <string name="own_stake_no_coins">पोर्टफ़ोलियो में अभी कोई कॉइन नहीं है। पहले ख़रीद, एक्सचेंज या वॉलेट जोड़ें।</string>
     <string name="own_stake_short">जितने हैं उससे ज़्यादा चिह्नित हैं: पोर्टफ़ोलियो में %1$s %2$s हैं</string>
     <string name="coinbase_key_steps">Coinbase पर: CDP डेवलपर पोर्टल (portal.cdp.coinbase.com) → API Keys → Create API key। अनुमति: सिर्फ़ “View”। Ed25519 (डिफ़ॉल्ट) या ECDSA की चलेगी। की ID (ECDSA में उसका नाम) और पूरा सीक्रेट पेस्ट करें; ECDSA में BEGIN और END वाली लाइनों के साथ।</string>
-    <string name="kraken_key_steps">Kraken पर: Settings → API → Create API key। अनुमति: सिर्फ़ “Query Funds” (फ़ंड देखना)। API Key और पूरी Private Key पेस्ट करें। Coinfolio के लिए अलग की बनाना बेहतर है।</string>
+    <string name="kraken_key_steps">Kraken पर: Settings → API → Create API key। अनुमति: सिर्फ़ “Query Funds” (फ़ंड देखना)। API Key और पूरी Private Key पेस्ट करें। Capitaro के लिए अलग की बनाना बेहतर है।</string>
     <string name="binance_key_steps">Binance पर: Profile → API Management → Create API (system-generated)। सिर्फ़ “Enable Reading” चालू रखें।</string>
-    <string name="read_only_key_only">ट्रेड या निकासी की अनुमति वाली की Coinfolio स्वीकार नहीं करेगा।</string>
+    <string name="read_only_key_only">ट्रेड या निकासी की अनुमति वाली की Capitaro स्वीकार नहीं करेगा।</string>
     <string name="connect">कनेक्ट करें</string>
     <string name="checking_key">की जाँची जा रही है…</string>
     <string name="keys_not_kept">स्क्रीन दोबारा बनने पर की सेव नहीं रहतीं: उन्हें फिर से पेस्ट करें।</string>
@@ -589,16 +589,16 @@
     <string name="connect_step_paste">यहाँ लौटें, «%1$s» पर टैप करें और कॉपी किया हुआ पेस्ट करें।</string>
     <string name="connect_app_open">«%1$s» पर टैप करें: वॉलेट का ऐप खुलेगा।</string>
     <string name="connect_app_agree">उसमें कनेक्शन की पुष्टि करें। सिर्फ़ पता भेजा जाता है: किसी चीज़ पर साइन नहीं करना है।</string>
-    <string name="connect_app_back">यहाँ लौटें: Coinfolio इस पते के कॉइन ख़ुद ढूँढकर दिखाएगा।</string>
+    <string name="connect_app_back">यहाँ लौटें: Capitaro इस पते के कॉइन ख़ुद ढूँढकर दिखाएगा।</string>
     <string name="connect_trezor_agree">Trezor को फ़ोन से जोड़ें और Trezor Suite को अपने अकाउंट की पब्लिक की साझा करने की अनुमति दें। इनसे कॉइन दिखते हैं, पर ख़र्च नहीं किए जा सकते।</string>
-    <string name="connect_accounts_back">यहाँ लौटें: Coinfolio इन अकाउंट के कॉइन ख़ुद ढूँढकर दिखाएगा।</string>
+    <string name="connect_accounts_back">यहाँ लौटें: Capitaro इन अकाउंट के कॉइन ख़ुद ढूँढकर दिखाएगा।</string>
     <string name="connect_accounts_agree">उसमें अकाउंट चुनें और कनेक्शन की पुष्टि करें। सिर्फ़ पते भेजे जाते हैं: किसी चीज़ पर साइन नहीं करना है।</string>
     <string name="connect_code_open">«%1$s» पर टैप करें: वॉलेट के लिए एक कोड दिखेगा।</string>
     <string name="connect_code_take">इसे %1$s ऐप से स्कैन करें। अगर ऐप इसी फ़ोन पर है, तो कोड के नीचे वाला लिंक कॉपी करके वहाँ पेस्ट करें।</string>
-    <string name="accounts_told">%1$s, Ethereum और उसके जैसे पते वाले आठ नेटवर्क के पते साझा करता है, और अगर हों तो Solana व Tron के भी। Bitcoin और दूसरे कॉइन ख़ुद जोड़ें। वॉलेट WalletConnect की अनुमतियों की आम सूची दिखा सकता है: Coinfolio साइन करने का कोई अनुरोध नहीं भेजता और पते मिलते ही कनेक्शन बंद कर देता है।</string>
+    <string name="accounts_told">%1$s, Ethereum और उसके जैसे पते वाले आठ नेटवर्क के पते साझा करता है, और अगर हों तो Solana व Tron के भी। Bitcoin और दूसरे कॉइन ख़ुद जोड़ें। वॉलेट WalletConnect की अनुमतियों की आम सूची दिखा सकता है: Capitaro साइन करने का कोई अनुरोध नहीं भेजता और पते मिलते ही कनेक्शन बंद कर देता है।</string>
     <string name="relay_unreachable">WalletConnect के सर्वर से जवाब नहीं मिला। इंटरनेट जाँचें और दोबारा कोशिश करें, या पता ख़ुद जोड़ें।</string>
     <string name="trezor_tells">Trezor Suite पहले Bitcoin, Litecoin और Ethereum अकाउंट साझा करता है, Ethereum जैसे पते वाले नेटवर्क के साथ। दूसरे अकाउंट और कॉइन ख़ुद जोड़ें।</string>
-    <string name="app_link_taken">इस फ़ोन पर कोई और ऐप भी Coinfolio के लिंक खोलता है: वह आपके अकाउंट की पब्लिक कीज़ देख सकता है। उसे हटाएँ या अकाउंट ख़ुद जोड़ें।</string>
+    <string name="app_link_taken">इस फ़ोन पर कोई और ऐप भी Capitaro के लिंक खोलता है: वह आपके अकाउंट की पब्लिक कीज़ देख सकता है। उसे हटाएँ या अकाउंट ख़ुद जोड़ें।</string>
     <string name="app_tells_one">%1$s ऐप सिर्फ़ %2$s का पता साझा करता है। दूसरे नेटवर्क के पते ख़ुद जोड़ें: वॉलेट में “Receive” पर टैप करें, नेटवर्क चुनें और पता कॉपी करें।</string>
     <string name="connect_address_of">%1$s पता कनेक्ट करें</string>
     <string name="connect_by_qr">QR कोड दिखाएँ</string>
@@ -616,8 +616,8 @@
     <string name="add_address_how">पता कैसे जोड़ें?</string>
     <string name="add_through_app">%1$s ऐप से</string>
     <string name="connect_safety">सुरक्षा</string>
-    <string name="connect_never">Coinfolio कभी सीड फ़्रेज़ या प्राइवेट की नहीं माँगता, किसी ट्रांज़ैक्शन पर साइन नहीं करता और आपके कॉइन इधर-उधर नहीं कर सकता।</string>
-    <string name="only_added_addresses">सिर्फ़ जोड़े गए पते कनेक्ट होते हैं, पूरा वॉलेट नहीं: Coinfolio उसके दूसरे अकाउंट नहीं देखता।</string>
+    <string name="connect_never">Capitaro कभी सीड फ़्रेज़ या प्राइवेट की नहीं माँगता, किसी ट्रांज़ैक्शन पर साइन नहीं करता और आपके कॉइन इधर-उधर नहीं कर सकता।</string>
+    <string name="only_added_addresses">सिर्फ़ जोड़े गए पते कनेक्ट होते हैं, पूरा वॉलेट नहीं: Capitaro उसके दूसरे अकाउंट नहीं देखता।</string>
     <string name="add_address_where">पता कहाँ जोड़ें?</string>
     <string name="new_wallet">नया वॉलेट</string>
     <string name="new_wallet_of">नया: %1$s</string>
@@ -652,9 +652,9 @@
         <item quantity="one">वॉलेट का %1$d पता और उसके आख़िरी बैलेंस इस फ़ोन से हटा दिए जाएँगे। ख़ुद वॉलेट और कॉइन पर कोई असर नहीं होगा।</item>
         <item quantity="other">वॉलेट के %1$d पते और उनके आख़िरी बैलेंस इस फ़ोन से हटा दिए जाएँगे। ख़ुद वॉलेट और कॉइन पर कोई असर नहीं होगा।</item>
     </plurals>
-    <string name="hardware_wallets_intro">कनेक्ट करने के लिए वॉलेट चुनें। डिवाइस, न सीड फ़्रेज़ चाहिए, न कोई की: Coinfolio सिर्फ़ पब्लिक पते पढ़ता है।</string>
-    <string name="wallet_apps_intro">कनेक्ट करने के लिए वॉलेट चुनें। न सीड फ़्रेज़ चाहिए, न कोई की: Coinfolio सिर्फ़ पब्लिक पते पढ़ता है।</string>
-    <string name="wallets_how_read">Coinfolio बीस नेटवर्क — Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet और नौ Ethereum नेटवर्क — के बैलेंस उनके पब्लिक नोड से सीधे इसी फ़ोन से पढ़ता है। Ethereum नेटवर्क और Starknet पर सबसे बड़े कॉइन के टोकन दिखते हैं: कोई दुर्लभ टोकन शायद न दिखे। पते सिर्फ़ इसी फ़ोन पर रहते हैं।</string>
+    <string name="hardware_wallets_intro">कनेक्ट करने के लिए वॉलेट चुनें। डिवाइस, न सीड फ़्रेज़ चाहिए, न कोई की: Capitaro सिर्फ़ पब्लिक पते पढ़ता है।</string>
+    <string name="wallet_apps_intro">कनेक्ट करने के लिए वॉलेट चुनें। न सीड फ़्रेज़ चाहिए, न कोई की: Capitaro सिर्फ़ पब्लिक पते पढ़ता है।</string>
+    <string name="wallets_how_read">Capitaro बीस नेटवर्क — Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet और नौ Ethereum नेटवर्क — के बैलेंस उनके पब्लिक नोड से सीधे इसी फ़ोन से पढ़ता है। Ethereum नेटवर्क और Starknet पर सबसे बड़े कॉइन के टोकन दिखते हैं: कोई दुर्लभ टोकन शायद न दिखे। पते सिर्फ़ इसी फ़ोन पर रहते हैं।</string>
     <string name="account">अकाउंट</string>
     <plurals name="account_addresses">
         <item quantity="one">अकाउंट, %1$d पता</item>
@@ -687,19 +687,19 @@
     <string name="follow">ट्रैक करें</string>
     <string name="address_hint">पता या अकाउंट की (xpub)</string>
     <string name="address_name_hint">नाम, अगर चाहें</string>
-    <string name="follow_address_steps">पब्लिक पता पेस्ट करें: Coinfolio नेटवर्क ख़ुद पहचान लेता है। Bitcoin, Ethereum (वही Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea और zkSync के लिए भी), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (अकाउंट का एक पता काफ़ी है), Sui, Aptos और Starknet चलते हैं। Bitcoin और Litecoin के लिए अकाउंट की पब्लिक की (xpub, ypub, zpub) बेहतर है: इससे सारे पते एक साथ दिखते हैं और कुछ भी ख़र्च नहीं हो सकता।</string>
-    <string name="never_secret">सीड फ़्रेज़ या प्राइवेट की कभी न लिखें: जिसे ये पता हों, वॉलेट उसी का है। Coinfolio इन्हें स्वीकार नहीं करेगा।</string>
+    <string name="follow_address_steps">पब्लिक पता पेस्ट करें: Capitaro नेटवर्क ख़ुद पहचान लेता है। Bitcoin, Ethereum (वही Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea और zkSync के लिए भी), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (अकाउंट का एक पता काफ़ी है), Sui, Aptos और Starknet चलते हैं। Bitcoin और Litecoin के लिए अकाउंट की पब्लिक की (xpub, ypub, zpub) बेहतर है: इससे सारे पते एक साथ दिखते हैं और कुछ भी ख़र्च नहीं हो सकता।</string>
+    <string name="never_secret">सीड फ़्रेज़ या प्राइवेट की कभी न लिखें: जिसे ये पता हों, वॉलेट उसी का है। Capitaro इन्हें स्वीकार नहीं करेगा।</string>
     <string name="address_not_kept">पता फिर से पेस्ट करें: स्क्रीन दोबारा बनने पर इस फ़ील्ड में लिखा हुआ सेव नहीं रहता।</string>
     <string name="refused_empty">पता पेस्ट करें।</string>
     <string name="refused_secret_words">यह सीड फ़्रेज़ है, पता नहीं: जिसे यह पता हो, वॉलेट उसी का है। फ़ील्ड साफ़ कर दिया गया है — क्लिपबोर्ड से भी फ़्रेज़ मिटाएँ।</string>
     <string name="refused_private_key">यह प्राइवेट की है, पता नहीं: जिसे यह पता हो, वॉलेट उसी का है। फ़ील्ड साफ़ कर दिया गया है — क्लिपबोर्ड से भी की मिटाएँ।</string>
-    <string name="refused_extended_key">Coinfolio इस तरह की अकाउंट-की नहीं पढ़ता। सामान्य Bitcoin (xpub, ypub, zpub) और Litecoin (Ltub, Mtub) अकाउंट की पब्लिक कीज़ चलती हैं। Dogecoin और मल्टीसिग के लिए पते एक-एक करके जोड़ें।</string>
+    <string name="refused_extended_key">Capitaro इस तरह की अकाउंट-की नहीं पढ़ता। सामान्य Bitcoin (xpub, ypub, zpub) और Litecoin (Ltub, Mtub) अकाउंट की पब्लिक कीज़ चलती हैं। Dogecoin और मल्टीसिग के लिए पते एक-एक करके जोड़ें।</string>
     <string name="refused_test_network">यह टेस्ट नेटवर्क का पता है: इसके कॉइन की कोई कीमत नहीं।</string>
     <string name="refused_hidden">यह Litecoin का छिपा पता (MWEB) है: इसका बैलेंस सिर्फ़ मालिक देख सकता है। सामान्य पता पेस्ट करें, जो ltc1, L या M से शुरू होता है।</string>
     <string name="refused_checksum">पते में टाइपिंग की ग़लती है: चेकसम मेल नहीं खाता।</string>
     <string name="which_network">यह पता किस नेटवर्क का है?</string>
     <string name="which_network_note">Sui, Aptos और Starknet के पते इसी तरह लिखे जाते हैं — और प्राइवेट की भी बिल्कुल ऐसी ही दिखती है। अगर आपने की कॉपी की थी, तो «रद्द करें» पर टैप करें और उसे क्लिपबोर्ड से मिटाएँ।</string>
-    <string name="refused_unknown">यह उस नेटवर्क का पता नहीं है जिसे Coinfolio पढ़ता है।</string>
+    <string name="refused_unknown">यह उस नेटवर्क का पता नहीं है जिसे Capitaro पढ़ता है।</string>
     <string name="already_followed">यह पता पहले से जुड़ा है: वॉलेट «%1$s»।</string>
     <plurals name="address_name_too_long">
         <item quantity="one">नाम ज़्यादा से ज़्यादा %1$d अक्षर का हो सकता है।</item>
@@ -741,7 +741,7 @@
     <string name="privacy_policy_full">गोपनीयता नीति</string>
     <string name="feedback">फ़ीडबैक और सुझाव</string>
     <string name="feedback_summary">डेवलपर को ईमेल</string>
-    <string name="feedback_subject">Coinfolio: फ़ीडबैक</string>
+    <string name="feedback_subject">Capitaro: फ़ीडबैक</string>
     <string name="feedback_prompt">यहाँ लिखें कि क्या हुआ या क्या बेहतर हो सकता है।</string>
     <string name="feedback_phone">फ़ोन: %1$s</string>
     <string name="feedback_no_mail">इस फ़ोन पर कोई ईमेल ऐप नहीं है। इस पते पर लिखें: %1$s</string>
@@ -1037,7 +1037,7 @@
     <string name="do_export">एक्सपोर्ट करें</string>
     <string name="export_sealed">पासवर्ड वाला बैकअप</string>
     <string name="export_sealed_about">पासवर्ड वाला बैकअप — वही JSON, पर एन्क्रिप्टेड</string>
-    <string name="export_sealed_message">फ़ाइल एन्क्रिप्ट होगी: पासवर्ड के बिना इसमें कुछ नहीं पढ़ा जा सकता। इसे क्लाउड में रखें या ख़ुद को भेजें। Coinfolio वाले किसी भी फ़ोन पर «JSON इंपोर्ट करें» से खोल सकते हैं।</string>
+    <string name="export_sealed_message">फ़ाइल एन्क्रिप्ट होगी: पासवर्ड के बिना इसमें कुछ नहीं पढ़ा जा सकता। इसे क्लाउड में रखें या ख़ुद को भेजें। Capitaro वाले किसी भी फ़ोन पर «JSON इंपोर्ट करें» से खोल सकते हैं।</string>
     <string name="backup_password">पासवर्ड</string>
     <string name="backup_password_new">नया पासवर्ड (कम से कम %1$d अक्षर)</string>
     <string name="backup_password_again">दोबारा</string>
@@ -1154,7 +1154,7 @@
     <string name="alert_set">लगाएँ</string>
     <string name="alert_level_wrong">स्तर धनात्मक संख्या में लिखें।</string>
     <string name="alerts_too_many">50 से ज़्यादा अलर्ट नहीं: जिनकी ज़रूरत नहीं, उन्हें हटाएँ।</string>
-    <string name="alerts_not_permitted">Coinfolio की सूचनाएँ बंद हैं, इसलिए अलर्ट जाँचे नहीं जाते। Android सेटिंग में इनकी अनुमति दें।</string>
+    <string name="alerts_not_permitted">Capitaro की सूचनाएँ बंद हैं, इसलिए अलर्ट जाँचे नहीं जाते। Android सेटिंग में इनकी अनुमति दें।</string>
     <string name="alerts_none">अभी कोई अलर्ट नहीं। कीमत का अलर्ट कॉइन के पेज पर लगता है: «लेन-देन» → «कीमत का अलर्ट»।</string>
     <string name="alerts_note">अलर्ट सिर्फ़ इसी फ़ोन पर रहते और जाँचे जाते हैं। हटाने के लिए अलर्ट पर टैप करें।</string>
     <string name="alert_move_row">%1$s: 24 घं. में ±%2$s</string>
@@ -1165,7 +1165,7 @@
     <string name="alert_remove">अलर्ट हटाएँ?</string>
     <string name="summary_24h">दिन का सारांश</string>
     <string name="portfolio_caps">पोर्टफ़ोलियो</string>
-    <string name="open_and_sign_in">Coinfolio खोलें और साइन इन करें</string>
+    <string name="open_and_sign_in">Capitaro खोलें और साइन इन करें</string>
     <string name="no_valuation_lower">आकलन नहीं</string>
     <string name="change_24h_no_data">24 घं. — डेटा नहीं</string>
     <string name="change_24h">24 घं. में %1$s</string>
@@ -1217,7 +1217,7 @@
     <string name="do_sign_out">साइन आउट करें</string>
     <string name="delete_account">खाता और सारा डेटा हटाएँ</string>
     <string name="delete_account_title">खाता हटाना</string>
-    <string name="delete_account_what">ये हमेशा के लिए हटा दिए जाएँगे: खाता %1$s, क्लाउड के सभी पोर्टफ़ोलियो और एंट्री, और वह सब जो Coinfolio इस फ़ोन पर रखता है: एक्सचेंज की API की, पते, सेटिंग, लोकल बैकअप। इसके बाद ऐप बंद हो जाएगा।</string>
+    <string name="delete_account_what">ये हमेशा के लिए हटा दिए जाएँगे: खाता %1$s, क्लाउड के सभी पोर्टफ़ोलियो और एंट्री, और वह सब जो Capitaro इस फ़ोन पर रखता है: एक्सचेंज की API की, पते, सेटिंग, लोकल बैकअप। इसके बाद ऐप बंद हो जाएगा।</string>
     <string name="delete_account_backup">पोर्टफ़ोलियो अपने पास रखने के लिए पहले उसका बैकअप फ़ाइल में सेव करें: «बैकअप सेव करें»।</string>
     <string name="delete_confirm_word">डिलीट</string>
     <string name="delete_confirm_label">%1$s लिखें</string>
@@ -1416,7 +1416,7 @@
     <string name="exchange_kraken_not_read_only">Kraken की यह की देखने से ज़्यादा की अनुमति देती है: ट्रेडिंग, निकासी, जमा या Earn। सिर्फ़ “Query Funds” अनुमति वाली की बनाएँ।</string>
     <string name="exchange_kraken_key_refused">Kraken ने की स्वीकार नहीं की। API Key और Private Key जाँचें: “Query Funds” अनुमति वाली की चाहिए।</string>
     <string name="exchange_kraken_key_format">Kraken की Private Key पहचानी नहीं गई। इसे पूरा पेस्ट करें, जैसा Kraken ने दिखाया था।</string>
-    <string name="exchange_kraken_nonce">Kraken ने अनुरोध अस्वीकार किया (Invalid nonce): लगता है यह की किसी दूसरे प्रोग्राम में भी इस्तेमाल हो रही है। Coinfolio के लिए अलग की बनाएँ।</string>
+    <string name="exchange_kraken_nonce">Kraken ने अनुरोध अस्वीकार किया (Invalid nonce): लगता है यह की किसी दूसरे प्रोग्राम में भी इस्तेमाल हो रही है। Capitaro के लिए अलग की बनाएँ।</string>
     <string name="exchange_okx_not_read_only">OKX की यह की पढ़ने से ज़्यादा की अनुमति देती है। सिर्फ़ “Read” अनुमति वाली की बनाएँ।</string>
     <string name="exchange_fill_key">की के सभी फ़ील्ड भरें।</string>
     <string name="exchange_not_connected">%1$s कनेक्ट नहीं है।</string>
@@ -1547,7 +1547,7 @@
     <string name="settings_lock_off">ऐप बिना लॉक के खुलता है</string>
     <string name="lock_section">ऐप खोलना</string>
     <string name="lock_switch">फ़िंगरप्रिंट या फ़ोन के PIN से खोलें</string>
-    <string name="lock_note">Coinfolio सिर्फ़ उसी फ़िंगरप्रिंट, चेहरे या PIN के बाद खुलेगा जिससे आप फ़ोन अनलॉक करते हैं। इनकी जाँच ख़ुद Android करता है: ऐप इन्हें न देखता है, न रखता है।</string>
+    <string name="lock_note">Capitaro सिर्फ़ उसी फ़िंगरप्रिंट, चेहरे या PIN के बाद खुलेगा जिससे आप फ़ोन अनलॉक करते हैं। इनकी जाँच ख़ुद Android करता है: ऐप इन्हें न देखता है, न रखता है।</string>
     <string name="lock_impossible">इस फ़ोन पर स्क्रीन लॉक चालू नहीं है, इसलिए मालिक की पहचान नहीं हो सकती। फ़ोन की सेटिंग में PIN, पैटर्न या फ़िंगरप्रिंट सेट करें।</string>
     <string name="lock_phone_settings">फ़ोन की सेटिंग खोलें</string>
     <string name="lock_after">ऐप से बाहर जाने के बाद लॉक करें</string>
@@ -1561,18 +1561,18 @@
     <string name="lock_reason_off">ऐप लॉक बंद करें</string>
     <string name="privacy_section">दूसरों को क्या दिखता है</string>
     <string name="no_pictures_switch">स्क्रीनशॉट रोकें</string>
-    <string name="no_pictures_note">Coinfolio का स्क्रीनशॉट या स्क्रीन रिकॉर्डिंग नहीं हो सकेगी, और हाल के ऐप की सूची में आपका डेटा नहीं दिखेगा। एक्सचेंज की API की वाली विंडो हमेशा ऐसे ही सुरक्षित रहती है।</string>
+    <string name="no_pictures_note">Capitaro का स्क्रीनशॉट या स्क्रीन रिकॉर्डिंग नहीं हो सकेगी, और हाल के ऐप की सूची में आपका डेटा नहीं दिखेगा। एक्सचेंज की API की वाली विंडो हमेशा ऐसे ही सुरक्षित रहती है।</string>
     <string name="hide_outside_switch">ऐप के बाहर रकम छिपाएँ</string>
     <string name="hide_outside_note">विजेट और सूचनाओं में सिर्फ़ प्रतिशत दिखेंगे।</string>
     <string name="protection_section">सुरक्षा कैसे होती है</string>
     <string name="keys_encrypted">एक्सचेंज की API की और वॉलेट की सूची फ़ोन पर एन्क्रिप्ट होकर (AES-256) रहती हैं।</string>
     <string name="key_in_hardware">एन्क्रिप्शन की प्रोसेसर के सुरक्षित हिस्से में रहती है; ख़ुद ऐप भी उसे पढ़ नहीं सकता।</string>
     <string name="key_in_android">एन्क्रिप्शन की Android Keystore में रहती है; ख़ुद ऐप भी उसे पढ़ नहीं सकता।</string>
-    <string name="build_developer">ऐप पर Coinfolio के डेवलपर के साइन हैं: इसे किसी ने नहीं बदला है।</string>
+    <string name="build_developer">ऐप पर Capitaro के डेवलपर के साइन हैं: इसे किसी ने नहीं बदला है।</string>
     <string name="build_store">ऐप Google Play से इंस्टॉल हुआ है, जिसने इसके साइन की जाँच की है।</string>
     <string name="build_test">यह जाँच के लिए बनाया बिल्ड है, आम इस्तेमाल के लिए नहीं।</string>
-    <string name="build_unknown">इस ऐप पर Coinfolio के डेवलपर के साइन नहीं हैं। हो सकता है इसे बदला गया हो: इसे हटाएँ और किसी भरोसेमंद स्रोत से दोबारा इंस्टॉल करें।</string>
-    <string name="never_asked">Coinfolio कभी सीड फ़्रेज़ या प्राइवेट की नहीं माँगता और किसी चीज़ पर साइन नहीं करता। Coinfolio के नाम पर ये माँगने वाले धोखेबाज़ हैं।</string>
+    <string name="build_unknown">इस ऐप पर Capitaro के डेवलपर के साइन नहीं हैं। हो सकता है इसे बदला गया हो: इसे हटाएँ और किसी भरोसेमंद स्रोत से दोबारा इंस्टॉल करें।</string>
+    <string name="never_asked">Capitaro कभी सीड फ़्रेज़ या प्राइवेट की नहीं माँगता और किसी चीज़ पर साइन नहीं करता। Capitaro के नाम पर ये माँगने वाले धोखेबाज़ हैं।</string>
     <string name="data_section">आपका डेटा कहाँ जाता है</string>
     <string name="data_cloud">Google Firebase क्लाउड</string>
     <string name="data_cloud_note">साइन इन का ईमेल, ख़रीद, लेन-देन और पोर्टफ़ोलियो के नाम, ताकि इन्हें दूसरे फ़ोन पर खोल सकें। डेटाबेस के नियम इन्हें सिर्फ़ आपके खाते के लिए खोलते हैं।</string>
@@ -1583,7 +1583,7 @@
     <string name="data_nfts">NFT की तस्वीरें</string>
     <string name="data_nfts_note">सिर्फ़ अगर आपने चालू की हों: तस्वीर का पता wsrv.nl सेवा को, या Aptos के लिए Aptos Labs के सर्वर को जाता है।</string>
     <string name="data_unlocks">अनलॉक कैलेंडर</string>
-    <string name="data_unlocks_note">फ़ोन Coinfolio की साइट (GitHub Pages) से शेड्यूल की एक फ़ाइल लेता है, जो सबके लिए एक जैसी है। साइट को पता नहीं चलता कि आपके पास कौन-से कॉइन हैं।</string>
+    <string name="data_unlocks_note">फ़ोन Capitaro की साइट (GitHub Pages) से शेड्यूल की एक फ़ाइल लेता है, जो सबके लिए एक जैसी है। साइट को पता नहीं चलता कि आपके पास कौन-से कॉइन हैं।</string>
     <string name="data_prices">कीमत सेवाएँ</string>
     <string name="data_prices_note">सिर्फ़ कॉइन और करेंसी की सूची, बिना मात्रा या रकम के।</string>
     <string name="data_reports">क्रैश रिपोर्ट और उपयोग के आँकड़े</string>

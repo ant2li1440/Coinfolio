@@ -234,7 +234,7 @@ class BackupQuestionsTest {
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent.action)
         assertEquals("application/json", intent.type)
         val name = intent.getStringExtra(Intent.EXTRA_TITLE)!!
-        assertTrue(name, name.matches(Regex("coinfolio-v3-\\d{4}-\\d{2}-\\d{2}\\.json")))
+        assertTrue(name, name.matches(Regex("capitaro-v3-\\d{4}-\\d{2}-\\d{2}\\.json")))
     }
 
     @Test fun importingSaysWhatTheCopyHoldsAndImportsOnlyOnYes() {

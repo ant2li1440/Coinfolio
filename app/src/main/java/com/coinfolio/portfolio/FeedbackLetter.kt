@@ -7,7 +7,7 @@ import android.os.Build
 
 /**
  * «Отзыв и предложения»: a letter to the developer, written in the phone's mail app. Its subject says it is about
- * Coinfolio; under the place for the text are the app's version and build, Android and the phone, which a reply to
+ * Capitaro; under the place for the text are the app's version and build, Android and the phone, which a reply to
  * a fault needs. Nothing else of the user's goes in it, and nothing is sent until the user sends it.
  */
 object FeedbackLetter {
@@ -22,7 +22,7 @@ object FeedbackLetter {
     fun body(context: Context): String {
         val phone = Texts.get(context, R.string.feedback_phone, "${Build.MANUFACTURER} ${Build.MODEL}")
         return Texts.get(context, R.string.feedback_prompt) + "\n\n—\n" +
-            "Coinfolio ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
+            "Capitaro ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n" + phone
     }
 

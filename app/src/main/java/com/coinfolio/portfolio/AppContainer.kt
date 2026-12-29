@@ -265,7 +265,7 @@ class AppContainer(context: Context) {
         WalletConnector(
             SealedText(PreferenceText(app, WALLETS, "connection")) { SealedText.phoneKey(WALLETS) },
             AppCard(
-                "Coinfolio",
+                "Capitaro",
                 "Crypto portfolio tracker, read only",
                 WALLET_SITE,
                 WALLET_SITE + "icon.png",

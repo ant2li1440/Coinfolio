@@ -110,7 +110,7 @@ class SealedCopyFlowTest {
         val asked = started()!!
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, asked.action)
         val name = asked.getStringExtra(Intent.EXTRA_TITLE)!!
-        assertTrue(name, name.matches(Regex("coinfolio-protected-\\d{4}-\\d{2}-\\d{2}\\.json")))
+        assertTrue(name, name.matches(Regex("capitaro-protected-\\d{4}-\\d{2}-\\d{2}\\.json")))
         val file = File(folder.root, name)
         ShadowToast.reset()
         copies.writeExport(Uri.fromFile(file), BackupActions.SEALED)
@@ -175,7 +175,7 @@ class SealedCopyFlowTest {
         assertFalse("purchases" in String(written))
         assertEquals(String(copy), SealedBackup.open(String(written), PASSWORD))
         assertArrayEquals(copy, LocalBackups.copyIn(written, key))
-        assertEquals("Coinfolio-protected-${key.name}-1-a.json", LocalBackups.folderName(File("1-a.json"), key))
+        assertEquals("Capitaro-protected-${key.name}-1-a.json", LocalBackups.folderName(File("1-a.json"), key))
         // The phone's key store was emptied: the copies stop rather than go on without the password.
         val kept = app.getSharedPreferences("archive-settings-" + backups.account, 0)
         kept.edit().putString(LocalBackups.FOLDER, "sealed1:AAAA").commit()
@@ -184,7 +184,7 @@ class SealedCopyFlowTest {
         folderWith()
         assertNull(backups.folderKey())
         assertArrayEquals(copy, LocalBackups.folderBytes(copy, null))
-        assertEquals("Coinfolio-1-a.json", LocalBackups.folderName(File("1-a.json"), null))
+        assertEquals("Capitaro-1-a.json", LocalBackups.folderName(File("1-a.json"), null))
     }
 
     /** «Выбрать папку для копий» with [typed] in the form's fields. */

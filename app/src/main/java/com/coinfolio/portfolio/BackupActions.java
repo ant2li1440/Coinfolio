@@ -213,7 +213,7 @@ final class BackupActions {
                 .setNegativeButton(text(R.string.cancel), null)
                 .setPositiveButton(text(R.string.do_export), (d, w) -> {
                     if (!session.getAsBoolean() || !host.exportReady()) return;
-                    host.requestFile(EXPORT, jsonFile("coinfolio-v3-"));
+                    host.requestFile(EXPORT, jsonFile("capitaro-v3-"));
                 }).show();
     }
 
@@ -229,7 +229,7 @@ final class BackupActions {
                 text(R.string.do_export)), false, key -> {
             if (!session.getAsBoolean() || !host.exportReady()) return;
             backups.keepKey(LocalBackups.EXPORT, key);
-            host.requestFile(EXPORT, jsonFile("coinfolio-protected-"), SEALED);
+            host.requestFile(EXPORT, jsonFile("capitaro-protected-"), SEALED);
         });
     }
 
@@ -263,7 +263,7 @@ final class BackupActions {
         i.setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         String name = host.bookName();
         String book = name == null ? "" : "-" + name.replaceAll("[^\\p{L}\\p{N}]+", "_");
-        i.putExtra(Intent.EXTRA_TITLE, "Coinfolio" + book + "-" + LocalDate.now() + ".xlsx");
+        i.putExtra(Intent.EXTRA_TITLE, "Capitaro" + book + "-" + LocalDate.now() + ".xlsx");
         host.requestFile(EXCEL, i);
     }
 

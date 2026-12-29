@@ -154,7 +154,7 @@ final class HomeSummary {
         lastPortfolioAmount = null;
     }
 
-    /** «Coinfolio», the open portfolio's name (tap to switch) and the theme switch. */
+    /** «Capitaro», the open portfolio's name (tap to switch) and the theme switch. */
     private BrandLook brand() {
         String name = host.bookName();
         // In capitals, as ViewKit.overline showed it.

@@ -126,7 +126,7 @@ class WidgetPrivacyTest {
         DailySummary.clear(app)
         DailySummary.setHidden(app, true)
         assertFalse("No holdings made up", app.getSharedPreferences(PREFS, 0).contains("snapshot"))
-        assertEquals("Откройте Coinfolio и войдите", text(widget, R.id.widget_change))
+        assertEquals("Откройте Capitaro и войдите", text(widget, R.id.widget_change))
         assertEquals("No value", "—", text(widget, R.id.widget_value))
         assertEquals(View.GONE, widgets.getViewFor(widget).findViewById<View>(R.id.widget_updated).visibility)
     }

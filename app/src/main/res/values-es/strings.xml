@@ -70,7 +70,7 @@
     <string name="usage_stats_note">Si activas esta opción, se informa a Google Analytics para Firebase de qué pantallas se abren: solo el nombre de la pantalla, como portfolio o settings, y cómo terminó la adición de una compra: si se guardó o se cerró el formulario, y en qué campo. Sin importes, monedas, fechas, portafolios ni direcciones. Junto con esto, Google recibe el modelo del teléfono, las versiones de Android y de la app, el idioma, el país y la ciudad según la red y el identificador de instalación de la app. El identificador de publicidad no se recopila. Mientras está desactivada, no se recopila nada; al desactivarla, se elimina lo recopilado en el teléfono y se restablece el identificador de instalación.</string>
     <string name="to_portfolio">Al portafolio</string>
     <string name="notifications_refused">Notificaciones desactivadas</string>
-    <string name="notifications_refused_note">Android no ha permitido que la app muestre notificaciones. Puedes activarlas en los ajustes del teléfono: Aplicaciones → Coinfolio → Notificaciones.</string>
+    <string name="notifications_refused_note">Android no ha permitido que la app muestre notificaciones. Puedes activarlas en los ajustes del teléfono: Aplicaciones → Capitaro → Notificaciones.</string>
     <string name="understood">Entendido</string>
     <string name="personal_account">Cuenta personal</string>
     <string name="sign_out">Cerrar sesión</string>
@@ -346,7 +346,7 @@
     <string name="prices_credit">Precios e historial: datos proporcionados por CoinGecko (coingecko.com), y por Binance, Coinbase y OKX.</string>
     <string name="refresh_quotes">Actualizar cotizaciones</string>
     <string name="price_history">Historial de precios</string>
-    <string name="exchanges_intro">Conexión de solo lectura: Coinfolio ve los saldos y, en Binance y OKX, también las operaciones, los depósitos y los retiros, pero no puede operar, transferir ni retirar fondos. Las claves se guardan cifradas solo en este teléfono: ni en la nube ni en las copias de seguridad.</string>
+    <string name="exchanges_intro">Conexión de solo lectura: Capitaro ve los saldos y, en Binance y OKX, también las operaciones, los depósitos y los retiros, pero no puede operar, transferir ni retirar fondos. Las claves se guardan cifradas solo en este teléfono: ni en la nube ni en las copias de seguridad.</string>
     <string name="exchanges_footer">Los saldos de un exchange forman parte del valor del portafolio en el que se conectó. El precio de compra de estas monedas es desconocido, así que no entran en «Invertido» ni en el resultado. Las monedas registradas además como compras se cuentan dos veces.</string>
     <string name="exchanges_footer_history">Los saldos de un exchange forman parte del valor del portafolio en el que se conectó. El precio de compra se toma del historial de operaciones del exchange, y lo que no está en él se estima al precio del día en que llegó. Las monedas registradas además como compras se cuentan dos veces.</string>
     <string name="connected_read_only">Conectado · solo lectura</string>
@@ -418,7 +418,7 @@
         <item quantity="many">%1$d de posiciones más están en billeteras no añadidas a ningún portafolio.</item>
         <item quantity="other">%1$d posiciones más están en billeteras no añadidas a ningún portafolio.</item>
     </plurals>
-    <string name="staking_footer">Coinfolio solo muestra estas posiciones: las monedas se depositan o se retiran únicamente donde están. Las tasas y recompensas las comunican los exchanges y las redes y pueden cambiar; las de las monedas que has marcado son las que tú escribiste.</string>
+    <string name="staking_footer">Capitaro solo muestra estas posiciones: las monedas se depositan o se retiran únicamente donde están. Las tasas y recompensas las comunican los exchanges y las redes y pueden cambiar; las de las monedas que has marcado son las que tú escribiste.</string>
     <string name="rewards_title">Historial de recompensas</string>
     <string name="rewards_counted">De los últimos %1$d días, a los precios de hoy.</string>
     <string name="rewards_unpriced">Sin precio, no incluidas en la suma: %1$s</string>
@@ -449,13 +449,13 @@
     <string name="nfts_closed">Aún no disponibles: %1$s. Los NFT de estas redes no se muestran aquí.</string>
     <string name="nfts_evm">Ethereum y redes compatibles</string>
     <string name="nfts_more">Puede que haya más: se leen como máximo 200 artículos de una dirección cada vez.</string>
-    <string name="nfts_footer">Aquí no hay precios y los NFT no entran en el valor del portafolio: no existe una estimación gratuita fiable para ellos. Los nombres, imágenes y descripciones son de sus creadores. Coinfolio no los verifica ni abre enlaces desde ellos.</string>
+    <string name="nfts_footer">Aquí no hay precios y los NFT no entran en el valor del portafolio: no existe una estimación gratuita fiable para ellos. Los nombres, imágenes y descripciones son de sus creadores. Capitaro no los verifica ni abre enlaces desde ellos.</string>
     <string name="nfts_pictures">Mostrar imágenes</string>
     <string name="nfts_pictures_note">Las imágenes las carga el servicio wsrv.nl (en Aptos, los servidores de Aptos Labs), no los sitios de los creadores. El servicio ve la dirección IP del teléfono y la dirección de la imagen. Las imágenes de los artículos apartados no se cargan solas.</string>
     <string name="nfts_again">Volver a leer</string>
     <string name="nfts_apart">Apartados: %1$d</string>
     <string name="nfts_apart_title">NFT apartados</string>
-    <string name="nfts_apart_note">Estos artículos parecen un cebo, o los has apartado tú. Los cebos se envían a todo el mundo para llevar a un sitio fraudulento. Coinfolio juzga por el texto y puede equivocarse: abre un artículo para ver el motivo y devolverlo a la galería.</string>
+    <string name="nfts_apart_note">Estos artículos parecen un cebo, o los has apartado tú. Los cebos se envían a todo el mundo para llevar a un sitio fraudulento. Capitaro juzga por el texto y puede equivocarse: abre un artículo para ver el motivo y devolverlo a la galería.</string>
     <string name="nfts_apart_none">Aquí no hay nada.</string>
     <string name="nft_unnamed">Sin nombre</string>
     <string name="nft_gone">Este artículo ya no está en la lista. Vuelve a la lista de NFT y ábrelo de nuevo.</string>
@@ -492,7 +492,7 @@
     <string name="unlocks_daily">Un poco cada día</string>
     <string name="unlocks_remind">Avisar el día anterior</string>
     <string name="unlocks_remind_note">Recibirás una notificación un día antes del desbloqueo de monedas que tengas en el portafolio.</string>
-    <string name="unlocks_remind_refused">Las notificaciones de Coinfolio están desactivadas en los ajustes del teléfono. Permítelas o los avisos no llegarán.</string>
+    <string name="unlocks_remind_refused">Las notificaciones de Capitaro están desactivadas en los ajustes del teléfono. Permítelas o los avisos no llegarán.</string>
     <plurals name="unlocks_footer">
         <item quantity="one">El calendario tiene %1$d moneda. No son todos los desbloqueos del mercado: aquí solo hay calendarios publicados por los propios proyectos. Última comprobación: %2$s.</item>
         <item quantity="many">El calendario tiene %1$d de monedas. No son todos los desbloqueos del mercado: aquí solo hay calendarios publicados por los propios proyectos. Última comprobación: %2$s.</item>
@@ -557,7 +557,7 @@
     <string name="own_stake_add">Marcar en staking</string>
     <string name="own_stake_edit">Editar la marca</string>
     <string name="own_stake_title">Staking de %1$s</string>
-    <string name="own_stake_note">Para monedas que ya están en el portafolio pero están en staking donde Coinfolio no lo ve. La marca no cambia el valor del portafolio.</string>
+    <string name="own_stake_note">Para monedas que ya están en el portafolio pero están en staking donde Capitaro no lo ve. La marca no cambia el valor del portafolio.</string>
     <string name="own_stake_amount">Cuánto %1$s en staking</string>
     <string name="own_stake_place">Dónde: billetera o servicio</string>
     <string name="own_stake_rate" formatted="false">Tasa, % anual (opcional)</string>
@@ -572,9 +572,9 @@
     <string name="own_stake_no_coins">Aún no hay monedas en el portafolio. Primero añade una compra, un exchange o una billetera.</string>
     <string name="own_stake_short">Hay más marcado de lo que tienes: en el portafolio hay %1$s %2$s</string>
     <string name="coinbase_key_steps">En Coinbase: portal de desarrolladores CDP (portal.cdp.coinbase.com) → API Keys → Create API key. Permisos: solo «View». Sirve una clave Ed25519 (la predeterminada) o ECDSA. Pega el ID de la clave (o su nombre en ECDSA) y el secreto completo; en ECDSA, con las líneas BEGIN y END.</string>
-    <string name="kraken_key_steps">En Kraken: Ajustes → API → Crear clave API (Create API key). Permisos: solo «Query Funds» (consulta de fondos). Pega completas la API Key y la Private Key. Es mejor crear una clave aparte para Coinfolio.</string>
+    <string name="kraken_key_steps">En Kraken: Ajustes → API → Crear clave API (Create API key). Permisos: solo «Query Funds» (consulta de fondos). Pega completas la API Key y la Private Key. Es mejor crear una clave aparte para Capitaro.</string>
     <string name="binance_key_steps">En Binance: Perfil → Gestión de API → Crear API (generada por el sistema). Deja activada solo la opción «Habilitar lectura» (Enable Reading).</string>
-    <string name="read_only_key_only">Coinfolio no acepta una clave con permiso para operar o retirar.</string>
+    <string name="read_only_key_only">Capitaro no acepta una clave con permiso para operar o retirar.</string>
     <string name="connect">Conectar</string>
     <string name="checking_key">Comprobando la clave…</string>
     <string name="keys_not_kept">Las claves no se conservan cuando la pantalla se vuelve a crear: pégalas otra vez.</string>
@@ -603,16 +603,16 @@
     <string name="connect_step_paste">Vuelve aquí, toca «%1$s» y pega lo que has copiado.</string>
     <string name="connect_app_open">Toca «%1$s»: se abrirá la app de la billetera.</string>
     <string name="connect_app_agree">Confirma la conexión allí. Solo se comparte la dirección: no hay que firmar nada.</string>
-    <string name="connect_app_back">Vuelve aquí: Coinfolio encontrará las monedas de esa dirección y las mostrará.</string>
+    <string name="connect_app_back">Vuelve aquí: Capitaro encontrará las monedas de esa dirección y las mostrará.</string>
     <string name="connect_trezor_agree">Conecta tu Trezor al teléfono y permite en Trezor Suite compartir las claves públicas de tus cuentas. Con ellas se ven las monedas, pero no se pueden gastar.</string>
-    <string name="connect_accounts_back">Vuelve aquí: Coinfolio encontrará las monedas de esas cuentas y las mostrará.</string>
+    <string name="connect_accounts_back">Vuelve aquí: Capitaro encontrará las monedas de esas cuentas y las mostrará.</string>
     <string name="connect_accounts_agree">Elige allí las cuentas y confirma la conexión. Solo se comparten direcciones: no hay que firmar nada.</string>
     <string name="connect_code_open">Toca «%1$s»: aparecerá un código para la billetera.</string>
     <string name="connect_code_take">Escanéalo con la app %1$s. Si está en este mismo teléfono, copia el enlace que hay bajo el código y pégalo allí.</string>
-    <string name="accounts_told">%1$s comparte las direcciones de Ethereum y de ocho redes compatibles, y las de Solana y Tron si las tiene. Añade Bitcoin y otras monedas a mano. La billetera puede mostrar la lista habitual de permisos de WalletConnect: Coinfolio no envía solicitudes de firma y cierra la conexión en cuanto recibe las direcciones.</string>
+    <string name="accounts_told">%1$s comparte las direcciones de Ethereum y de ocho redes compatibles, y las de Solana y Tron si las tiene. Añade Bitcoin y otras monedas a mano. La billetera puede mostrar la lista habitual de permisos de WalletConnect: Capitaro no envía solicitudes de firma y cierra la conexión en cuanto recibe las direcciones.</string>
     <string name="relay_unreachable">El servidor de WalletConnect no ha respondido. Comprueba la conexión a internet e inténtalo de nuevo, o añade la dirección a mano.</string>
     <string name="trezor_tells">Trezor Suite comparte las primeras cuentas de Bitcoin, Litecoin y Ethereum, con las redes compatibles con Ethereum. Añade las demás cuentas y monedas a mano.</string>
-    <string name="app_link_taken">Otra app de este teléfono también abre los enlaces de Coinfolio: podría ver las claves de tus cuentas. Desinstálala o añade las cuentas a mano.</string>
+    <string name="app_link_taken">Otra app de este teléfono también abre los enlaces de Capitaro: podría ver las claves de tus cuentas. Desinstálala o añade las cuentas a mano.</string>
     <string name="app_tells_one">La app %1$s solo comparte la dirección de %2$s. Añade a mano las direcciones de otras redes: en la billetera, toca «Recibir», elige una red y copia la dirección.</string>
     <string name="connect_address_of">Conectar la dirección de %1$s</string>
     <string name="connect_by_qr">Mostrar código QR</string>
@@ -630,8 +630,8 @@
     <string name="add_address_how">¿Cómo añadir la dirección?</string>
     <string name="add_through_app">Con la app %1$s</string>
     <string name="connect_safety">Seguridad</string>
-    <string name="connect_never">Coinfolio nunca pide la frase semilla ni claves privadas, no firma transacciones y no puede mover tus monedas.</string>
-    <string name="only_added_addresses">Solo se conectan las direcciones que añades, no la billetera entera: Coinfolio no ve sus otras cuentas.</string>
+    <string name="connect_never">Capitaro nunca pide la frase semilla ni claves privadas, no firma transacciones y no puede mover tus monedas.</string>
+    <string name="only_added_addresses">Solo se conectan las direcciones que añades, no la billetera entera: Capitaro no ve sus otras cuentas.</string>
     <string name="add_address_where">¿Dónde añadir la dirección?</string>
     <string name="new_wallet">Nueva billetera</string>
     <string name="new_wallet_of">Nueva: %1$s</string>
@@ -667,9 +667,9 @@
         <item quantity="many">%1$d de direcciones de la billetera y sus últimos saldos se eliminarán de este teléfono. La billetera y las monedas no se ven afectadas.</item>
         <item quantity="other">%1$d direcciones de la billetera y sus últimos saldos se eliminarán de este teléfono. La billetera y las monedas no se ven afectadas.</item>
     </plurals>
-    <string name="hardware_wallets_intro">Elige una billetera para conectarla. No hacen falta el dispositivo, la frase semilla ni las claves: Coinfolio solo lee direcciones públicas.</string>
-    <string name="wallet_apps_intro">Elige una billetera para conectarla. No hacen falta la frase semilla ni las claves: Coinfolio solo lee direcciones públicas.</string>
-    <string name="wallets_how_read">Coinfolio lee los saldos de veinte redes (Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet y nueve redes de Ethereum) en sus nodos públicos, directamente desde el teléfono. En las redes de Ethereum y en Starknet ve los tokens de las monedas más grandes: un token poco común puede no aparecer. Las direcciones se guardan solo en este teléfono.</string>
+    <string name="hardware_wallets_intro">Elige una billetera para conectarla. No hacen falta el dispositivo, la frase semilla ni las claves: Capitaro solo lee direcciones públicas.</string>
+    <string name="wallet_apps_intro">Elige una billetera para conectarla. No hacen falta la frase semilla ni las claves: Capitaro solo lee direcciones públicas.</string>
+    <string name="wallets_how_read">Capitaro lee los saldos de veinte redes (Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet y nueve redes de Ethereum) en sus nodos públicos, directamente desde el teléfono. En las redes de Ethereum y en Starknet ve los tokens de las monedas más grandes: un token poco común puede no aparecer. Las direcciones se guardan solo en este teléfono.</string>
     <string name="account">cuenta</string>
     <plurals name="account_addresses">
         <item quantity="one">cuenta, %1$d dirección</item>
@@ -704,19 +704,19 @@
     <string name="follow">Seguir</string>
     <string name="address_hint">Dirección o clave de cuenta (xpub)</string>
     <string name="address_name_hint">Nombre, si quieres</string>
-    <string name="follow_address_steps">Pega una dirección pública: Coinfolio reconoce la red por sí solo. Sirven Bitcoin, Ethereum (la misma vale para Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea y zkSync), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (basta una dirección de la cuenta), Sui, Aptos y Starknet. Para Bitcoin y Litecoin es mejor la clave de la cuenta (xpub, ypub, zpub): muestra todas las direcciones a la vez y no permite gastar nada.</string>
-    <string name="never_secret">Nunca escribas una frase semilla ni una clave privada: quien las conoce es dueño de la billetera. Coinfolio no las acepta.</string>
+    <string name="follow_address_steps">Pega una dirección pública: Capitaro reconoce la red por sí solo. Sirven Bitcoin, Ethereum (la misma vale para Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea y zkSync), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (basta una dirección de la cuenta), Sui, Aptos y Starknet. Para Bitcoin y Litecoin es mejor la clave de la cuenta (xpub, ypub, zpub): muestra todas las direcciones a la vez y no permite gastar nada.</string>
+    <string name="never_secret">Nunca escribas una frase semilla ni una clave privada: quien las conoce es dueño de la billetera. Capitaro no las acepta.</string>
     <string name="address_not_kept">Pega la dirección otra vez: lo escrito en este campo no se conserva cuando la pantalla se vuelve a crear.</string>
     <string name="refused_empty">Pega una dirección.</string>
     <string name="refused_secret_words">Esto es una frase semilla, no una dirección: quien la conoce es dueño de la billetera. Se ha borrado el campo; borra también la frase del portapapeles.</string>
     <string name="refused_private_key">Esto es una clave privada, no una dirección: quien la conoce es dueño de la billetera. Se ha borrado el campo; borra también la clave del portapapeles.</string>
-    <string name="refused_extended_key">Coinfolio no lee este tipo de clave de cuenta. Sirven las claves de cuentas normales de Bitcoin (xpub, ypub, zpub) y Litecoin (Ltub, Mtub). Para Dogecoin y multifirma, añade las direcciones una a una.</string>
+    <string name="refused_extended_key">Capitaro no lee este tipo de clave de cuenta. Sirven las claves de cuentas normales de Bitcoin (xpub, ypub, zpub) y Litecoin (Ltub, Mtub). Para Dogecoin y multifirma, añade las direcciones una a una.</string>
     <string name="refused_test_network">Es una dirección de una red de prueba: sus monedas no valen nada.</string>
     <string name="refused_hidden">Es una dirección oculta de Litecoin (MWEB): solo su dueño puede ver el saldo. Pega una normal: empieza por ltc1, L o M.</string>
     <string name="refused_checksum">La dirección tiene una errata: la suma de comprobación no coincide.</string>
     <string name="which_network">¿De qué red es esta dirección?</string>
     <string name="which_network_note">Así se escriben las direcciones de Sui, Aptos y Starknet, y una clave privada tiene exactamente el mismo aspecto. Si has copiado una clave, toca «Cancelar» y bórrala del portapapeles.</string>
-    <string name="refused_unknown">No es una dirección de una red que Coinfolio lea.</string>
+    <string name="refused_unknown">No es una dirección de una red que Capitaro lea.</string>
     <string name="already_followed">Esta dirección ya está añadida: billetera «%1$s».</string>
     <plurals name="address_name_too_long">
         <item quantity="one">El nombre puede tener como máximo %1$d carácter.</item>
@@ -760,7 +760,7 @@
     <string name="privacy_policy_full">Política de privacidad</string>
     <string name="feedback">Opiniones y sugerencias</string>
     <string name="feedback_summary">Escribir al desarrollador</string>
-    <string name="feedback_subject">Coinfolio: opinión</string>
+    <string name="feedback_subject">Capitaro: opinión</string>
     <string name="feedback_prompt">Escribe aquí qué ha pasado o qué se podría mejorar.</string>
     <string name="feedback_phone">Teléfono: %1$s</string>
     <string name="feedback_no_mail">No hay ninguna app de correo en el teléfono. Escribe a: %1$s</string>
@@ -1056,7 +1056,7 @@
     <string name="do_export">Exportar</string>
     <string name="export_sealed">Copia con contraseña</string>
     <string name="export_sealed_about">Copia con contraseña: el mismo JSON, cifrado</string>
-    <string name="export_sealed_message">El archivo se cifrará: sin la contraseña no se puede leer nada. Puedes guardarlo en la nube o enviártelo. Se abre con «Importar JSON» en cualquier teléfono con Coinfolio.</string>
+    <string name="export_sealed_message">El archivo se cifrará: sin la contraseña no se puede leer nada. Puedes guardarlo en la nube o enviártelo. Se abre con «Importar JSON» en cualquier teléfono con Capitaro.</string>
     <string name="backup_password">Contraseña</string>
     <string name="backup_password_new">Nueva contraseña (mín. %1$d caracteres)</string>
     <string name="backup_password_again">Otra vez</string>
@@ -1175,7 +1175,7 @@
     <string name="alert_set">Crear</string>
     <string name="alert_level_wrong">Indica el umbral con un número positivo.</string>
     <string name="alerts_too_many">No más de 50 alertas: elimina las que no necesites.</string>
-    <string name="alerts_not_permitted">Las notificaciones de Coinfolio están desactivadas, así que las alertas no se comprueban. Permítelas en los ajustes de Android.</string>
+    <string name="alerts_not_permitted">Las notificaciones de Capitaro están desactivadas, así que las alertas no se comprueban. Permítelas en los ajustes de Android.</string>
     <string name="alerts_none">Aún no hay alertas. La alerta de precio se crea en la página de una moneda: «Operación» → «Alerta de precio».</string>
     <string name="alerts_note">Las alertas se guardan y se comprueban solo en este teléfono. Toca una alerta para eliminarla.</string>
     <string name="alert_move_row">%1$s: ±%2$s en 24 h</string>
@@ -1186,7 +1186,7 @@
     <string name="alert_remove">¿Eliminar la alerta?</string>
     <string name="summary_24h">Resumen del día</string>
     <string name="portfolio_caps">PORTAFOLIO</string>
-    <string name="open_and_sign_in">Abre Coinfolio e inicia sesión</string>
+    <string name="open_and_sign_in">Abre Capitaro e inicia sesión</string>
     <string name="no_valuation_lower">sin valoración</string>
     <string name="change_24h_no_data">24 h: sin datos</string>
     <string name="change_24h">"%1$s  en 24 h"</string>
@@ -1238,7 +1238,7 @@
     <string name="do_sign_out">Cerrar sesión</string>
     <string name="delete_account">Eliminar cuenta y todos los datos</string>
     <string name="delete_account_title">Eliminar la cuenta</string>
-    <string name="delete_account_what">Se eliminarán para siempre: la cuenta %1$s, todos los portafolios y registros de la nube y todo lo que Coinfolio guarda en este teléfono: claves de exchanges, direcciones, ajustes y copias locales. Después la app se cerrará.</string>
+    <string name="delete_account_what">Se eliminarán para siempre: la cuenta %1$s, todos los portafolios y registros de la nube y todo lo que Capitaro guarda en este teléfono: claves de exchanges, direcciones, ajustes y copias locales. Después la app se cerrará.</string>
     <string name="delete_account_backup">Para conservar tu portafolio, guarda antes una copia en un archivo: «Guardar una copia».</string>
     <string name="delete_confirm_word">ELIMINAR</string>
     <string name="delete_confirm_label">Escribe %1$s</string>
@@ -1437,7 +1437,7 @@
     <string name="exchange_kraken_not_read_only">La clave de Kraken permite más que consultar: operar, retirar, depositar o usar Earn. Crea una clave solo con el permiso «Query Funds».</string>
     <string name="exchange_kraken_key_refused">Kraken no ha aceptado la clave. Revisa la API Key y la Private Key: hace falta una clave con el permiso «Query Funds».</string>
     <string name="exchange_kraken_key_format">No se ha reconocido la Private Key de Kraken. Pégala completa, tal como la mostró Kraken.</string>
-    <string name="exchange_kraken_nonce">Kraken ha rechazado la solicitud (Invalid nonce): parece que otro programa también usa esta clave. Crea una clave aparte para Coinfolio.</string>
+    <string name="exchange_kraken_nonce">Kraken ha rechazado la solicitud (Invalid nonce): parece que otro programa también usa esta clave. Crea una clave aparte para Capitaro.</string>
     <string name="exchange_okx_not_read_only">Esta clave de OKX permite más que leer. Crea una clave solo con el permiso «Lectura» (Read).</string>
     <string name="exchange_fill_key">Rellena todos los campos de la clave.</string>
     <string name="exchange_not_connected">%1$s no está conectado.</string>
@@ -1569,7 +1569,7 @@
     <string name="settings_lock_off">La app se abre sin bloqueo</string>
     <string name="lock_section">Acceso a la app</string>
     <string name="lock_switch">Abrir con huella o PIN del teléfono</string>
-    <string name="lock_note">Coinfolio solo se abrirá con la huella, el rostro o el código con que desbloqueas el teléfono. Los comprueba el propio Android: la app no los ve ni los guarda.</string>
+    <string name="lock_note">Capitaro solo se abrirá con la huella, el rostro o el código con que desbloqueas el teléfono. Los comprueba el propio Android: la app no los ve ni los guarda.</string>
     <string name="lock_impossible">Este teléfono no tiene bloqueo de pantalla, así que no se puede reconocer a su dueño. Configura un PIN, un patrón o una huella en los ajustes del teléfono.</string>
     <string name="lock_phone_settings">Abrir ajustes del teléfono</string>
     <string name="lock_after">Bloquear al salir de la app</string>
@@ -1583,18 +1583,18 @@
     <string name="lock_reason_off">Desactivar el bloqueo de la app</string>
     <string name="privacy_section">Qué pueden ver otros</string>
     <string name="no_pictures_switch">Bloquear capturas de pantalla</string>
-    <string name="no_pictures_note">No se podrá capturar ni grabar la pantalla de Coinfolio, y la lista de apps recientes no mostrará tus datos. La ventana con la clave de un exchange siempre está protegida así.</string>
+    <string name="no_pictures_note">No se podrá capturar ni grabar la pantalla de Capitaro, y la lista de apps recientes no mostrará tus datos. La ventana con la clave de un exchange siempre está protegida así.</string>
     <string name="hide_outside_switch">Ocultar importes fuera de la app</string>
     <string name="hide_outside_note">El widget y las notificaciones mostrarán solo porcentajes.</string>
     <string name="protection_section">Cómo se protege</string>
     <string name="keys_encrypted">Las claves de los exchanges y la lista de billeteras se guardan cifradas en el teléfono (AES-256).</string>
     <string name="key_in_hardware">La clave de cifrado está en la parte protegida del procesador; ni la propia app puede leerla.</string>
     <string name="key_in_android">La clave de cifrado está en el almacén de claves de Android; ni la propia app puede leerla.</string>
-    <string name="build_developer">La app está firmada por el desarrollador de Coinfolio: nadie la ha modificado.</string>
+    <string name="build_developer">La app está firmada por el desarrollador de Capitaro: nadie la ha modificado.</string>
     <string name="build_store">La app se instaló desde Google Play, que comprobó su firma.</string>
     <string name="build_test">Esta es una compilación de prueba, no para el uso habitual.</string>
-    <string name="build_unknown">Esta app no está firmada por el desarrollador de Coinfolio. Puede haber sido modificada: desinstálala y vuelve a instalarla desde una fuente de confianza.</string>
-    <string name="never_asked">Coinfolio nunca pide la frase semilla ni las claves privadas y no firma nada. Quien las pida en nombre de Coinfolio es un estafador.</string>
+    <string name="build_unknown">Esta app no está firmada por el desarrollador de Capitaro. Puede haber sido modificada: desinstálala y vuelve a instalarla desde una fuente de confianza.</string>
+    <string name="never_asked">Capitaro nunca pide la frase semilla ni las claves privadas y no firma nada. Quien las pida en nombre de Capitaro es un estafador.</string>
     <string name="data_section">Adónde van tus datos</string>
     <string name="data_cloud">Nube de Google Firebase</string>
     <string name="data_cloud_note">Tu correo de acceso, las compras, operaciones y nombres de portafolios, para abrirlos en otro teléfono. Las reglas de la base de datos solo los abren a tu cuenta.</string>
@@ -1605,7 +1605,7 @@
     <string name="data_nfts">Imágenes de NFT</string>
     <string name="data_nfts_note">Solo si las has activado: la dirección de la imagen se envía al servicio wsrv.nl o, en Aptos, a los servidores de Aptos Labs.</string>
     <string name="data_unlocks">Calendario de desbloqueos</string>
-    <string name="data_unlocks_note">El teléfono descarga del sitio de Coinfolio (GitHub Pages) un archivo con los calendarios, igual para todos. El sitio no sabe qué monedas tienes.</string>
+    <string name="data_unlocks_note">El teléfono descarga del sitio de Capitaro (GitHub Pages) un archivo con los calendarios, igual para todos. El sitio no sabe qué monedas tienes.</string>
     <string name="data_prices">Servicios de precios</string>
     <string name="data_prices_note">Solo la lista de monedas y divisas, sin cantidades ni importes.</string>
     <string name="data_reports">Informes de fallos y estadísticas</string>

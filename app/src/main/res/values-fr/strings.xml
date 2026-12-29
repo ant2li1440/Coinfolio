@@ -70,7 +70,7 @@
     <string name="usage_stats_note">Si vous l’activez, Google Analytics pour Firebase apprend quels écrans sont ouverts (seulement le nom de l’écran, par exemple portfolio ou settings) et comment s’est passé l’ajout d’un achat\u00A0: enregistré, ou formulaire fermé et à quel champ. Sans montants, pièces, dates, portefeuilles ni adresses. Google reçoit en même temps le modèle du téléphone, les versions d’Android et de l’application, la langue, le pays et la ville d’après le réseau et l’identifiant d’installation de l’application. L’identifiant publicitaire n’est pas collecté. Tant que l’option est désactivée, rien n’est collecté\u00A0; la désactiver supprime ce qui a été collecté sur le téléphone et réinitialise l’identifiant d’installation.</string>
     <string name="to_portfolio">Vers le portefeuille</string>
     <string name="notifications_refused">Les notifications sont désactivées</string>
-    <string name="notifications_refused_note">Android n’a pas autorisé l’application à afficher des notifications. Vous pouvez les activer dans les paramètres du téléphone\u00A0: Applications → Coinfolio → Notifications.</string>
+    <string name="notifications_refused_note">Android n’a pas autorisé l’application à afficher des notifications. Vous pouvez les activer dans les paramètres du téléphone\u00A0: Applications → Capitaro → Notifications.</string>
     <string name="understood">Compris</string>
     <string name="personal_account">Compte personnel</string>
     <string name="sign_out">Se déconnecter</string>
@@ -346,7 +346,7 @@
     <string name="prices_credit">Prix et historique\u00A0: données fournies par CoinGecko (coingecko.com), ainsi que par Binance, Coinbase et OKX.</string>
     <string name="refresh_quotes">Actualiser les cours</string>
     <string name="price_history">Historique des prix</string>
-    <string name="exchanges_intro">Connexion en lecture seule\u00A0: Coinfolio voit les soldes et, chez Binance et OKX, aussi les transactions, les dépôts et les retraits, mais ne peut ni trader, ni transférer, ni retirer de fonds. Les clés sont conservées chiffrées uniquement sur ce téléphone\u00A0: ni dans le cloud, ni dans les sauvegardes.</string>
+    <string name="exchanges_intro">Connexion en lecture seule\u00A0: Capitaro voit les soldes et, chez Binance et OKX, aussi les transactions, les dépôts et les retraits, mais ne peut ni trader, ni transférer, ni retirer de fonds. Les clés sont conservées chiffrées uniquement sur ce téléphone\u00A0: ni dans le cloud, ni dans les sauvegardes.</string>
     <string name="exchanges_footer">Les soldes d’une plateforme entrent dans la valeur du portefeuille où elle est connectée. Le prix d’achat de ces pièces est inconnu\u00A0: elles n’entrent ni dans «\u00A0Investi\u00A0» ni dans le résultat. Les pièces aussi enregistrées comme achats sont comptées deux fois.</string>
     <string name="exchanges_footer_history">Les soldes d’une plateforme entrent dans la valeur du portefeuille où elle est connectée. Le prix d’achat vient de l’historique des transactions de la plateforme\u00A0; ce qui n’y figure pas est estimé au prix du jour d’arrivée. Les pièces aussi enregistrées comme achats sont comptées deux fois.</string>
     <string name="connected_read_only">Connectée · lecture seule</string>
@@ -418,7 +418,7 @@
         <item quantity="many">Encore %1$d de positions dans des wallets non ajoutés à un portefeuille.</item>
         <item quantity="other">Encore %1$d positions dans des wallets non ajoutés à un portefeuille.</item>
     </plurals>
-    <string name="staking_footer">Coinfolio ne fait qu’afficher ces positions\u00A0: les pièces ne se placent ou ne se retirent que là où elles se trouvent. Les taux et les récompenses sont communiqués par les plateformes et les réseaux et peuvent changer\u00A0; ceux des pièces que vous avez signalées sont tels que vous les avez saisis.</string>
+    <string name="staking_footer">Capitaro ne fait qu’afficher ces positions\u00A0: les pièces ne se placent ou ne se retirent que là où elles se trouvent. Les taux et les récompenses sont communiqués par les plateformes et les réseaux et peuvent changer\u00A0; ceux des pièces que vous avez signalées sont tels que vous les avez saisis.</string>
     <string name="rewards_title">Historique des récompenses</string>
     <string name="rewards_counted">Sur les %1$d derniers jours, aux prix actuels.</string>
     <string name="rewards_unpriced">Sans prix, non comptées dans la somme\u00A0: %1$s</string>
@@ -449,13 +449,13 @@
     <string name="nfts_closed">Pas encore disponibles\u00A0: %1$s. Les NFT de ces réseaux ne sont pas affichés ici.</string>
     <string name="nfts_evm">Ethereum et réseaux compatibles</string>
     <string name="nfts_more">Tout n’est peut-être pas affiché\u00A0: au plus 200 objets d’une même adresse sont lus à la fois.</string>
-    <string name="nfts_footer">Il n’y a pas de prix ici, et les NFT n’entrent pas dans la valeur du portefeuille\u00A0: il n’existe pas d’estimation gratuite fiable. Les noms, images et descriptions viennent de leurs créateurs. Coinfolio ne les vérifie pas et n’ouvre aucun de leurs liens.</string>
+    <string name="nfts_footer">Il n’y a pas de prix ici, et les NFT n’entrent pas dans la valeur du portefeuille\u00A0: il n’existe pas d’estimation gratuite fiable. Les noms, images et descriptions viennent de leurs créateurs. Capitaro ne les vérifie pas et n’ouvre aucun de leurs liens.</string>
     <string name="nfts_pictures">Afficher les images</string>
     <string name="nfts_pictures_note">Les images sont chargées par le service wsrv.nl (pour Aptos, par les serveurs d’Aptos Labs), et non depuis les sites des créateurs. Le service voit l’adresse IP du téléphone et l’adresse de l’image. Les images des objets mis de côté ne se chargent pas d’elles-mêmes.</string>
     <string name="nfts_again">Relire</string>
     <string name="nfts_apart">Mis de côté\u00A0: %1$d</string>
     <string name="nfts_apart_title">NFT mis de côté</string>
-    <string name="nfts_apart_note">Ces objets ressemblent à des appâts, ou vous les avez mis de côté. Les appâts sont envoyés à tout le monde pour attirer vers un site frauduleux. Coinfolio en juge d’après le texte et peut se tromper\u00A0: ouvrez un objet pour voir la raison et le remettre dans la galerie.</string>
+    <string name="nfts_apart_note">Ces objets ressemblent à des appâts, ou vous les avez mis de côté. Les appâts sont envoyés à tout le monde pour attirer vers un site frauduleux. Capitaro en juge d’après le texte et peut se tromper\u00A0: ouvrez un objet pour voir la raison et le remettre dans la galerie.</string>
     <string name="nfts_apart_none">Il n’y a rien ici.</string>
     <string name="nft_unnamed">Sans nom</string>
     <string name="nft_gone">Cet objet n’est plus dans la liste. Revenez à la liste des NFT et ouvrez-le à nouveau.</string>
@@ -492,7 +492,7 @@
     <string name="unlocks_daily">Un peu chaque jour</string>
     <string name="unlocks_remind">Me le rappeler la veille</string>
     <string name="unlocks_remind_note">Une notification arrive la veille d’un déblocage d’une pièce de votre portefeuille.</string>
-    <string name="unlocks_remind_refused">Les notifications de Coinfolio sont désactivées dans les paramètres du téléphone. Autorisez-les, sinon les rappels n’arriveront pas.</string>
+    <string name="unlocks_remind_refused">Les notifications de Capitaro sont désactivées dans les paramètres du téléphone. Autorisez-les, sinon les rappels n’arriveront pas.</string>
     <plurals name="unlocks_footer">
         <item quantity="one">Le calendrier compte %1$d pièce. Ce ne sont pas tous les déblocages du marché\u00A0: seuls les calendriers publiés par les projets eux-mêmes y figurent. Dernière vérification\u00A0: %2$s.</item>
         <item quantity="many">Le calendrier compte %1$d de pièces. Ce ne sont pas tous les déblocages du marché\u00A0: seuls les calendriers publiés par les projets eux-mêmes y figurent. Dernière vérification\u00A0: %2$s.</item>
@@ -557,7 +557,7 @@
     <string name="own_stake_add">Signaler un staking</string>
     <string name="own_stake_edit">Modifier le signalement</string>
     <string name="own_stake_title">Staking %1$s</string>
-    <string name="own_stake_note">Pour les pièces déjà dans le portefeuille, mais stakées là où Coinfolio ne le voit pas. Ce signalement ne change pas la valeur du portefeuille.</string>
+    <string name="own_stake_note">Pour les pièces déjà dans le portefeuille, mais stakées là où Capitaro ne le voit pas. Ce signalement ne change pas la valeur du portefeuille.</string>
     <string name="own_stake_amount">Quantité en staking (%1$s)</string>
     <string name="own_stake_place">Où\u00A0: wallet ou service</string>
     <string name="own_stake_rate" formatted="false">Taux,\u00A0% par an (facultatif)</string>
@@ -572,9 +572,9 @@
     <string name="own_stake_no_coins">Il n’y a pas encore de pièces dans le portefeuille. Ajoutez d’abord un achat, une plateforme ou un wallet.</string>
     <string name="own_stake_short">Plus signalé que détenu\u00A0: le portefeuille contient %1$s %2$s</string>
     <string name="coinbase_key_steps">Sur Coinbase\u00A0: portail développeur CDP (portal.cdp.coinbase.com) → API Keys → Create API key. Autorisations\u00A0: «\u00A0View\u00A0» uniquement. Une clé Ed25519 (par défaut) ou ECDSA convient. Collez l’ID de la clé (ou son nom pour ECDSA) et le secret en entier\u00A0; pour ECDSA, avec les lignes BEGIN et END.</string>
-    <string name="kraken_key_steps">Sur Kraken\u00A0: Paramètres → API → Créer une clé API (Create API key). Autorisations\u00A0: «\u00A0Query Funds\u00A0» uniquement. Collez l’API Key et la Private Key en entier. Mieux vaut créer une clé distincte pour Coinfolio.</string>
+    <string name="kraken_key_steps">Sur Kraken\u00A0: Paramètres → API → Créer une clé API (Create API key). Autorisations\u00A0: «\u00A0Query Funds\u00A0» uniquement. Collez l’API Key et la Private Key en entier. Mieux vaut créer une clé distincte pour Capitaro.</string>
     <string name="binance_key_steps">Sur Binance\u00A0: Profil → Gestion des API → Créer une API (générée par le système). Ne laissez activé que «\u00A0Activer la lecture\u00A0» (Enable Reading).</string>
-    <string name="read_only_key_only">Coinfolio n’acceptera pas une clé permettant de trader ou de retirer des fonds.</string>
+    <string name="read_only_key_only">Capitaro n’acceptera pas une clé permettant de trader ou de retirer des fonds.</string>
     <string name="connect">Connecter</string>
     <string name="checking_key">Vérification de la clé…</string>
     <string name="keys_not_kept">Les clés ne sont pas conservées quand l’écran est recréé\u00A0: collez-les à nouveau.</string>
@@ -603,16 +603,16 @@
     <string name="connect_step_paste">Revenez ici, touchez «\u00A0%1$s\u00A0» et collez ce que vous avez copié.</string>
     <string name="connect_app_open">Touchez «\u00A0%1$s\u00A0»\u00A0: l’application du wallet s’ouvre.</string>
     <string name="connect_app_agree">Confirmez-y la connexion. Seule l’adresse est transmise\u00A0: il n’y a rien à signer.</string>
-    <string name="connect_app_back">Revenez ici\u00A0: Coinfolio trouve les pièces à cette adresse et les affiche.</string>
+    <string name="connect_app_back">Revenez ici\u00A0: Capitaro trouve les pièces à cette adresse et les affiche.</string>
     <string name="connect_trezor_agree">Connectez votre Trezor au téléphone et autorisez Trezor Suite à transmettre les clés publiques de vos comptes. Elles montrent les pièces et ne permettent pas de les dépenser.</string>
-    <string name="connect_accounts_back">Revenez ici\u00A0: Coinfolio trouve les pièces de ces comptes et les affiche.</string>
+    <string name="connect_accounts_back">Revenez ici\u00A0: Capitaro trouve les pièces de ces comptes et les affiche.</string>
     <string name="connect_accounts_agree">Choisissez-y les comptes et confirmez la connexion. Seules les adresses sont transmises\u00A0: il n’y a rien à signer.</string>
     <string name="connect_code_open">Touchez «\u00A0%1$s\u00A0»\u00A0: un code pour le wallet apparaît.</string>
     <string name="connect_code_take">Scannez-le avec l’application %1$s. Si elle est sur ce téléphone, copiez le lien sous le code et collez-le dans l’application.</string>
-    <string name="accounts_told">%1$s transmet les adresses d’Ethereum et des huit réseaux qui les partagent, ainsi que celles de Solana et de Tron s’il y en a. Ajoutez Bitcoin et les autres pièces à la main. Le wallet peut afficher la liste d’autorisations habituelle de WalletConnect\u00A0: Coinfolio n’envoie aucune demande de signature et met fin à la connexion dès qu’il a les adresses.</string>
+    <string name="accounts_told">%1$s transmet les adresses d’Ethereum et des huit réseaux qui les partagent, ainsi que celles de Solana et de Tron s’il y en a. Ajoutez Bitcoin et les autres pièces à la main. Le wallet peut afficher la liste d’autorisations habituelle de WalletConnect\u00A0: Capitaro n’envoie aucune demande de signature et met fin à la connexion dès qu’il a les adresses.</string>
     <string name="relay_unreachable">Le serveur WalletConnect n’a pas répondu. Vérifiez la connexion internet et réessayez, ou ajoutez l’adresse à la main.</string>
     <string name="trezor_tells">Trezor Suite transmet les premiers comptes Bitcoin, Litecoin et Ethereum, avec les réseaux qui partagent les adresses d’Ethereum. Ajoutez les autres comptes et pièces à la main.</string>
-    <string name="app_link_taken">Une autre application de ce téléphone ouvre aussi les liens de Coinfolio\u00A0: elle pourrait voir les clés de vos comptes. Supprimez-la ou ajoutez les comptes à la main.</string>
+    <string name="app_link_taken">Une autre application de ce téléphone ouvre aussi les liens de Capitaro\u00A0: elle pourrait voir les clés de vos comptes. Supprimez-la ou ajoutez les comptes à la main.</string>
     <string name="app_tells_one">L’application %1$s ne transmet que son adresse %2$s. Ajoutez à la main les adresses des autres réseaux\u00A0: dans le wallet, touchez «\u00A0Recevoir\u00A0», choisissez un réseau et copiez l’adresse.</string>
     <string name="connect_address_of">Connecter l’adresse %1$s</string>
     <string name="connect_by_qr">Afficher un QR code</string>
@@ -630,8 +630,8 @@
     <string name="add_address_how">Comment ajouter l’adresse\u00A0?</string>
     <string name="add_through_app">Via l’application %1$s</string>
     <string name="connect_safety">Sécurité</string>
-    <string name="connect_never">Coinfolio ne demande jamais de phrase secrète de récupération ni de clés privées, ne signe aucune transaction et ne peut pas déplacer vos pièces.</string>
-    <string name="only_added_addresses">Seules les adresses que vous ajoutez sont connectées, et non le wallet entier\u00A0: Coinfolio ne voit pas ses autres comptes.</string>
+    <string name="connect_never">Capitaro ne demande jamais de phrase secrète de récupération ni de clés privées, ne signe aucune transaction et ne peut pas déplacer vos pièces.</string>
+    <string name="only_added_addresses">Seules les adresses que vous ajoutez sont connectées, et non le wallet entier\u00A0: Capitaro ne voit pas ses autres comptes.</string>
     <string name="add_address_where">Où ajouter l’adresse\u00A0?</string>
     <string name="new_wallet">Nouveau wallet</string>
     <string name="new_wallet_of">Nouveau\u00A0: %1$s</string>
@@ -667,9 +667,9 @@
         <item quantity="many">%1$d d’adresses du wallet et leurs derniers soldes seront supprimés de ce téléphone. Le wallet lui-même et ses pièces ne sont pas touchés.</item>
         <item quantity="other">%1$d adresses du wallet et leurs derniers soldes seront supprimés de ce téléphone. Le wallet lui-même et ses pièces ne sont pas touchés.</item>
     </plurals>
-    <string name="hardware_wallets_intro">Choisissez un wallet pour le connecter. L’appareil lui-même, sa phrase secrète de récupération et ses clés ne sont pas nécessaires\u00A0: Coinfolio lit seulement des adresses publiques.</string>
-    <string name="wallet_apps_intro">Choisissez un wallet pour le connecter. Ni phrase secrète de récupération ni clés ne sont nécessaires\u00A0: Coinfolio lit seulement des adresses publiques.</string>
-    <string name="wallets_how_read">Coinfolio lit les soldes de vingt réseaux (Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet et neuf réseaux Ethereum) auprès de leurs nœuds publics, directement depuis ce téléphone. Sur les réseaux Ethereum et Starknet, il voit les jetons des plus grandes pièces\u00A0: un jeton rare peut ne pas apparaître. Les adresses sont conservées uniquement sur ce téléphone.</string>
+    <string name="hardware_wallets_intro">Choisissez un wallet pour le connecter. L’appareil lui-même, sa phrase secrète de récupération et ses clés ne sont pas nécessaires\u00A0: Capitaro lit seulement des adresses publiques.</string>
+    <string name="wallet_apps_intro">Choisissez un wallet pour le connecter. Ni phrase secrète de récupération ni clés ne sont nécessaires\u00A0: Capitaro lit seulement des adresses publiques.</string>
+    <string name="wallets_how_read">Capitaro lit les soldes de vingt réseaux (Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet et neuf réseaux Ethereum) auprès de leurs nœuds publics, directement depuis ce téléphone. Sur les réseaux Ethereum et Starknet, il voit les jetons des plus grandes pièces\u00A0: un jeton rare peut ne pas apparaître. Les adresses sont conservées uniquement sur ce téléphone.</string>
     <string name="account">compte</string>
     <plurals name="account_addresses">
         <item quantity="one">compte, %1$d adresse</item>
@@ -704,19 +704,19 @@
     <string name="follow">Suivre</string>
     <string name="address_hint">Adresse ou clé de compte (xpub)</string>
     <string name="address_name_hint">Nom, si vous voulez</string>
-    <string name="follow_address_steps">Collez une adresse publique\u00A0: Coinfolio reconnaît seul son réseau. Sont acceptés Bitcoin, Ethereum (la même adresse sert pour Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea et zkSync), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (une seule adresse du compte suffit), Sui, Aptos et Starknet. Pour Bitcoin et Litecoin, la clé du compte (xpub, ypub, zpub) est préférable\u00A0: elle montre toutes les adresses d’un coup et ne permet rien de dépenser.</string>
-    <string name="never_secret">Ne saisissez jamais de phrase secrète de récupération ni de clé privée\u00A0: qui les connaît possède le wallet. Coinfolio ne les acceptera pas.</string>
+    <string name="follow_address_steps">Collez une adresse publique\u00A0: Capitaro reconnaît seul son réseau. Sont acceptés Bitcoin, Ethereum (la même adresse sert pour Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea et zkSync), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (une seule adresse du compte suffit), Sui, Aptos et Starknet. Pour Bitcoin et Litecoin, la clé du compte (xpub, ypub, zpub) est préférable\u00A0: elle montre toutes les adresses d’un coup et ne permet rien de dépenser.</string>
+    <string name="never_secret">Ne saisissez jamais de phrase secrète de récupération ni de clé privée\u00A0: qui les connaît possède le wallet. Capitaro ne les acceptera pas.</string>
     <string name="address_not_kept">Collez à nouveau l’adresse\u00A0: le contenu de ce champ n’est pas conservé quand l’écran est recréé.</string>
     <string name="refused_empty">Collez une adresse.</string>
     <string name="refused_secret_words">Ceci est une phrase secrète de récupération, pas une adresse\u00A0: qui la connaît possède le wallet. Le champ a été effacé. Supprimez aussi la phrase du presse-papiers.</string>
     <string name="refused_private_key">Ceci est une clé privée, pas une adresse\u00A0: qui la connaît possède le wallet. Le champ a été effacé. Supprimez aussi la clé du presse-papiers.</string>
-    <string name="refused_extended_key">Coinfolio ne lit pas ce type de clé de compte. Les clés des comptes ordinaires Bitcoin (xpub, ypub, zpub) et Litecoin (Ltub, Mtub) sont acceptées. Pour Dogecoin et le multisig, ajoutez les adresses une par une.</string>
+    <string name="refused_extended_key">Capitaro ne lit pas ce type de clé de compte. Les clés des comptes ordinaires Bitcoin (xpub, ypub, zpub) et Litecoin (Ltub, Mtub) sont acceptées. Pour Dogecoin et le multisig, ajoutez les adresses une par une.</string>
     <string name="refused_test_network">Ceci est une adresse d’un réseau de test\u00A0: ses pièces ne valent rien.</string>
     <string name="refused_hidden">Ceci est une adresse Litecoin masquée (MWEB)\u00A0: seul son propriétaire en voit le solde. Collez une adresse ordinaire\u00A0: elle commence par ltc1, L ou M.</string>
     <string name="refused_checksum">L’adresse contient une faute de frappe\u00A0: la somme de contrôle ne correspond pas.</string>
     <string name="which_network">Sur quel réseau est cette adresse\u00A0?</string>
     <string name="which_network_note">Les adresses Sui, Aptos et Starknet s’écrivent ainsi, et une clé privée a exactement la même forme. Si vous avez copié une clé, touchez «\u00A0Annuler\u00A0» et supprimez-la du presse-papiers.</string>
-    <string name="refused_unknown">Ce n’est pas l’adresse d’un réseau lu par Coinfolio.</string>
+    <string name="refused_unknown">Ce n’est pas l’adresse d’un réseau lu par Capitaro.</string>
     <string name="already_followed">Cette adresse est déjà ajoutée\u00A0: wallet «\u00A0%1$s\u00A0».</string>
     <plurals name="address_name_too_long">
         <item quantity="one">Le nom ne peut pas dépasser %1$d caractère.</item>
@@ -760,7 +760,7 @@
     <string name="privacy_policy_full">Politique de confidentialité</string>
     <string name="feedback">Avis et suggestions</string>
     <string name="feedback_summary">Écrire au développeur</string>
-    <string name="feedback_subject">Coinfolio\u00A0: avis</string>
+    <string name="feedback_subject">Capitaro\u00A0: avis</string>
     <string name="feedback_prompt">Écrivez ici ce qui s’est passé ou ce qui pourrait être amélioré.</string>
     <string name="feedback_phone">Téléphone\u00A0: %1$s</string>
     <string name="feedback_no_mail">Aucune application de messagerie sur ce téléphone. Écrivez à\u00A0: %1$s</string>
@@ -1056,7 +1056,7 @@
     <string name="do_export">Exporter</string>
     <string name="export_sealed">Copie protégée par mot de passe</string>
     <string name="export_sealed_about">Copie protégée\u00A0: le même JSON, mais chiffré</string>
-    <string name="export_sealed_message">Le fichier sera chiffré\u00A0: sans le mot de passe, rien ne peut y être lu. Vous pouvez le garder dans le cloud ou vous l’envoyer. Il s’ouvre avec «\u00A0Importer un JSON\u00A0» sur tout téléphone équipé de Coinfolio.</string>
+    <string name="export_sealed_message">Le fichier sera chiffré\u00A0: sans le mot de passe, rien ne peut y être lu. Vous pouvez le garder dans le cloud ou vous l’envoyer. Il s’ouvre avec «\u00A0Importer un JSON\u00A0» sur tout téléphone équipé de Capitaro.</string>
     <string name="backup_password">Mot de passe</string>
     <string name="backup_password_new">Nouveau mot de passe (%1$d caractères min.)</string>
     <string name="backup_password_again">Une fois encore</string>
@@ -1175,7 +1175,7 @@
     <string name="alert_set">Créer</string>
     <string name="alert_level_wrong">Indiquez le seuil par un nombre positif.</string>
     <string name="alerts_too_many">50 alertes au maximum\u00A0: supprimez celles qui sont inutiles.</string>
-    <string name="alerts_not_permitted">Les notifications de Coinfolio sont désactivées\u00A0: les alertes ne sont pas vérifiées. Autorisez-les dans les paramètres Android.</string>
+    <string name="alerts_not_permitted">Les notifications de Capitaro sont désactivées\u00A0: les alertes ne sont pas vérifiées. Autorisez-les dans les paramètres Android.</string>
     <string name="alerts_none">Aucune alerte pour l’instant. Une alerte de prix se crée sur la page d’une pièce\u00A0: «\u00A0Opération\u00A0» → «\u00A0Alerte de prix\u00A0».</string>
     <string name="alerts_note">Les alertes sont conservées et vérifiées sur ce téléphone uniquement. Touchez une alerte pour la supprimer.</string>
     <string name="alert_move_row">%1$s\u00A0: ±%2$s en 24 h</string>
@@ -1186,7 +1186,7 @@
     <string name="alert_remove">Supprimer l’alerte\u00A0?</string>
     <string name="summary_24h">Résumé sur 24 h</string>
     <string name="portfolio_caps">PORTEFEUILLE</string>
-    <string name="open_and_sign_in">Ouvrez Coinfolio et connectez-vous</string>
+    <string name="open_and_sign_in">Ouvrez Capitaro et connectez-vous</string>
     <string name="no_valuation_lower">pas d’évaluation</string>
     <string name="change_24h_no_data">24 h\u00A0: aucune donnée</string>
     <string name="change_24h">"%1$s  en 24 h"</string>
@@ -1238,7 +1238,7 @@
     <string name="do_sign_out">Se déconnecter</string>
     <string name="delete_account">Supprimer le compte et toutes les données</string>
     <string name="delete_account_title">Suppression du compte</string>
-    <string name="delete_account_what">Seront supprimés définitivement\u00A0: le compte %1$s, tous les portefeuilles et écritures dans le cloud, ainsi que tout ce que Coinfolio conserve sur ce téléphone\u00A0: clés des plateformes, adresses, réglages, copies locales. L’application se fermera ensuite.</string>
+    <string name="delete_account_what">Seront supprimés définitivement\u00A0: le compte %1$s, tous les portefeuilles et écritures dans le cloud, ainsi que tout ce que Capitaro conserve sur ce téléphone\u00A0: clés des plateformes, adresses, réglages, copies locales. L’application se fermera ensuite.</string>
     <string name="delete_account_backup">Pour garder votre portefeuille, enregistrez d’abord une copie dans un fichier\u00A0: «\u00A0Enregistrer une copie\u00A0».</string>
     <string name="delete_confirm_word">SUPPRIMER</string>
     <string name="delete_confirm_label">Saisissez %1$s</string>
@@ -1437,7 +1437,7 @@
     <string name="exchange_kraken_not_read_only">La clé Kraken autorise plus que la consultation\u00A0: trading, retraits, dépôts ou Earn. Créez une clé avec la seule autorisation «\u00A0Query Funds\u00A0».</string>
     <string name="exchange_kraken_key_refused">Kraken n’a pas accepté la clé. Vérifiez l’API Key et la Private Key\u00A0: il faut une clé avec l’autorisation «\u00A0Query Funds\u00A0».</string>
     <string name="exchange_kraken_key_format">La Private Key de Kraken n’est pas reconnue. Collez-la en entier, telle que Kraken l’a affichée.</string>
-    <string name="exchange_kraken_nonce">Kraken a refusé la requête (Invalid nonce)\u00A0: la clé semble être aussi utilisée par un autre programme. Créez une clé distincte pour Coinfolio.</string>
+    <string name="exchange_kraken_nonce">Kraken a refusé la requête (Invalid nonce)\u00A0: la clé semble être aussi utilisée par un autre programme. Créez une clé distincte pour Capitaro.</string>
     <string name="exchange_okx_not_read_only">Cette clé OKX autorise plus que la lecture. Créez une clé avec la seule autorisation «\u00A0Lecture\u00A0» (Read).</string>
     <string name="exchange_fill_key">Remplissez tous les champs de la clé.</string>
     <string name="exchange_not_connected">%1$s n’est pas connectée.</string>
@@ -1569,7 +1569,7 @@
     <string name="settings_lock_off">L’application s’ouvre sans protection</string>
     <string name="lock_section">Ouverture de l’application</string>
     <string name="lock_switch">Ouvrir par empreinte ou code du téléphone</string>
-    <string name="lock_note">Coinfolio ne s’ouvre qu’après l’empreinte, le visage ou le code avec lesquels vous déverrouillez votre téléphone. C’est Android qui les vérifie\u00A0: l’application ne les voit ni ne les conserve.</string>
+    <string name="lock_note">Capitaro ne s’ouvre qu’après l’empreinte, le visage ou le code avec lesquels vous déverrouillez votre téléphone. C’est Android qui les vérifie\u00A0: l’application ne les voit ni ne les conserve.</string>
     <string name="lock_impossible">Ce téléphone n’a pas de verrouillage d’écran\u00A0: impossible de reconnaître son propriétaire. Définissez un code PIN, un schéma ou une empreinte dans les paramètres du téléphone.</string>
     <string name="lock_phone_settings">Ouvrir les paramètres du téléphone</string>
     <string name="lock_after">Verrouiller après avoir quitté l’application</string>
@@ -1583,18 +1583,18 @@
     <string name="lock_reason_off">Désactiver le verrouillage de l’application</string>
     <string name="privacy_section">Ce que les autres voient</string>
     <string name="no_pictures_switch">Bloquer les captures d’écran</string>
-    <string name="no_pictures_note">Coinfolio ne peut être ni capturé ni enregistré, et la liste des applications récentes ne montre pas vos données. La fenêtre de la clé d’une plateforme est toujours protégée ainsi.</string>
+    <string name="no_pictures_note">Capitaro ne peut être ni capturé ni enregistré, et la liste des applications récentes ne montre pas vos données. La fenêtre de la clé d’une plateforme est toujours protégée ainsi.</string>
     <string name="hide_outside_switch">Masquer les montants hors de l’application</string>
     <string name="hide_outside_note">Le widget et les notifications n’affichent que des pourcentages.</string>
     <string name="protection_section">Comment c’est protégé</string>
     <string name="keys_encrypted">Les clés des plateformes et la liste des wallets sont conservées chiffrées sur le téléphone (AES-256).</string>
     <string name="key_in_hardware">La clé de chiffrement est dans la partie protégée du processeur\u00A0; même l’application ne peut pas la lire.</string>
     <string name="key_in_android">La clé de chiffrement est dans le magasin de clés Android\u00A0; même l’application ne peut pas la lire.</string>
-    <string name="build_developer">L’application est signée par le développeur de Coinfolio\u00A0: personne ne l’a modifiée.</string>
+    <string name="build_developer">L’application est signée par le développeur de Capitaro\u00A0: personne ne l’a modifiée.</string>
     <string name="build_store">L’application a été installée depuis Google Play, qui a vérifié sa signature.</string>
     <string name="build_test">Ceci est une version de test, pas destinée à un usage courant.</string>
-    <string name="build_unknown">Cette application n’a pas été signée par le développeur de Coinfolio. Elle a pu être modifiée\u00A0: désinstallez-la et réinstallez-la depuis une source fiable.</string>
-    <string name="never_asked">Coinfolio ne demande jamais de phrase secrète de récupération ni de clés privées et ne signe rien. Quiconque les réclame au nom de Coinfolio est un escroc.</string>
+    <string name="build_unknown">Cette application n’a pas été signée par le développeur de Capitaro. Elle a pu être modifiée\u00A0: désinstallez-la et réinstallez-la depuis une source fiable.</string>
+    <string name="never_asked">Capitaro ne demande jamais de phrase secrète de récupération ni de clés privées et ne signe rien. Quiconque les réclame au nom de Capitaro est un escroc.</string>
     <string name="data_section">Où vont vos données</string>
     <string name="data_cloud">Cloud Google Firebase</string>
     <string name="data_cloud_note">E-mail de connexion, achats, opérations et noms des portefeuilles, pour les ouvrir sur un autre téléphone. Les règles de la base ne les ouvrent qu’à votre compte.</string>
@@ -1605,7 +1605,7 @@
     <string name="data_nfts">Images des NFT</string>
     <string name="data_nfts_note">Seulement si vous les avez activées\u00A0: l’adresse de l’image est envoyée au service wsrv.nl, ou pour Aptos aux serveurs d’Aptos Labs.</string>
     <string name="data_unlocks">Calendrier des déblocages</string>
-    <string name="data_unlocks_note">Le téléphone récupère sur le site de Coinfolio (GitHub Pages) un fichier de calendriers, le même pour tous. Le site n’apprend pas quelles pièces vous avez.</string>
+    <string name="data_unlocks_note">Le téléphone récupère sur le site de Capitaro (GitHub Pages) un fichier de calendriers, le même pour tous. Le site n’apprend pas quelles pièces vous avez.</string>
     <string name="data_prices">Services de prix</string>
     <string name="data_prices_note">Uniquement la liste des pièces et des devises, sans quantités ni montants.</string>
     <string name="data_reports">Rapports de plantage et statistiques</string>

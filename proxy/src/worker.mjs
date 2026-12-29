@@ -1,5 +1,5 @@
 /**
- * Coinfolio's price proxy, a Cloudflare Worker: the app asks it instead of CoinGecko, and it asks CoinGecko about a
+ * Capitaro's price proxy, a Cloudflare Worker: the app asks it instead of CoinGecko, and it asks CoinGecko about a
  * coin at most once a minute per place it keeps rows in, however many phones ask.
  *
  * GET /v1/markets?ids=bitcoin,ethereum answers like CoinGecko's /coins/markets?vs_currency=usd: a JSON array with one

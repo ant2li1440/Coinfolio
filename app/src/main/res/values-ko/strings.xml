@@ -70,7 +70,7 @@
     <string name="usage_stats_note">이 기능을 켜면 어떤 화면을 열었는지가 Google Analytics for Firebase로 전송됩니다. portfolio나 settings 같은 화면 이름만 보내며, 매수 추가가 어떻게 끝났는지(저장했는지, 양식을 닫았는지와 어느 입력란에서였는지)도 보냅니다. 금액, 코인, 날짜, 포트폴리오, 주소는 보내지 않습니다. 이와 함께 Google은 휴대전화 모델, Android 및 앱 버전, 언어, 네트워크로 확인한 국가와 도시, 앱 설치 ID를 받습니다. 광고 ID는 수집하지 않습니다. 꺼져 있는 동안에는 아무것도 수집하지 않으며, 끄면 휴대전화에 수집된 데이터가 삭제되고 설치 ID가 재설정됩니다.</string>
     <string name="to_portfolio">포트폴리오로</string>
     <string name="notifications_refused">알림이 꺼져 있습니다</string>
-    <string name="notifications_refused_note">Android에서 앱의 알림 표시를 허용하지 않았습니다. 휴대전화 설정에서 켤 수 있습니다: 애플리케이션 → Coinfolio → 알림.</string>
+    <string name="notifications_refused_note">Android에서 앱의 알림 표시를 허용하지 않았습니다. 휴대전화 설정에서 켤 수 있습니다: 애플리케이션 → Capitaro → 알림.</string>
     <string name="understood">확인</string>
     <string name="personal_account">개인 계정</string>
     <string name="sign_out">로그아웃</string>
@@ -334,7 +334,7 @@
     <string name="prices_credit">가격 및 내역: 데이터 제공 CoinGecko(coingecko.com), Binance, Coinbase, OKX.</string>
     <string name="refresh_quotes">시세 새로고침</string>
     <string name="price_history">가격 내역</string>
-    <string name="exchanges_intro">읽기 전용 연결입니다. Coinfolio는 잔고를 볼 수 있고 Binance와 OKX에서는 거래, 입금, 출금 내역도 볼 수 있지만, 거래하거나 이체하거나 자금을 출금할 수는 없습니다. 키는 이 휴대전화에만 암호화되어 저장되며, 클라우드와 백업에는 저장되지 않습니다.</string>
+    <string name="exchanges_intro">읽기 전용 연결입니다. Capitaro는 잔고를 볼 수 있고 Binance와 OKX에서는 거래, 입금, 출금 내역도 볼 수 있지만, 거래하거나 이체하거나 자금을 출금할 수는 없습니다. 키는 이 휴대전화에만 암호화되어 저장되며, 클라우드와 백업에는 저장되지 않습니다.</string>
     <string name="exchanges_footer">거래소 잔고는 해당 거래소를 연결한 포트폴리오의 평가액에 포함됩니다. 이 코인은 매수가를 알 수 없어 «투자금»과 손익에는 포함되지 않습니다. 같은 코인을 매수로도 기록했다면 두 번 계산됩니다.</string>
     <string name="exchanges_footer_history">거래소 잔고는 해당 거래소를 연결한 포트폴리오의 평가액에 포함됩니다. 매수가는 거래소의 거래 내역에서 가져오며, 내역에 없는 부분은 들어온 날의 가격으로 추정합니다. 같은 코인을 매수로도 기록했다면 두 번 계산됩니다.</string>
     <string name="connected_read_only">연결됨 · 읽기 전용</string>
@@ -400,7 +400,7 @@
     <plurals name="staking_uncounted">
         <item quantity="other">포트폴리오에 추가하지 않은 지갑에 포지션 %1$d개가 더 있습니다.</item>
     </plurals>
-    <string name="staking_footer">Coinfolio는 이 포지션을 보여 주기만 합니다. 코인을 넣거나 빼는 것은 코인이 있는 곳에서만 할 수 있습니다. 이율과 보상은 거래소와 네트워크가 알려 주는 값이며 달라질 수 있습니다. 직접 표시한 코인의 값은 입력한 그대로입니다.</string>
+    <string name="staking_footer">Capitaro는 이 포지션을 보여 주기만 합니다. 코인을 넣거나 빼는 것은 코인이 있는 곳에서만 할 수 있습니다. 이율과 보상은 거래소와 네트워크가 알려 주는 값이며 달라질 수 있습니다. 직접 표시한 코인의 값은 입력한 그대로입니다.</string>
     <string name="rewards_title">보상 내역</string>
     <string name="rewards_counted">최근 %1$d일, 현재 가격 기준.</string>
     <string name="rewards_unpriced">가격이 없어 합계에서 제외: %1$s</string>
@@ -427,13 +427,13 @@
     <string name="nfts_closed">아직 지원 안 됨: %1$s. 이 네트워크의 NFT는 여기에 표시되지 않습니다.</string>
     <string name="nfts_evm">Ethereum 및 호환 네트워크</string>
     <string name="nfts_more">표시되지 않은 항목이 있을 수 있습니다. 한 번에 주소당 최대 200개까지 읽습니다.</string>
-    <string name="nfts_footer">가격은 표시하지 않으며 NFT는 포트폴리오 평가액에 포함되지 않습니다. 믿을 수 있는 무료 평가 방법이 없기 때문입니다. 이름, 그림, 설명은 제작자가 만든 것입니다. Coinfolio는 이를 검증하지 않으며 그 안의 링크를 열지 않습니다.</string>
+    <string name="nfts_footer">가격은 표시하지 않으며 NFT는 포트폴리오 평가액에 포함되지 않습니다. 믿을 수 있는 무료 평가 방법이 없기 때문입니다. 이름, 그림, 설명은 제작자가 만든 것입니다. Capitaro는 이를 검증하지 않으며 그 안의 링크를 열지 않습니다.</string>
     <string name="nfts_pictures">그림 표시</string>
     <string name="nfts_pictures_note">그림은 제작자의 사이트가 아니라 wsrv.nl 서비스(Aptos는 Aptos Labs 서버)에서 불러옵니다. 이 서비스는 휴대전화의 IP 주소와 그림의 주소를 알 수 있습니다. 보류한 항목의 그림은 자동으로 불러오지 않습니다.</string>
     <string name="nfts_again">다시 읽기</string>
     <string name="nfts_apart">보류: %1$d</string>
     <string name="nfts_apart_title">보류한 NFT</string>
-    <string name="nfts_apart_note">이 항목들은 미끼로 보이거나 직접 보류한 것입니다. 미끼는 사기 사이트로 유인하려고 불특정 다수에게 보내는 것입니다. Coinfolio는 텍스트를 보고 판단하므로 틀릴 수 있습니다. 항목을 열어 이유를 확인하고 갤러리로 되돌릴 수 있습니다.</string>
+    <string name="nfts_apart_note">이 항목들은 미끼로 보이거나 직접 보류한 것입니다. 미끼는 사기 사이트로 유인하려고 불특정 다수에게 보내는 것입니다. Capitaro는 텍스트를 보고 판단하므로 틀릴 수 있습니다. 항목을 열어 이유를 확인하고 갤러리로 되돌릴 수 있습니다.</string>
     <string name="nfts_apart_none">항목이 없습니다.</string>
     <string name="nft_unnamed">이름 없음</string>
     <string name="nft_gone">이 항목은 지금 목록에 없습니다. NFT 목록으로 돌아가 다시 여세요.</string>
@@ -470,7 +470,7 @@
     <string name="unlocks_daily">매일 조금씩</string>
     <string name="unlocks_remind">전날 알림 받기</string>
     <string name="unlocks_remind_note">포트폴리오에 있는 코인의 언락 하루 전에 알림이 옵니다.</string>
-    <string name="unlocks_remind_refused">휴대전화 설정에서 Coinfolio 알림이 꺼져 있습니다. 알림을 허용하지 않으면 미리 알림이 오지 않습니다.</string>
+    <string name="unlocks_remind_refused">휴대전화 설정에서 Capitaro 알림이 꺼져 있습니다. 알림을 허용하지 않으면 미리 알림이 오지 않습니다.</string>
     <plurals name="unlocks_footer">
         <item quantity="other">캘린더에 코인 %1$d개가 있습니다. 시장의 모든 언락은 아니며, 프로젝트가 직접 공개한 일정만 담았습니다. 마지막 확인: %2$s.</item>
     </plurals>
@@ -529,7 +529,7 @@
     <string name="own_stake_add">스테이킹으로 표시</string>
     <string name="own_stake_edit">표시 수정</string>
     <string name="own_stake_title">%1$s 스테이킹</string>
-    <string name="own_stake_note">이미 포트폴리오에 있지만 Coinfolio가 확인할 수 없는 곳에 스테이킹한 코인을 위한 기능입니다. 표시해도 포트폴리오 평가액은 변하지 않습니다.</string>
+    <string name="own_stake_note">이미 포트폴리오에 있지만 Capitaro가 확인할 수 없는 곳에 스테이킹한 코인을 위한 기능입니다. 표시해도 포트폴리오 평가액은 변하지 않습니다.</string>
     <string name="own_stake_amount">스테이킹 중인 %1$s 수량</string>
     <string name="own_stake_place">장소: 지갑 또는 서비스</string>
     <string name="own_stake_rate" formatted="false">이율, 연 % (선택)</string>
@@ -544,9 +544,9 @@
     <string name="own_stake_no_coins">포트폴리오에 아직 코인이 없습니다. 먼저 매수, 거래소 또는 지갑을 추가하세요.</string>
     <string name="own_stake_short">보유량보다 많이 표시됨: 포트폴리오 보유량 %1$s %2$s</string>
     <string name="coinbase_key_steps">Coinbase에서: CDP 개발자 포털(portal.cdp.coinbase.com) → API Keys → Create API key. 권한은 «View»만 선택하세요. Ed25519 키(기본값) 또는 ECDSA 키를 사용할 수 있습니다. 키 ID(ECDSA는 키 이름)와 시크릿 전체를 붙여 넣으세요. ECDSA는 BEGIN 줄과 END 줄까지 포함해야 합니다.</string>
-    <string name="kraken_key_steps">Kraken에서: 설정(Settings) → API → API 키 만들기(Create API key). 권한은 «Query Funds»(자금 조회)만 선택하세요. API Key와 Private Key 전체를 붙여 넣으세요. Coinfolio용 키를 따로 만드는 것이 가장 좋습니다.</string>
+    <string name="kraken_key_steps">Kraken에서: 설정(Settings) → API → API 키 만들기(Create API key). 권한은 «Query Funds»(자금 조회)만 선택하세요. API Key와 Private Key 전체를 붙여 넣으세요. Capitaro용 키를 따로 만드는 것이 가장 좋습니다.</string>
     <string name="binance_key_steps">Binance에서: 프로필(Profile) → API 관리(API Management) → API 생성(Create API, 시스템 생성). «읽기 활성화»(Enable Reading)만 켜 두세요.</string>
-    <string name="read_only_key_only">거래나 출금 권한이 있는 키는 Coinfolio에서 받지 않습니다.</string>
+    <string name="read_only_key_only">거래나 출금 권한이 있는 키는 Capitaro에서 받지 않습니다.</string>
     <string name="connect">연결</string>
     <string name="checking_key">키를 확인하는 중…</string>
     <string name="keys_not_kept">화면이 다시 만들어지면 키는 저장되지 않습니다. 다시 붙여 넣으세요.</string>
@@ -575,16 +575,16 @@
     <string name="connect_step_paste">여기로 돌아와 «%1$s» 버튼을 누르고 복사한 내용을 붙여 넣으세요.</string>
     <string name="connect_app_open">«%1$s» 버튼을 누르면 지갑 앱이 열립니다.</string>
     <string name="connect_app_agree">지갑 앱에서 연결을 승인하세요. 주소만 전달되며 서명할 것은 없습니다.</string>
-    <string name="connect_app_back">여기로 돌아오면 Coinfolio가 이 주소의 코인을 자동으로 찾아 보여 줍니다.</string>
+    <string name="connect_app_back">여기로 돌아오면 Capitaro가 이 주소의 코인을 자동으로 찾아 보여 줍니다.</string>
     <string name="connect_trezor_agree">Trezor를 휴대전화에 연결하고 Trezor Suite에서 계정의 공개 키 전달을 허용하세요. 공개 키로는 코인을 볼 수만 있고 쓸 수는 없습니다.</string>
-    <string name="connect_accounts_back">여기로 돌아오면 Coinfolio가 이 계정들의 코인을 자동으로 찾아 보여 줍니다.</string>
+    <string name="connect_accounts_back">여기로 돌아오면 Capitaro가 이 계정들의 코인을 자동으로 찾아 보여 줍니다.</string>
     <string name="connect_accounts_agree">지갑 앱에서 계정을 선택하고 연결을 승인하세요. 주소만 전달되며 서명할 것은 없습니다.</string>
     <string name="connect_code_open">«%1$s» 버튼을 누르면 지갑용 코드가 표시됩니다.</string>
     <string name="connect_code_take">%1$s 앱으로 코드를 스캔하세요. 앱이 이 휴대전화에 있다면 코드 아래의 링크를 복사해 앱에 붙여 넣으세요.</string>
-    <string name="accounts_told">%1$s에서는 Ethereum 및 호환 네트워크 여덟 곳의 주소와, 있는 경우 Solana와 Tron 주소를 전달합니다. Bitcoin과 다른 코인은 직접 추가하세요. 지갑에 WalletConnect의 일반 권한 목록이 표시될 수 있습니다. Coinfolio는 서명 요청을 보내지 않으며 주소를 받는 즉시 연결을 끊습니다.</string>
+    <string name="accounts_told">%1$s에서는 Ethereum 및 호환 네트워크 여덟 곳의 주소와, 있는 경우 Solana와 Tron 주소를 전달합니다. Bitcoin과 다른 코인은 직접 추가하세요. 지갑에 WalletConnect의 일반 권한 목록이 표시될 수 있습니다. Capitaro는 서명 요청을 보내지 않으며 주소를 받는 즉시 연결을 끊습니다.</string>
     <string name="relay_unreachable">WalletConnect 서버가 응답하지 않습니다. 인터넷을 확인하고 다시 시도하거나 주소를 직접 추가하세요.</string>
     <string name="trezor_tells">Trezor Suite는 첫 번째 Bitcoin, Litecoin, Ethereum 계정(Ethereum과 주소가 같은 네트워크 포함)을 전달합니다. 다른 계정과 코인은 직접 추가하세요.</string>
-    <string name="app_link_taken">이 휴대전화의 다른 앱도 Coinfolio 링크를 열 수 있어 계정 키를 볼 수 있습니다. 해당 앱을 삭제하거나 계정을 직접 추가하세요.</string>
+    <string name="app_link_taken">이 휴대전화의 다른 앱도 Capitaro 링크를 열 수 있어 계정 키를 볼 수 있습니다. 해당 앱을 삭제하거나 계정을 직접 추가하세요.</string>
     <string name="app_tells_one">%1$s 앱은 %2$s 주소만 전달합니다. 다른 네트워크의 주소는 직접 추가하세요. 지갑에서 «받기»를 누르고 네트워크를 선택한 뒤 주소를 복사하세요.</string>
     <string name="connect_address_of">%1$s 주소 연결</string>
     <string name="connect_by_qr">QR 코드 표시</string>
@@ -602,8 +602,8 @@
     <string name="add_address_how">주소를 어떻게 추가할까요?</string>
     <string name="add_through_app">%1$s 앱으로</string>
     <string name="connect_safety">안전</string>
-    <string name="connect_never">Coinfolio는 시드 문구나 개인 키를 절대 요청하지 않으며, 트랜잭션에 서명하지 않고 코인을 움직일 수 없습니다.</string>
-    <string name="only_added_addresses">지갑 전체가 아니라 추가한 주소만 연결됩니다. Coinfolio는 지갑의 다른 계정을 볼 수 없습니다.</string>
+    <string name="connect_never">Capitaro는 시드 문구나 개인 키를 절대 요청하지 않으며, 트랜잭션에 서명하지 않고 코인을 움직일 수 없습니다.</string>
+    <string name="only_added_addresses">지갑 전체가 아니라 추가한 주소만 연결됩니다. Capitaro는 지갑의 다른 계정을 볼 수 없습니다.</string>
     <string name="add_address_where">주소를 어디에 추가할까요?</string>
     <string name="new_wallet">새 지갑</string>
     <string name="new_wallet_of">새 지갑: %1$s</string>
@@ -637,9 +637,9 @@
     <plurals name="disconnect_wallet_message">
         <item quantity="other">지갑의 주소 %1$d개와 마지막 잔고가 이 휴대전화에서 삭제됩니다. 지갑 자체와 코인에는 영향이 없습니다.</item>
     </plurals>
-    <string name="hardware_wallets_intro">연결할 지갑을 선택하세요. 기기 자체, 시드 문구, 키는 필요하지 않습니다. Coinfolio는 공개 주소만 읽습니다.</string>
-    <string name="wallet_apps_intro">연결할 지갑을 선택하세요. 시드 문구와 키는 필요하지 않습니다. Coinfolio는 공개 주소만 읽습니다.</string>
-    <string name="wallets_how_read">Coinfolio는 Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet과 Ethereum 계열 아홉 곳을 합친 20개 네트워크의 잔고를 각 공개 노드에서 휴대전화로 직접 읽습니다. Ethereum 계열과 Starknet에서는 주요 코인의 토큰이 보이며, 드문 토큰은 표시되지 않을 수 있습니다. 주소는 이 휴대전화에만 저장됩니다.</string>
+    <string name="hardware_wallets_intro">연결할 지갑을 선택하세요. 기기 자체, 시드 문구, 키는 필요하지 않습니다. Capitaro는 공개 주소만 읽습니다.</string>
+    <string name="wallet_apps_intro">연결할 지갑을 선택하세요. 시드 문구와 키는 필요하지 않습니다. Capitaro는 공개 주소만 읽습니다.</string>
+    <string name="wallets_how_read">Capitaro는 Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet과 Ethereum 계열 아홉 곳을 합친 20개 네트워크의 잔고를 각 공개 노드에서 휴대전화로 직접 읽습니다. Ethereum 계열과 Starknet에서는 주요 코인의 토큰이 보이며, 드문 토큰은 표시되지 않을 수 있습니다. 주소는 이 휴대전화에만 저장됩니다.</string>
     <string name="account">계정</string>
     <plurals name="account_addresses">
         <item quantity="other">계정, 주소 %1$d개</item>
@@ -670,19 +670,19 @@
     <string name="follow">추적</string>
     <string name="address_hint">주소 또는 계정 키(xpub)</string>
     <string name="address_name_hint">이름 (선택)</string>
-    <string name="follow_address_steps">공개 주소를 붙여 넣으면 Coinfolio가 네트워크를 자동으로 알아냅니다. Bitcoin, Ethereum(Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea, zkSync도 같은 주소), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano(계정의 주소 하나면 충분), Sui, Aptos, Starknet을 지원합니다. Bitcoin과 Litecoin은 계정 키(xpub, ypub, zpub)가 더 좋습니다. 모든 주소가 한 번에 보이며 이 키로는 아무것도 쓸 수 없습니다.</string>
-    <string name="never_secret">시드 문구나 개인 키는 절대 입력하지 마세요. 이를 아는 사람이 지갑의 주인이 됩니다. Coinfolio는 이를 받지 않습니다.</string>
+    <string name="follow_address_steps">공개 주소를 붙여 넣으면 Capitaro가 네트워크를 자동으로 알아냅니다. Bitcoin, Ethereum(Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea, zkSync도 같은 주소), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano(계정의 주소 하나면 충분), Sui, Aptos, Starknet을 지원합니다. Bitcoin과 Litecoin은 계정 키(xpub, ypub, zpub)가 더 좋습니다. 모든 주소가 한 번에 보이며 이 키로는 아무것도 쓸 수 없습니다.</string>
+    <string name="never_secret">시드 문구나 개인 키는 절대 입력하지 마세요. 이를 아는 사람이 지갑의 주인이 됩니다. Capitaro는 이를 받지 않습니다.</string>
     <string name="address_not_kept">주소를 다시 붙여 넣으세요. 화면이 다시 만들어지면 이 입력란의 내용은 저장되지 않습니다.</string>
     <string name="refused_empty">주소를 붙여 넣으세요.</string>
     <string name="refused_secret_words">주소가 아니라 시드 문구입니다. 이를 아는 사람이 지갑의 주인이 됩니다. 입력란은 지웠습니다. 클립보드에서도 시드 문구를 지우세요.</string>
     <string name="refused_private_key">주소가 아니라 개인 키입니다. 이를 아는 사람이 지갑의 주인이 됩니다. 입력란은 지웠습니다. 클립보드에서도 키를 지우세요.</string>
-    <string name="refused_extended_key">Coinfolio는 이 종류의 계정 키를 읽지 않습니다. 일반 Bitcoin(xpub, ypub, zpub) 및 Litecoin(Ltub, Mtub) 계정의 키를 사용할 수 있습니다. Dogecoin과 다중 서명은 주소를 하나씩 추가하세요.</string>
+    <string name="refused_extended_key">Capitaro는 이 종류의 계정 키를 읽지 않습니다. 일반 Bitcoin(xpub, ypub, zpub) 및 Litecoin(Ltub, Mtub) 계정의 키를 사용할 수 있습니다. Dogecoin과 다중 서명은 주소를 하나씩 추가하세요.</string>
     <string name="refused_test_network">테스트 네트워크 주소입니다. 이 네트워크의 코인은 가치가 없습니다.</string>
     <string name="refused_hidden">숨김 Litecoin 주소(MWEB)입니다. 잔고는 소유자만 볼 수 있습니다. ltc1, L 또는 M으로 시작하는 일반 주소를 붙여 넣으세요.</string>
     <string name="refused_checksum">주소에 오타가 있습니다. 체크섬이 일치하지 않습니다.</string>
     <string name="which_network">어느 네트워크의 주소인가요?</string>
     <string name="which_network_note">Sui, Aptos, Starknet의 주소는 이런 형식이며, 개인 키도 똑같이 생겼습니다. 키를 복사했다면 «취소»를 누르고 클립보드에서 키를 지우세요.</string>
-    <string name="refused_unknown">Coinfolio가 읽는 네트워크의 주소가 아닙니다.</string>
+    <string name="refused_unknown">Capitaro가 읽는 네트워크의 주소가 아닙니다.</string>
     <string name="already_followed">이미 추가된 주소입니다: «%1$s» 지갑.</string>
     <plurals name="address_name_too_long">
         <item quantity="other">이름은 최대 %1$d자입니다.</item>
@@ -722,7 +722,7 @@
     <string name="privacy_policy_full">개인정보처리방침</string>
     <string name="feedback">의견 및 제안</string>
     <string name="feedback_summary">개발자에게 이메일 보내기</string>
-    <string name="feedback_subject">Coinfolio: 의견</string>
+    <string name="feedback_subject">Capitaro: 의견</string>
     <string name="feedback_prompt">무슨 일이 있었는지, 또는 개선할 점을 여기에 적어 주세요.</string>
     <string name="feedback_phone">휴대전화: %1$s</string>
     <string name="feedback_no_mail">휴대전화에 이메일 앱이 없습니다. 다음 주소로 보내 주세요: %1$s</string>
@@ -1018,7 +1018,7 @@
     <string name="do_export">내보내기</string>
     <string name="export_sealed">암호 보호 사본</string>
     <string name="export_sealed_about">암호 보호 사본 — 같은 JSON을 암호화</string>
-    <string name="export_sealed_message">파일이 암호화되어 암호 없이는 아무것도 읽을 수 없습니다. 클라우드에 보관하거나 자신에게 보낼 수 있습니다. Coinfolio가 있는 모든 휴대전화에서 «JSON 가져오기»로 열 수 있습니다.</string>
+    <string name="export_sealed_message">파일이 암호화되어 암호 없이는 아무것도 읽을 수 없습니다. 클라우드에 보관하거나 자신에게 보낼 수 있습니다. Capitaro가 있는 모든 휴대전화에서 «JSON 가져오기»로 열 수 있습니다.</string>
     <string name="backup_password">암호</string>
     <string name="backup_password_new">새 암호 (%1$d자 이상)</string>
     <string name="backup_password_again">암호 확인</string>
@@ -1133,7 +1133,7 @@
     <string name="alert_set">설정하기</string>
     <string name="alert_level_wrong">기준값을 양수로 입력하세요.</string>
     <string name="alerts_too_many">맞춤 알림은 최대 50개입니다. 필요 없는 알림을 삭제하세요.</string>
-    <string name="alerts_not_permitted">Coinfolio의 알림이 꺼져 있어 맞춤 알림을 확인하지 않습니다. Android 설정에서 허용하세요.</string>
+    <string name="alerts_not_permitted">Capitaro의 알림이 꺼져 있어 맞춤 알림을 확인하지 않습니다. Android 설정에서 허용하세요.</string>
     <string name="alerts_none">아직 맞춤 알림이 없습니다. 가격 알림은 코인 페이지에서 설정합니다: «거래» → «가격 알림 설정».</string>
     <string name="alerts_note">맞춤 알림은 이 휴대전화에만 저장되고 여기에서만 확인됩니다. 삭제하려면 알림을 누르세요.</string>
     <string name="alert_move_row">%1$s: 24시간 ±%2$s</string>
@@ -1144,7 +1144,7 @@
     <string name="alert_remove">알림을 삭제할까요?</string>
     <string name="summary_24h">일일 요약</string>
     <string name="portfolio_caps">포트폴리오</string>
-    <string name="open_and_sign_in">Coinfolio를 열고 로그인하세요</string>
+    <string name="open_and_sign_in">Capitaro를 열고 로그인하세요</string>
     <string name="no_valuation_lower">평가 없음</string>
     <string name="change_24h_no_data">24시간 — 데이터 없음</string>
     <string name="change_24h">"%1$s  24시간"</string>
@@ -1196,7 +1196,7 @@
     <string name="do_sign_out">로그아웃</string>
     <string name="delete_account">계정 및 모든 데이터 삭제</string>
     <string name="delete_account_title">계정 삭제</string>
-    <string name="delete_account_what">다음 항목이 영구 삭제됩니다: %1$s 계정, 클라우드의 모든 포트폴리오와 기록, 그리고 Coinfolio가 이 휴대전화에 보관하는 모든 것(거래소 키, 주소, 설정, 로컬 사본). 삭제 후 앱이 종료됩니다.</string>
+    <string name="delete_account_what">다음 항목이 영구 삭제됩니다: %1$s 계정, 클라우드의 모든 포트폴리오와 기록, 그리고 Capitaro가 이 휴대전화에 보관하는 모든 것(거래소 키, 주소, 설정, 로컬 사본). 삭제 후 앱이 종료됩니다.</string>
     <string name="delete_account_backup">포트폴리오를 보관하려면 먼저 «사본 저장»으로 파일에 저장하세요.</string>
     <string name="delete_confirm_word">삭제</string>
     <string name="delete_confirm_label">%1$s 입력</string>
@@ -1395,7 +1395,7 @@
     <string name="exchange_kraken_not_read_only">이 Kraken 키는 보기 외에 거래, 출금, 입금 또는 Earn 권한도 허용합니다. «Query Funds» 권한만 있는 키를 만드세요.</string>
     <string name="exchange_kraken_key_refused">Kraken에서 키를 거부했습니다. API Key와 Private Key를 확인하세요. «Query Funds» 권한이 있는 키가 필요합니다.</string>
     <string name="exchange_kraken_key_format">Kraken의 Private Key를 인식할 수 없습니다. Kraken에 표시된 그대로 전체를 붙여 넣으세요.</string>
-    <string name="exchange_kraken_nonce">Kraken에서 요청을 거부했습니다(Invalid nonce). 다른 프로그램에서도 이 키를 사용하는 것 같습니다. Coinfolio용 키를 따로 만드세요.</string>
+    <string name="exchange_kraken_nonce">Kraken에서 요청을 거부했습니다(Invalid nonce). 다른 프로그램에서도 이 키를 사용하는 것 같습니다. Capitaro용 키를 따로 만드세요.</string>
     <string name="exchange_okx_not_read_only">이 OKX 키는 읽기 외의 권한도 허용합니다. «읽기»(Read) 권한만 있는 키를 만드세요.</string>
     <string name="exchange_fill_key">키의 모든 입력란을 채우세요.</string>
     <string name="exchange_not_connected">%1$s 연결이 되어 있지 않습니다.</string>
@@ -1525,7 +1525,7 @@
     <string name="settings_lock_off">잠금 없이 앱이 열림</string>
     <string name="lock_section">앱 열기</string>
     <string name="lock_switch">지문 또는 휴대전화 PIN으로 열기</string>
-    <string name="lock_note">휴대전화 잠금 해제에 쓰는 지문, 얼굴 또는 PIN을 입력해야 Coinfolio가 열립니다. 확인은 Android가 직접 하며, 앱은 이를 보거나 저장하지 않습니다.</string>
+    <string name="lock_note">휴대전화 잠금 해제에 쓰는 지문, 얼굴 또는 PIN을 입력해야 Capitaro가 열립니다. 확인은 Android가 직접 하며, 앱은 이를 보거나 저장하지 않습니다.</string>
     <string name="lock_impossible">이 휴대전화에는 화면 잠금이 없어 소유자를 확인할 수 없습니다. 휴대전화 설정에서 PIN, 패턴 또는 지문을 설정하세요.</string>
     <string name="lock_phone_settings">휴대전화 설정 열기</string>
     <string name="lock_after">앱을 벗어난 후 잠금</string>
@@ -1539,18 +1539,18 @@
     <string name="lock_reason_off">앱 잠금 끄기</string>
     <string name="privacy_section">다른 사람에게 보이는 정보</string>
     <string name="no_pictures_switch">화면 캡처 차단</string>
-    <string name="no_pictures_note">Coinfolio 화면은 캡처하거나 녹화할 수 없으며, 최근 앱 목록에도 데이터가 보이지 않습니다. 거래소 키 입력 창은 항상 이렇게 보호됩니다.</string>
+    <string name="no_pictures_note">Capitaro 화면은 캡처하거나 녹화할 수 없으며, 최근 앱 목록에도 데이터가 보이지 않습니다. 거래소 키 입력 창은 항상 이렇게 보호됩니다.</string>
     <string name="hide_outside_switch">앱 밖에서 금액 숨기기</string>
     <string name="hide_outside_note">위젯과 알림에는 퍼센트만 표시됩니다.</string>
     <string name="protection_section">보호 방식</string>
     <string name="keys_encrypted">거래소 키와 지갑 목록은 휴대전화에 암호화되어(AES-256) 저장됩니다.</string>
     <string name="key_in_hardware">암호화 키는 프로세서의 보호 영역에 있으며, 앱 자체도 읽을 수 없습니다.</string>
     <string name="key_in_android">암호화 키는 Android 키 저장소에 있으며, 앱 자체도 읽을 수 없습니다.</string>
-    <string name="build_developer">Coinfolio 개발자가 서명한 앱입니다. 누구도 변경하지 않았습니다.</string>
+    <string name="build_developer">Capitaro 개발자가 서명한 앱입니다. 누구도 변경하지 않았습니다.</string>
     <string name="build_store">Google Play에서 설치한 앱이며, 스토어에서 서명을 확인했습니다.</string>
     <string name="build_test">일반 사용용이 아닌 테스트용 빌드입니다.</string>
-    <string name="build_unknown">이 앱은 Coinfolio 개발자가 서명하지 않았습니다. 변조되었을 수 있으니 삭제한 후 신뢰할 수 있는 곳에서 다시 설치하세요.</string>
-    <string name="never_asked">Coinfolio는 시드 문구나 개인 키를 절대 묻지 않으며 어떤 것에도 서명하지 않습니다. Coinfolio의 이름으로 이를 요구하면 사기입니다.</string>
+    <string name="build_unknown">이 앱은 Capitaro 개발자가 서명하지 않았습니다. 변조되었을 수 있으니 삭제한 후 신뢰할 수 있는 곳에서 다시 설치하세요.</string>
+    <string name="never_asked">Capitaro는 시드 문구나 개인 키를 절대 묻지 않으며 어떤 것에도 서명하지 않습니다. Capitaro의 이름으로 이를 요구하면 사기입니다.</string>
     <string name="data_section">데이터가 전송되는 곳</string>
     <string name="data_cloud">Google Firebase 클라우드</string>
     <string name="data_cloud_note">로그인 이메일, 매수, 거래 내역, 포트폴리오 이름: 다른 휴대전화에서 열 수 있도록 저장합니다. 데이터베이스 규칙에 따라 내 계정만 열 수 있습니다.</string>
@@ -1561,7 +1561,7 @@
     <string name="data_nfts">NFT 그림</string>
     <string name="data_nfts_note">직접 켠 경우에만 그림 주소가 wsrv.nl 서비스로, Aptos는 Aptos Labs 서버로 전송됩니다.</string>
     <string name="data_unlocks">언락 캘린더</string>
-    <string name="data_unlocks_note">휴대전화가 Coinfolio 사이트(GitHub Pages)에서 모두에게 동일한 일정 파일을 가져옵니다. 사이트는 어떤 코인을 보유했는지 알 수 없습니다.</string>
+    <string name="data_unlocks_note">휴대전화가 Capitaro 사이트(GitHub Pages)에서 모두에게 동일한 일정 파일을 가져옵니다. 사이트는 어떤 코인을 보유했는지 알 수 없습니다.</string>
     <string name="data_prices">가격 서비스</string>
     <string name="data_prices_note">코인과 통화 목록만 보내며, 수량이나 금액은 보내지 않습니다.</string>
     <string name="data_reports">오류 보고서 및 사용 통계</string>

@@ -230,7 +230,7 @@ class ExchangeConnectFieldsTest {
         val said = listOf(
             "На Bybit: Профиль → API → Создать новый ключ → Системный ключ API. " +
                 "Разрешения: «Только чтение» (Read-Only). Отметьте и «Earn», если храните монеты в Earn.",
-            "Ключ с правом торговли или вывода Coinfolio не примет.",
+            "Ключ с правом торговли или вывода Capitaro не примет.",
             "API Key",
             "Secret Key",
         )
@@ -252,7 +252,7 @@ class ExchangeConnectFieldsTest {
             "На Coinbase: портал разработчика CDP (portal.cdp.coinbase.com) → API Keys → Create API key. " +
                 "Разрешения: только «View». Подходит ключ Ed25519 (по умолчанию) или ECDSA. " +
                 "Вставьте ID ключа (или его имя у ECDSA) и секрет целиком; у ECDSA — со строками BEGIN и END.",
-            "Ключ с правом торговли или вывода Coinfolio не примет.",
+            "Ключ с правом торговли или вывода Capitaro не примет.",
             "API Key ID",
             "API Key Secret",
         )
@@ -277,8 +277,8 @@ class ExchangeConnectFieldsTest {
         val said = listOf(
             "На Kraken: Настройки → API → Создать ключ API (Create API key). Разрешения: только «Query Funds» " +
                 "(просмотр средств). Вставьте API Key и Private Key целиком. " +
-                "Для Coinfolio лучше создать отдельный ключ.",
-            "Ключ с правом торговли или вывода Coinfolio не примет.",
+                "Для Capitaro лучше создать отдельный ключ.",
+            "Ключ с правом торговли или вывода Capitaro не примет.",
             "API Key",
             "Private Key",
         )
@@ -402,7 +402,7 @@ class ExchangeConnectFieldsTest {
         assertEquals("Connect OKX", UiDialogs.title(form))
         val said = listOf(
             "On OKX: Profile → API → Create API key. Permissions: only “Read”. Set a passphrase and save the key.",
-            "Coinfolio will not accept a key that can trade or withdraw.",
+            "Capitaro will not accept a key that can trade or withdraw.",
             "API Key",
             "Secret Key",
             "Passphrase",

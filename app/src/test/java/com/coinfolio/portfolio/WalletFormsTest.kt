@@ -33,7 +33,7 @@ class WalletFormsTest : WalletsTestBase() {
         assertEquals(listOf("1", "2", "3"), steps.filterIndexed { index, _ -> index % 2 == 0 })
         assertEquals("Откройте приложение MetaMask и выберите нужный счёт.", steps[1])
         val safety = shown.drop(shown.indexOf("БЕЗОПАСНОСТЬ") + 1)
-        assertTrue(safety[0].startsWith("Coinfolio никогда не просит секретную фразу и приватные ключи"))
+        assertTrue(safety[0].startsWith("Capitaro никогда не просит секретную фразу и приватные ключи"))
         assertTrue(safety[1].startsWith("Подключаются только добавленные адреса, а не весь кошелёк"))
         assertFalse("None is connected", shown.contains("ПОДКЛЮЧЕНЫ"))
 

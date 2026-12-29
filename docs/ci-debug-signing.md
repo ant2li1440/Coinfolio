@@ -1,4 +1,4 @@
-# Постоянная подпись debug APK Coinfolio
+# Постоянная подпись debug APK Capitaro
 
 GitHub Actions использует один и тот же ключ из GitHub Secrets. Проверка в конце
 сборки сравнивает SHA‑1 и SHA‑256 итогового APK с сертификатом ключа. Если ключ

@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The row at the top of the home page («Coinfolio», the open portfolio's name that switches portfolios and the
+ * The row at the top of the home page («Capitaro», the open portfolio's name that switches portfolios and the
  * theme switch), whole and pixel for pixel as the screen shows it: with a short and a long portfolio name, on a
  * usual phone and on a narrower page. In the light and dark themes (the switch shows the sun or the moon) and in
  * English. Each is recorded in home-brand/, so the row can be drawn another way (by Compose) and shown to look the
@@ -166,7 +166,7 @@ class HomeBrandLookTest {
 
         const val NOW = 1_770_000_000_000L
 
-        /** A name longer than the room beside «Coinfolio». */
+        /** A name longer than the room beside «Capitaro». */
         const val LONG = "Долгосрочные накопления на пенсию"
 
         val SCENES = listOf(

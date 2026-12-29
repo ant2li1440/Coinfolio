@@ -70,7 +70,7 @@
     <string name="usage_stats_note">Açarsanız Firebase için Google Analytics’e hangi ekranların açıldığı bildirilir: yalnızca ekranın adı (örneğin portfolio veya settings) ve alış eklemenin nasıl sonuçlandığı: kaydedildi mi, yoksa form mu kapatıldı ve hangi alanda. Tutar, coin, tarih, portföy veya adres gönderilmez. Bununla birlikte Google telefon modelini, Android ve uygulama sürümlerini, dili, ağdan anlaşılan ülkeyi ve şehri ve uygulamanın kurulum kimliğini alır. Reklam kimliği toplanmaz. Kapalıyken hiçbir şey toplanmaz; kapattığınızda telefonda toplananlar silinir ve kurulum kimliği sıfırlanır.</string>
     <string name="to_portfolio">Portföye dön</string>
     <string name="notifications_refused">Bildirimler kapalı</string>
-    <string name="notifications_refused_note">Android, uygulamanın bildirim göstermesine izin vermedi. Telefon ayarlarından açabilirsiniz: Uygulamalar → Coinfolio → Bildirimler.</string>
+    <string name="notifications_refused_note">Android, uygulamanın bildirim göstermesine izin vermedi. Telefon ayarlarından açabilirsiniz: Uygulamalar → Capitaro → Bildirimler.</string>
     <string name="understood">Anladım</string>
     <string name="personal_account">Kişisel hesap</string>
     <string name="sign_out">Hesaptan çık</string>
@@ -340,7 +340,7 @@
     <string name="prices_credit">Fiyatlar ve geçmiş: veriler CoinGecko (coingecko.com) ile Binance, Coinbase ve OKX tarafından sağlanır.</string>
     <string name="refresh_quotes">Fiyatları yenile</string>
     <string name="price_history">Fiyat geçmişi</string>
-    <string name="exchanges_intro">Salt okuma bağlantısı: Coinfolio bakiyeleri, Binance ve OKX’te ayrıca işlemleri, para yatırma ve çekme hareketlerini görür; ancak alım satım yapamaz, para transfer edemez veya çekemez. Anahtarlar yalnızca bu telefonda şifreli olarak saklanır; bulutta ve yedekte yer almaz.</string>
+    <string name="exchanges_intro">Salt okuma bağlantısı: Capitaro bakiyeleri, Binance ve OKX’te ayrıca işlemleri, para yatırma ve çekme hareketlerini görür; ancak alım satım yapamaz, para transfer edemez veya çekemez. Anahtarlar yalnızca bu telefonda şifreli olarak saklanır; bulutta ve yedekte yer almaz.</string>
     <string name="exchanges_footer">Borsanın bakiyeleri, bağlandığı portföyün değerine dahildir. Bu coinlerin alış fiyatı bilinmediğinden “Yatırılan” tutarına ve sonuca girmezler. Aynı coinler alış olarak da kayıtlıysa iki kez sayılır.</string>
     <string name="exchanges_footer_history">Borsanın bakiyeleri, bağlandığı portföyün değerine dahildir. Uygulama alış fiyatını borsanın işlem geçmişinden alır, geçmişte olmayanı ise geldiği günün fiyatıyla tahmin eder. Aynı coinler alış olarak da kayıtlıysa iki kez sayılır.</string>
     <string name="connected_read_only">Bağlı · salt okuma</string>
@@ -409,7 +409,7 @@
         <item quantity="one">%1$d pozisyon daha portföye eklenmemiş cüzdanlarda.</item>
         <item quantity="other">%1$d pozisyon daha portföye eklenmemiş cüzdanlarda.</item>
     </plurals>
-    <string name="staking_footer">Coinfolio bu pozisyonları yalnızca gösterir: coinler ancak bulundukları yerden yatırılır veya çekilir. Oranları ve ödülleri borsalar ve ağlar bildirir, bunlar değişebilir; sizin işaretlediğiniz coinlerde ise yazdığınız gibidir.</string>
+    <string name="staking_footer">Capitaro bu pozisyonları yalnızca gösterir: coinler ancak bulundukları yerden yatırılır veya çekilir. Oranları ve ödülleri borsalar ve ağlar bildirir, bunlar değişebilir; sizin işaretlediğiniz coinlerde ise yazdığınız gibidir.</string>
     <string name="rewards_title">Ödül geçmişi</string>
     <string name="rewards_counted">Son %1$d gün, güncel fiyatlarla.</string>
     <string name="rewards_unpriced">Fiyatı olmadığı için toplama girmeyenler: %1$s</string>
@@ -438,13 +438,13 @@
     <string name="nfts_closed">Henüz kullanılamıyor: %1$s. Bu ağlardaki NFT’ler burada gösterilmiyor.</string>
     <string name="nfts_evm">Ethereum ve uyumlu ağlar</string>
     <string name="nfts_more">Hepsi gösterilmiyor olabilir: bir adresten tek seferde en fazla 200 öğe okunur.</string>
-    <string name="nfts_footer">Burada fiyat yoktur ve NFT’ler portföy değerine dahil edilmez: onlar için güvenilir ücretsiz bir değerleme yoktur. Adlar, görseller ve açıklamalar yaratıcılarına aittir. Coinfolio bunları doğrulamaz ve içlerindeki bağlantıları açmaz.</string>
+    <string name="nfts_footer">Burada fiyat yoktur ve NFT’ler portföy değerine dahil edilmez: onlar için güvenilir ücretsiz bir değerleme yoktur. Adlar, görseller ve açıklamalar yaratıcılarına aittir. Capitaro bunları doğrulamaz ve içlerindeki bağlantıları açmaz.</string>
     <string name="nfts_pictures">Görselleri göster</string>
     <string name="nfts_pictures_note">Görseller, yaratıcıların sitelerinden değil, wsrv.nl hizmeti (Aptos için Aptos Labs sunucuları) tarafından yüklenir. Hizmet, telefonun IP adresini ve görselin adresini görür. Ayrılan öğelerin görselleri kendiliğinden yüklenmez.</string>
     <string name="nfts_again">Yeniden oku</string>
     <string name="nfts_apart">Ayrılanlar: %1$d</string>
     <string name="nfts_apart_title">Ayrılan NFT’ler</string>
-    <string name="nfts_apart_note">Bu öğeler tuzağa benziyor ya da onları siz ayırdınız. Tuzaklar, dolandırıcılık sitesine çekmek için herkese gönderilir. Coinfolio metne bakarak karar verir ve yanılabilir: nedenini görmek ve öğeyi galeriye döndürmek için açın.</string>
+    <string name="nfts_apart_note">Bu öğeler tuzağa benziyor ya da onları siz ayırdınız. Tuzaklar, dolandırıcılık sitesine çekmek için herkese gönderilir. Capitaro metne bakarak karar verir ve yanılabilir: nedenini görmek ve öğeyi galeriye döndürmek için açın.</string>
     <string name="nfts_apart_none">Burada bir şey yok.</string>
     <string name="nft_unnamed">Adsız</string>
     <string name="nft_gone">Bu öğe şu anda listede yok. NFT listesine dönüp yeniden açın.</string>
@@ -481,7 +481,7 @@
     <string name="unlocks_daily">Her gün azar azar</string>
     <string name="unlocks_remind">Bir gün önce hatırlat</string>
     <string name="unlocks_remind_note">Portföyünüzdeki bir coinin kilit açılışından bir gün önce bildirim gelir.</string>
-    <string name="unlocks_remind_refused">Coinfolio bildirimleri telefon ayarlarında kapalı. İzin verin, yoksa hatırlatmalar gelmez.</string>
+    <string name="unlocks_remind_refused">Capitaro bildirimleri telefon ayarlarında kapalı. İzin verin, yoksa hatırlatmalar gelmez.</string>
     <plurals name="unlocks_footer">
         <item quantity="one">Takvimde %1$d coin var. Bunlar piyasadaki tüm kilit açılışları değildir: yalnızca projelerin kendi yayımladığı takvimler yer alır. Son kontrol: %2$s.</item>
         <item quantity="other">Takvimde %1$d coin var. Bunlar piyasadaki tüm kilit açılışları değildir: yalnızca projelerin kendi yayımladığı takvimler yer alır. Son kontrol: %2$s.</item>
@@ -543,7 +543,7 @@
     <string name="own_stake_add">Staking olarak işaretle</string>
     <string name="own_stake_edit">İşareti düzenle</string>
     <string name="own_stake_title">%1$s staking</string>
-    <string name="own_stake_note">Portföyde zaten bulunan, ancak Coinfolio’nun görmediği bir yerde stake edilmiş coinler içindir. İşaret portföy değerini değiştirmez.</string>
+    <string name="own_stake_note">Portföyde zaten bulunan, ancak Capitaro’nun görmediği bir yerde stake edilmiş coinler içindir. İşaret portföy değerini değiştirmez.</string>
     <string name="own_stake_amount">Stake edilen %1$s miktarı</string>
     <string name="own_stake_place">Nerede: cüzdan veya hizmet</string>
     <string name="own_stake_rate" formatted="false">Oran, yıllık % (isteğe bağlı)</string>
@@ -558,9 +558,9 @@
     <string name="own_stake_no_coins">Portföyde henüz coin yok. Önce bir alış, borsa veya cüzdan ekleyin.</string>
     <string name="own_stake_short">Mevcut olandan fazlası işaretli: portföyde %1$s %2$s var</string>
     <string name="coinbase_key_steps">Coinbase’de: CDP geliştirici portalı (portal.cdp.coinbase.com) → API Keys → Create API key. İzinler: yalnızca “View”. Ed25519 (varsayılan) veya ECDSA anahtarı uygundur. Anahtar kimliğini (ECDSA’da adını) ve gizli anahtarın tamamını yapıştırın; ECDSA’da BEGIN ve END satırlarıyla birlikte.</string>
-    <string name="kraken_key_steps">Kraken’de: Ayarlar → API → API anahtarı oluştur (Create API key). İzinler: yalnızca “Query Funds” (bakiye görüntüleme). API Key ve Private Key değerlerini eksiksiz yapıştırın. Coinfolio için ayrı bir anahtar oluşturmanız en iyisidir.</string>
+    <string name="kraken_key_steps">Kraken’de: Ayarlar → API → API anahtarı oluştur (Create API key). İzinler: yalnızca “Query Funds” (bakiye görüntüleme). API Key ve Private Key değerlerini eksiksiz yapıştırın. Capitaro için ayrı bir anahtar oluşturmanız en iyisidir.</string>
     <string name="binance_key_steps">Binance’te: Profil → API Yönetimi → API oluştur (sistem tarafından oluşturulan). Yalnızca “Okumayı etkinleştir” (Enable Reading) açık kalsın.</string>
-    <string name="read_only_key_only">Coinfolio, alım satım veya para çekme yetkisi olan bir anahtarı kabul etmez.</string>
+    <string name="read_only_key_only">Capitaro, alım satım veya para çekme yetkisi olan bir anahtarı kabul etmez.</string>
     <string name="connect">Bağla</string>
     <string name="checking_key">Anahtar kontrol ediliyor…</string>
     <string name="keys_not_kept">Ekran yeniden oluşturulduğunda anahtarlar saklanmaz: bir kez daha yapıştırın.</string>
@@ -589,16 +589,16 @@
     <string name="connect_step_paste">Buraya dönün, “%1$s” düğmesine dokunun ve kopyaladığınızı yapıştırın.</string>
     <string name="connect_app_open">“%1$s” düğmesine dokunun: cüzdan uygulaması açılır.</string>
     <string name="connect_app_agree">Bağlantıyı orada onaylayın. Yalnızca adres paylaşılır: imzalanacak bir şey yoktur.</string>
-    <string name="connect_app_back">Buraya dönün: Coinfolio bu adresteki coinleri kendisi bulup gösterir.</string>
+    <string name="connect_app_back">Buraya dönün: Capitaro bu adresteki coinleri kendisi bulup gösterir.</string>
     <string name="connect_trezor_agree">Trezor’unuzu telefona bağlayın ve Trezor Suite’in hesaplarınızın açık anahtarlarını paylaşmasına izin verin. Bu anahtarlar coinleri gösterir, ama onları harcayamaz.</string>
-    <string name="connect_accounts_back">Buraya dönün: Coinfolio bu hesaplardaki coinleri kendisi bulup gösterir.</string>
+    <string name="connect_accounts_back">Buraya dönün: Capitaro bu hesaplardaki coinleri kendisi bulup gösterir.</string>
     <string name="connect_accounts_agree">Orada hesapları seçin ve bağlantıyı onaylayın. Yalnızca adresler paylaşılır: imzalanacak bir şey yoktur.</string>
     <string name="connect_code_open">“%1$s” düğmesine dokunun: cüzdan için bir kod görünür.</string>
     <string name="connect_code_take">Kodu %1$s uygulamasıyla okutun. Uygulama bu telefondaysa kodun altındaki bağlantıyı kopyalayıp oraya yapıştırın.</string>
-    <string name="accounts_told">%1$s, Ethereum ile aynı adresi kullanan sekiz ağın adreslerini, varsa Solana ve Tron adreslerini de paylaşır. Bitcoin ve diğer coinleri elle ekleyin. Cüzdan, WalletConnect’in olağan izin listesini gösterebilir: Coinfolio imza isteği göndermez ve adresleri alır almaz bağlantıyı sonlandırır.</string>
+    <string name="accounts_told">%1$s, Ethereum ile aynı adresi kullanan sekiz ağın adreslerini, varsa Solana ve Tron adreslerini de paylaşır. Bitcoin ve diğer coinleri elle ekleyin. Cüzdan, WalletConnect’in olağan izin listesini gösterebilir: Capitaro imza isteği göndermez ve adresleri alır almaz bağlantıyı sonlandırır.</string>
     <string name="relay_unreachable">WalletConnect sunucusu yanıt vermedi. İnterneti kontrol edip yeniden deneyin veya adresi elle ekleyin.</string>
     <string name="trezor_tells">Trezor Suite ilk Bitcoin, Litecoin ve Ethereum hesaplarını, Ethereum ile aynı adresi kullanan ağlarla birlikte paylaşır. Diğer hesapları ve coinleri elle ekleyin.</string>
-    <string name="app_link_taken">Bu telefondaki başka bir uygulama da Coinfolio bağlantılarını açıyor: hesaplarınızın anahtarlarını görebilir. O uygulamayı kaldırın veya hesapları elle ekleyin.</string>
+    <string name="app_link_taken">Bu telefondaki başka bir uygulama da Capitaro bağlantılarını açıyor: hesaplarınızın anahtarlarını görebilir. O uygulamayı kaldırın veya hesapları elle ekleyin.</string>
     <string name="app_tells_one">%1$s uygulaması yalnızca %2$s adresini paylaşır. Diğer ağların adreslerini elle ekleyin: cüzdanda “Al” düğmesine dokunun, ağı seçin ve adresi kopyalayın.</string>
     <string name="connect_address_of">%1$s adresini bağla</string>
     <string name="connect_by_qr">QR kod göster</string>
@@ -616,8 +616,8 @@
     <string name="add_address_how">Adres nasıl eklensin?</string>
     <string name="add_through_app">%1$s uygulamasıyla</string>
     <string name="connect_safety">Güvenlik</string>
-    <string name="connect_never">Coinfolio asla kurtarma ifadenizi (seed) veya özel anahtarlarınızı istemez, hiçbir işlem imzalamaz ve coinlerinizi hareket ettiremez.</string>
-    <string name="only_added_addresses">Cüzdanın tamamı değil, yalnızca eklediğiniz adresler bağlanır: Coinfolio cüzdanın diğer hesaplarını görmez.</string>
+    <string name="connect_never">Capitaro asla kurtarma ifadenizi (seed) veya özel anahtarlarınızı istemez, hiçbir işlem imzalamaz ve coinlerinizi hareket ettiremez.</string>
+    <string name="only_added_addresses">Cüzdanın tamamı değil, yalnızca eklediğiniz adresler bağlanır: Capitaro cüzdanın diğer hesaplarını görmez.</string>
     <string name="add_address_where">Adres nereye eklensin?</string>
     <string name="new_wallet">Yeni cüzdan</string>
     <string name="new_wallet_of">Yeni: %1$s</string>
@@ -652,9 +652,9 @@
         <item quantity="one">Cüzdanın %1$d adresi ve son bakiyeleri bu telefondan silinecek. Cüzdanın kendisi ve coinleri bundan etkilenmez.</item>
         <item quantity="other">Cüzdanın %1$d adresi ve son bakiyeleri bu telefondan silinecek. Cüzdanın kendisi ve coinleri bundan etkilenmez.</item>
     </plurals>
-    <string name="hardware_wallets_intro">Bağlamak için bir cüzdan seçin. Cihazın kendisi, kurtarma ifadesi (seed) ve anahtarlar gerekmez: Coinfolio yalnızca herkese açık adresleri okur.</string>
-    <string name="wallet_apps_intro">Bağlamak için bir cüzdan seçin. Kurtarma ifadesi (seed) ve anahtarlar gerekmez: Coinfolio yalnızca herkese açık adresleri okur.</string>
-    <string name="wallets_how_read">Coinfolio yirmi ağın (Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet ve dokuz Ethereum ağı) bakiyelerini doğrudan telefondan, ağların herkese açık düğümlerinden okur. Ethereum ağlarında ve Starknet’te en büyük coinlerin tokenlarını görür: az bilinen bir token görünmeyebilir. Adresler yalnızca bu telefonda saklanır.</string>
+    <string name="hardware_wallets_intro">Bağlamak için bir cüzdan seçin. Cihazın kendisi, kurtarma ifadesi (seed) ve anahtarlar gerekmez: Capitaro yalnızca herkese açık adresleri okur.</string>
+    <string name="wallet_apps_intro">Bağlamak için bir cüzdan seçin. Kurtarma ifadesi (seed) ve anahtarlar gerekmez: Capitaro yalnızca herkese açık adresleri okur.</string>
+    <string name="wallets_how_read">Capitaro yirmi ağın (Bitcoin, Litecoin, Dogecoin, Solana, Tron, XRP, TON, Cardano, Sui, Aptos, Starknet ve dokuz Ethereum ağı) bakiyelerini doğrudan telefondan, ağların herkese açık düğümlerinden okur. Ethereum ağlarında ve Starknet’te en büyük coinlerin tokenlarını görür: az bilinen bir token görünmeyebilir. Adresler yalnızca bu telefonda saklanır.</string>
     <string name="account">hesap</string>
     <plurals name="account_addresses">
         <item quantity="one">hesap, %1$d adres</item>
@@ -687,19 +687,19 @@
     <string name="follow">Takip et</string>
     <string name="address_hint">Adres veya hesap anahtarı (xpub)</string>
     <string name="address_name_hint">Ad (isterseniz)</string>
-    <string name="follow_address_steps">Herkese açık bir adres yapıştırın: Coinfolio ağını kendisi tanır. Bitcoin, Ethereum (aynı adres Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea ve zkSync için de geçerlidir), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (hesabın tek bir adresi yeter), Sui, Aptos ve Starknet uygundur. Bitcoin ve Litecoin için hesap anahtarı (xpub, ypub, zpub) daha iyidir: tüm adresleri birden gösterir ve onunla hiçbir şey harcanamaz.</string>
-    <string name="never_secret">Kurtarma ifadesini (seed) veya özel anahtarı asla girmeyin: bunları bilen cüzdanın sahibi olur. Coinfolio bunları kabul etmez.</string>
+    <string name="follow_address_steps">Herkese açık bir adres yapıştırın: Capitaro ağını kendisi tanır. Bitcoin, Ethereum (aynı adres Arbitrum, Base, BSC, Polygon, Optimism, Avalanche, Linea ve zkSync için de geçerlidir), Solana, Litecoin, Dogecoin, Tron, XRP, TON, Cardano (hesabın tek bir adresi yeter), Sui, Aptos ve Starknet uygundur. Bitcoin ve Litecoin için hesap anahtarı (xpub, ypub, zpub) daha iyidir: tüm adresleri birden gösterir ve onunla hiçbir şey harcanamaz.</string>
+    <string name="never_secret">Kurtarma ifadesini (seed) veya özel anahtarı asla girmeyin: bunları bilen cüzdanın sahibi olur. Capitaro bunları kabul etmez.</string>
     <string name="address_not_kept">Adresi bir kez daha yapıştırın: ekran yeniden oluşturulduğunda bu alana yazılan saklanmaz.</string>
     <string name="refused_empty">Bir adres yapıştırın.</string>
     <string name="refused_secret_words">Bu bir adres değil, kurtarma ifadesi (seed): onu bilen cüzdanın sahibi olur. Alan temizlendi; ifadeyi panodan da silin.</string>
     <string name="refused_private_key">Bu bir adres değil, özel anahtar: onu bilen cüzdanın sahibi olur. Alan temizlendi; anahtarı panodan da silin.</string>
-    <string name="refused_extended_key">Coinfolio bu tür hesap anahtarını okumaz. Olağan Bitcoin (xpub, ypub, zpub) ve Litecoin (Ltub, Mtub) hesaplarının anahtarları uygundur. Dogecoin ve çoklu imza için adresleri tek tek ekleyin.</string>
+    <string name="refused_extended_key">Capitaro bu tür hesap anahtarını okumaz. Olağan Bitcoin (xpub, ypub, zpub) ve Litecoin (Ltub, Mtub) hesaplarının anahtarları uygundur. Dogecoin ve çoklu imza için adresleri tek tek ekleyin.</string>
     <string name="refused_test_network">Bu bir test ağı adresi: oradaki coinlerin hiçbir değeri yoktur.</string>
     <string name="refused_hidden">Bu gizli bir Litecoin adresi (MWEB): bakiyesini yalnızca sahibi görebilir. ltc1, L veya M ile başlayan olağan bir adres yapıştırın.</string>
     <string name="refused_checksum">Adreste yazım hatası var: sağlama toplamı tutmuyor.</string>
     <string name="which_network">Bu adres hangi ağda?</string>
     <string name="which_network_note">Sui, Aptos ve Starknet adresleri bu biçimde yazılır; özel anahtar da tıpatıp aynı görünür. Bir anahtar kopyaladıysanız “İptal” düğmesine dokunun ve anahtarı panodan silin.</string>
-    <string name="refused_unknown">Bu, Coinfolio’nun okuduğu bir ağın adresi değil.</string>
+    <string name="refused_unknown">Bu, Capitaro’nun okuduğu bir ağın adresi değil.</string>
     <string name="already_followed">Bu adres zaten eklenmiş: “%1$s” cüzdanı.</string>
     <plurals name="address_name_too_long">
         <item quantity="one">Ad en fazla %1$d karakter olabilir.</item>
@@ -741,7 +741,7 @@
     <string name="privacy_policy_full">Gizlilik politikası</string>
     <string name="feedback">Görüş ve öneriler</string>
     <string name="feedback_summary">Geliştiriciye e-posta</string>
-    <string name="feedback_subject">Coinfolio: geri bildirim</string>
+    <string name="feedback_subject">Capitaro: geri bildirim</string>
     <string name="feedback_prompt">Ne olduğunu veya neyin daha iyi olabileceğini buraya yazın.</string>
     <string name="feedback_phone">Telefon: %1$s</string>
     <string name="feedback_no_mail">Telefonda e-posta uygulaması yok. Şu adrese yazın: %1$s</string>
@@ -1037,7 +1037,7 @@
     <string name="do_export">Dışa aktar</string>
     <string name="export_sealed">Parola korumalı yedek</string>
     <string name="export_sealed_about">Parola korumalı yedek: aynı JSON, ama şifreli</string>
-    <string name="export_sealed_message">Dosya şifrelenecek: parola olmadan içinde hiçbir şey okunamaz. Onu bulutta saklayabilir veya kendinize gönderebilirsiniz. Coinfolio yüklü herhangi bir telefonda “JSON içe aktar” ile açılır.</string>
+    <string name="export_sealed_message">Dosya şifrelenecek: parola olmadan içinde hiçbir şey okunamaz. Onu bulutta saklayabilir veya kendinize gönderebilirsiniz. Capitaro yüklü herhangi bir telefonda “JSON içe aktar” ile açılır.</string>
     <string name="backup_password">Parola</string>
     <string name="backup_password_new">Yeni parola (en az %1$d karakter)</string>
     <string name="backup_password_again">Bir kez daha</string>
@@ -1154,7 +1154,7 @@
     <string name="alert_set">Kur</string>
     <string name="alert_level_wrong">Eşiği pozitif bir sayı olarak girin.</string>
     <string name="alerts_too_many">En fazla 50 alarm olabilir: gerekmeyenleri silin.</string>
-    <string name="alerts_not_permitted">Coinfolio bildirimleri kapalı olduğu için alarmlar kontrol edilmiyor. Android ayarlarından izin verin.</string>
+    <string name="alerts_not_permitted">Capitaro bildirimleri kapalı olduğu için alarmlar kontrol edilmiyor. Android ayarlarından izin verin.</string>
     <string name="alerts_none">Henüz alarm yok. Fiyat alarmı coin sayfasından kurulur: “İşlem” → “Fiyat alarmı”.</string>
     <string name="alerts_note">Alarmlar yalnızca bu telefonda saklanır ve kontrol edilir. Silmek için alarma dokunun.</string>
     <string name="alert_move_row">%1$s: 24 saatte ±%2$s</string>
@@ -1165,7 +1165,7 @@
     <string name="alert_remove">Alarm silinsin mi?</string>
     <string name="summary_24h">24 saatlik özet</string>
     <string name="portfolio_caps">PORTFÖY</string>
-    <string name="open_and_sign_in">Coinfolio’yu açıp giriş yapın</string>
+    <string name="open_and_sign_in">Capitaro’yu açıp giriş yapın</string>
     <string name="no_valuation_lower">değerleme yok</string>
     <string name="change_24h_no_data">24 sa: veri yok</string>
     <string name="change_24h">"%1$s  24 saatte"</string>
@@ -1217,7 +1217,7 @@
     <string name="do_sign_out">Çıkış yap</string>
     <string name="delete_account">Hesabı ve tüm verileri sil</string>
     <string name="delete_account_title">Hesap silme</string>
-    <string name="delete_account_what">Kalıcı olarak silinecekler: %1$s hesabı, buluttaki tüm portföyler ve kayıtlar ile Coinfolio’nun bu telefonda sakladığı her şey: borsa anahtarları, adresler, ayarlar, yerel yedekler. Silme işleminden sonra uygulama kapanır.</string>
+    <string name="delete_account_what">Kalıcı olarak silinecekler: %1$s hesabı, buluttaki tüm portföyler ve kayıtlar ile Capitaro’nun bu telefonda sakladığı her şey: borsa anahtarları, adresler, ayarlar, yerel yedekler. Silme işleminden sonra uygulama kapanır.</string>
     <string name="delete_account_backup">Portföyünüz sizde kalsın diye önce bir dosyaya yedek alın: “Yedek kaydet”.</string>
     <string name="delete_confirm_word">SİL</string>
     <string name="delete_confirm_label">%1$s yazın</string>
@@ -1416,7 +1416,7 @@
     <string name="exchange_kraken_not_read_only">Kraken anahtarı görüntülemeden fazlasına izin veriyor: alım satım, para çekme, yatırma veya Earn. Yalnızca “Query Funds” izinli bir anahtar oluşturun.</string>
     <string name="exchange_kraken_key_refused">Kraken anahtarı kabul etmedi. API Key ve Private Key değerlerini kontrol edin: “Query Funds” izinli bir anahtar gerekir.</string>
     <string name="exchange_kraken_key_format">Kraken Private Key tanınmadı. Kraken’in gösterdiği biçimde, tamamını yapıştırın.</string>
-    <string name="exchange_kraken_nonce">Kraken isteği reddetti (Invalid nonce): anahtar başka bir programda da kullanılıyor gibi görünüyor. Coinfolio için ayrı bir anahtar oluşturun.</string>
+    <string name="exchange_kraken_nonce">Kraken isteği reddetti (Invalid nonce): anahtar başka bir programda da kullanılıyor gibi görünüyor. Capitaro için ayrı bir anahtar oluşturun.</string>
     <string name="exchange_okx_not_read_only">Bu OKX anahtarı okumadan fazlasına izin veriyor. Yalnızca “Read” izinli bir anahtar oluşturun.</string>
     <string name="exchange_fill_key">Anahtarın tüm alanlarını doldurun.</string>
     <string name="exchange_not_connected">%1$s bağlı değil.</string>
@@ -1547,7 +1547,7 @@
     <string name="settings_lock_off">Uygulama kilitsiz açılıyor</string>
     <string name="lock_section">Uygulamaya giriş</string>
     <string name="lock_switch">Parmak izi veya telefon PIN’i ile aç</string>
-    <string name="lock_note">Coinfolio yalnızca telefonunuzun kilidini açtığınız parmak izi, yüz veya PIN ile açılır. Bunları Android’in kendisi kontrol eder: uygulama bunları görmez ve saklamaz.</string>
+    <string name="lock_note">Capitaro yalnızca telefonunuzun kilidini açtığınız parmak izi, yüz veya PIN ile açılır. Bunları Android’in kendisi kontrol eder: uygulama bunları görmez ve saklamaz.</string>
     <string name="lock_impossible">Bu telefonda ekran kilidi açık değil, bu yüzden sahibi tanınamıyor. Telefon ayarlarından PIN, desen veya parmak izi belirleyin.</string>
     <string name="lock_phone_settings">Telefon ayarlarını aç</string>
     <string name="lock_after">Uygulamadan çıkınca kilitle</string>
@@ -1561,18 +1561,18 @@
     <string name="lock_reason_off">Uygulama kilidini devre dışı bırak</string>
     <string name="privacy_section">Başkaları ne görebilir</string>
     <string name="no_pictures_switch">Ekran görüntüsünü engelle</string>
-    <string name="no_pictures_note">Coinfolio’nun ekran görüntüsü veya kaydı alınamaz, son uygulamalar listesinde de verileriniz görünmez. Borsa anahtarının girildiği pencere her zaman böyle korunur.</string>
+    <string name="no_pictures_note">Capitaro’nun ekran görüntüsü veya kaydı alınamaz, son uygulamalar listesinde de verileriniz görünmez. Borsa anahtarının girildiği pencere her zaman böyle korunur.</string>
     <string name="hide_outside_switch">Uygulama dışında tutarları gizle</string>
     <string name="hide_outside_note">Widget ve bildirimlerde yalnızca yüzdeler gösterilir.</string>
     <string name="protection_section">Nasıl korunuyor</string>
     <string name="keys_encrypted">Borsa anahtarları ve cüzdan listesi telefonda şifreli (AES-256) saklanır.</string>
     <string name="key_in_hardware">Şifreleme anahtarı işlemcinin korumalı bölümündedir; uygulama bile onu okuyamaz.</string>
     <string name="key_in_android">Şifreleme anahtarı Android Keystore’dadır; uygulama bile onu okuyamaz.</string>
-    <string name="build_developer">Uygulama Coinfolio geliştiricisi tarafından imzalanmıştır: kimse değiştirmemiştir.</string>
+    <string name="build_developer">Uygulama Capitaro geliştiricisi tarafından imzalanmıştır: kimse değiştirmemiştir.</string>
     <string name="build_store">Uygulama, imzasını kontrol eden Google Play’den yüklenmiştir.</string>
     <string name="build_test">Bu bir deneme sürümüdür, günlük kullanım için değildir.</string>
-    <string name="build_unknown">Bu uygulamayı Coinfolio geliştiricisi imzalamadı. Değiştirilmiş olabilir: kaldırın ve güvendiğiniz bir kaynaktan yeniden yükleyin.</string>
-    <string name="never_asked">Coinfolio asla kurtarma ifadenizi (seed) veya özel anahtarlarınızı istemez ve hiçbir şey imzalamaz. Bunları Coinfolio adına isteyen dolandırıcıdır.</string>
+    <string name="build_unknown">Bu uygulamayı Capitaro geliştiricisi imzalamadı. Değiştirilmiş olabilir: kaldırın ve güvendiğiniz bir kaynaktan yeniden yükleyin.</string>
+    <string name="never_asked">Capitaro asla kurtarma ifadenizi (seed) veya özel anahtarlarınızı istemez ve hiçbir şey imzalamaz. Bunları Capitaro adına isteyen dolandırıcıdır.</string>
     <string name="data_section">Verileriniz nereye gidiyor</string>
     <string name="data_cloud">Google Firebase bulutu</string>
     <string name="data_cloud_note">Giriş e-postanız, alışlar, işlemler ve portföy adları; bunları başka bir telefonda açabilmeniz için. Veritabanı kuralları bunları yalnızca sizin hesabınıza açar.</string>
@@ -1583,7 +1583,7 @@
     <string name="data_nfts">NFT görselleri</string>
     <string name="data_nfts_note">Yalnızca açtıysanız: görselin adresi wsrv.nl hizmetine, Aptos için ise Aptos Labs sunucularına gider.</string>
     <string name="data_unlocks">Kilit açılış takvimi</string>
-    <string name="data_unlocks_note">Telefon, herkes için aynı olan takvim dosyasını Coinfolio’nun sitesinden (GitHub Pages) alır. Site hangi coinlere sahip olduğunuzu öğrenmez.</string>
+    <string name="data_unlocks_note">Telefon, herkes için aynı olan takvim dosyasını Capitaro’nun sitesinden (GitHub Pages) alır. Site hangi coinlere sahip olduğunuzu öğrenmez.</string>
     <string name="data_prices">Fiyat hizmetleri</string>
     <string name="data_prices_note">Yalnızca coin ve para birimi listesi; miktar ve tutar gönderilmez.</string>
     <string name="data_reports">Çökme raporları ve istatistikler</string>

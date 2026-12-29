@@ -324,7 +324,7 @@ class DialogFrameLookTest {
         const val QUESTION_TEXT = "Покупка будет удалена с телефона и из облака. Восстановление — из JSON-копии."
         const val MESSAGE = "Уведомления выключены"
         const val MESSAGE_TEXT = "Android не разрешил приложению показывать уведомления. " +
-            "Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления."
+            "Включить их можно в настройках телефона: Приложения → Capitaro → Уведомления."
 
         /** The title of «Аккаунт и синхронизация» with the account under it, as the settings page shows it. */
         const val TITLED_LIST = "Аккаунт и синхронизация\nЛичный аккаунт"

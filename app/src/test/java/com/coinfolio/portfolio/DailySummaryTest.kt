@@ -224,8 +224,8 @@ class DailySummaryTest {
         val app = RuntimeEnvironment.getApplication()
         fun said(views: View, id: Int) = views.findViewById<TextView>(id).text.toString()
         val languages = listOf(
-            Triple(false, "ПОРТФЕЛЬ", "Откройте Coinfolio и войдите"),
-            Triple(true, "PORTFOLIO", "Open Coinfolio and sign in"),
+            Triple(false, "ПОРТФЕЛЬ", "Откройте Capitaro и войдите"),
+            Triple(true, "PORTFOLIO", "Open Capitaro and sign in"),
         )
         try {
             for ((english, label, change) in languages) {

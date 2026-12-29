@@ -18,7 +18,7 @@ internal class GainsFiles(private val activity: Activity, private val host: Back
     fun ask(kind: Int, year: Int, method: CostMethod) {
         val csv = kind == BackupActions.GAINS_CSV
         val book = host.bookName()?.let { "-" + it.replace(NOT_IN_NAME, "_") }.orEmpty()
-        val name = "Coinfolio$book-gains-$year-${method.name.lowercase()}.${if (csv) "csv" else "xlsx"}"
+        val name = "Capitaro$book-gains-$year-${method.name.lowercase()}.${if (csv) "csv" else "xlsx"}"
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
             .setType(if (csv) CSV_TYPE else XLSX_TYPE)
             .putExtra(Intent.EXTRA_TITLE, name)

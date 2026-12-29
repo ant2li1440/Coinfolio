@@ -102,10 +102,10 @@ class KitDialogTest {
     }
 
     @Test fun aButtonItDoesNotOfferIsReadAsNotShownLikeAPlatformDialogs() {
-        val message = dialogs.question().setTitle("Coinfolio").setMessage(QUESTION_TEXT)
+        val message = dialogs.question().setTitle("Capitaro").setMessage(QUESTION_TEXT)
             .setPositiveButton("Закрыть", null).show()
         settle()
-        val platform = dialogs.builder(activity).setTitle("Coinfolio").setMessage(QUESTION_TEXT)
+        val platform = dialogs.builder(activity).setTitle("Capitaro").setMessage(QUESTION_TEXT)
             .setPositiveButton("Закрыть", null).show()
         shadowOf(Looper.getMainLooper()).idle()
 

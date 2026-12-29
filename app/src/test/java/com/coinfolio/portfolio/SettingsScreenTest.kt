@@ -124,7 +124,7 @@ class SettingsScreenTest {
         val letter = shadowOf(controller.get()).nextStartedActivity
         assertEquals(Intent.ACTION_SENDTO, letter.action)
         assertEquals("mailto", Uri.parse(letter.dataString).scheme)
-        assertEquals("Coinfolio: отзыв", letter.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals("Capitaro: отзыв", letter.getStringExtra(Intent.EXTRA_SUBJECT))
     }
 
     /** «Отчёты о сбоях» opens its switch in a dialog drawn by Compose: off until the user turns it on. */
@@ -290,6 +290,6 @@ class SettingsScreenTest {
 
     private companion object {
         const val NOTIFICATIONS_OFF = "Android не разрешил приложению показывать уведомления. " +
-            "Включить их можно в настройках телефона: Приложения → Coinfolio → Уведомления."
+            "Включить их можно в настройках телефона: Приложения → Capitaro → Уведомления."
     }
 }

@@ -792,7 +792,7 @@ public class AuroraScreenshotTest {
             if (focused.get() && (activePackage == null || activity.getPackageName().contentEquals(activePackage))) return;
             SystemClock.sleep(150);
         }
-        fail("Coinfolio must own the focused window. Last accessibility package: " + activePackage);
+        fail("Capitaro must own the focused window. Last accessibility package: " + activePackage);
     }
 
     void capture(String name) throws Exception {

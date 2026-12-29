@@ -23,13 +23,13 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /*
- * «Coinfolio» drawn from outlines instead of set in a font: the letters of Bodoni Moda Medium (SIL Open Font
+ * «Capitaro» drawn from outlines instead of set in a font: the letters of Bodoni Moda Medium (SIL Open Font
  * License 1.1), taken from the font the logo used to be set in, so the app carries no font for its one word in
  * Bodoni. Outlines are in the font's units (2000 to the em), y down from the baseline; the font sets the word
  * without kerning.
  */
 
-private const val WORD = "Coinfolio"
+private const val WORD = "Capitaro"
 private const val UNITS_PER_EM = 2000f
 
 /** The font's ascent and descent (hhea), which made the text's line: its box is as tall. */
@@ -40,9 +40,10 @@ private const val DESCENT = 800f
 private const val ADVANCE_C = 1436
 private const val ADVANCE_O = 1125
 private const val ADVANCE_I = 619
-private const val ADVANCE_N = 1209
-private const val ADVANCE_F = 804
-private const val ADVANCE_L = 683
+private const val ADVANCE_A = 1078
+private const val ADVANCE_P = 1234
+private const val ADVANCE_T = 690
+private const val ADVANCE_R = 914
 
 private class Letter(val advance: Int, outline: String) {
     val path: Path = PathParser().parsePathString(outline).toPath()
@@ -75,27 +76,43 @@ private val LETTERS = mapOf(
         "Q369 -1516 408 -1477Q447 -1438 447 -1382Q447 -1326 408 -1286.5Q369 -1247 312 -1247ZM416 -920V-39" +
         "H548V0H76V-39H208V-881H76V-920Z",
     ),
-    'n' to Letter(
-        ADVANCE_N,
-        "M402 -920V-39H524V0H66V-39H199V-881H66V-920ZM1012 -639V-39H1145V0H685V-39H808V-610" +
-        "Q808 -694 800.5 -754.5Q793 -815 768.5 -847.5Q744 -880 693 -880Q619 -880 564 -838" +
-        "Q509 -796 473.5 -730Q438 -664 420 -589.5Q402 -515 402 -448L376 -444Q376 -512 393 -596.5" +
-        "Q410 -681 451 -759Q492 -837 561.5 -888Q631 -939 737 -939Q853 -939 911.5 -900.5Q970 -862 991 -794" +
-        "Q1012 -726 1012 -639Z",
+    'a' to Letter(
+        ADVANCE_A,
+        "M857 20Q805 20 762.5 3Q720 -14 694.5 -53Q669 -92 669 -156V-609Q669 -681 656.5 -747" +
+        "Q644 -813 604.5 -855Q565 -897 485 -897Q441 -897 392.5 -887Q344 -877 302 -856.5" +
+        "Q260 -836 233.5 -804.5Q207 -773 207 -729H160Q160 -783 197.5 -815.5Q235 -848 281 -848" +
+        "Q330 -848 369.5 -818Q409 -788 409 -733Q409 -670 368.5 -640.5Q328 -611 281 -611" +
+        "Q229 -611 193.5 -641.5Q158 -672 158 -729Q158 -779 189 -817Q220 -855 272.5 -881.5" +
+        "Q325 -908 390.5 -922Q456 -936 524 -936Q666 -936 741 -889.5Q816 -843 844 -768.5Q872 -694 872 -609" +
+        "V-120Q872 -87 884 -64Q896 -41 933 -41Q959 -41 991.5 -62Q1024 -83 1042 -118L1062 -85" +
+        "Q1035 -39 982 -9.5Q929 20 857 20ZM373 20Q243 20 165.5 -46.5Q88 -113 88 -227Q88 -361 203.5 -437.5" +
+        "Q319 -514 532 -514H762V-480H550Q465 -480 413.5 -443.5Q362 -407 338 -353.5Q314 -300 314 -246" +
+        "Q314 -197 328.5 -152.5Q343 -108 374.5 -80Q406 -52 455 -52Q507 -52 555.5 -86.5" +
+        "Q604 -121 636.5 -190.5Q669 -260 669 -365H692Q692 -250 654.5 -163.5Q617 -77 546 -28.5Q475 20 373 20" +
+        "Z",
     ),
-    'f' to Letter(
-        ADVANCE_F,
-        "M229 0V-1023Q229 -1157 277.5 -1270Q326 -1383 419.5 -1451.5Q513 -1520 648 -1520" +
-        "Q731 -1520 787.5 -1488.5Q844 -1457 873 -1409.5Q902 -1362 902 -1314Q902 -1247 863.5 -1212.5" +
-        "Q825 -1178 775 -1178Q747 -1178 718.5 -1190Q690 -1202 670.5 -1228.5Q651 -1255 651 -1299" +
-        "Q651 -1357 691 -1389Q731 -1421 773 -1421Q804 -1421 833 -1408Q862 -1395 881 -1371" +
-        "Q900 -1347 900 -1314H862Q862 -1357 835.5 -1395.5Q809 -1434 761.5 -1457.5Q714 -1481 652 -1481" +
-        "Q572 -1481 524 -1433.5Q476 -1386 455 -1296.5Q434 -1207 434 -1080V0ZM57 0V-39H665V0ZM57 -881V-920" +
-        "H705V-881Z",
+    'p' to Letter(
+        ADVANCE_P,
+        "M66 500V461H199V-881H66V-920H406V-632Q439 -774 521.5 -856Q604 -938 725 -938Q831 -938 925.5 -881" +
+        "Q1020 -824 1079 -717Q1138 -610 1138 -460Q1138 -310 1079 -202.5Q1020 -95 925.5 -37.5Q831 20 725 20" +
+        "Q605 20 522 -63Q439 -146 406 -287V461H537V500ZM680 -37Q752 -37 801.5 -86Q851 -135 876.5 -229.5" +
+        "Q902 -324 902 -460Q902 -596 876.5 -690Q851 -784 801.5 -832.5Q752 -881 680 -881Q610 -881 547 -832" +
+        "Q484 -783 445 -689Q406 -595 406 -460Q406 -325 445 -230Q484 -135 547 -86Q610 -37 680 -37Z",
     ),
-    'l' to Letter(
-        ADVANCE_L,
-        "M446 -1500V-39H617V0H66V-39H239V-1461H66V-1500Z",
+    't' to Letter(
+        ADVANCE_T,
+        "M388 14Q302 14 258 -21.5Q214 -57 198 -111.5Q182 -166 182 -226V-1120Q233 -1120 293 -1138" +
+        "Q353 -1156 389 -1180V-183Q389 -108 407 -81.5Q425 -55 468 -55Q514 -55 557.5 -95.5Q601 -136 629 -192" +
+        "L662 -172Q623 -89 557 -37.5Q491 14 388 14ZM46 -881V-920H603V-881Z",
+    ),
+    'r' to Letter(
+        ADVANCE_R,
+        "M379 -428Q379 -520 397.5 -610Q416 -700 453 -774.5Q490 -849 547 -894Q604 -939 682 -939" +
+        "Q741 -939 782 -915.5Q823 -892 844.5 -854.5Q866 -817 866 -774Q866 -718 831 -678Q796 -638 737 -638" +
+        "Q679 -638 643 -672Q607 -706 607 -756Q607 -817 646.5 -850Q686 -883 737 -883Q773 -883 801.5 -868.5" +
+        "Q830 -854 847 -829.5Q864 -805 864 -774H825Q825 -809 805.5 -837Q786 -865 752.5 -882" +
+        "Q719 -899 677 -899Q617 -899 566.5 -859.5Q516 -820 479.5 -752.5Q443 -685 422.5 -601.5" +
+        "Q402 -518 402 -428ZM402 -920V-39H548V0H66V-39H199V-881H66V-920Z",
     ),
 )
 
@@ -109,7 +126,7 @@ private fun wordWidth(px: Float, spacing: Float): Float =
     WORD.sumOf { LETTERS.getValue(it).advance } * px / UNITS_PER_EM + WORD.length * spacing * px
 
 /**
- * «Coinfolio» in [color] at the type size [size], with [spacing] ems more after each letter, from the start of a
+ * «Capitaro» in [color] at the type size [size], with [spacing] ems more after each letter, from the start of a
  * box as tall as the text's line was (its ascent and descent each rounded to whole pixels, as Android rounds a
  * font's metrics), which is at its right in a language read from the right; [modifier] gives its width. A screen
  * reader reads it as the text it was.

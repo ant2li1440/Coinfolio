@@ -134,7 +134,7 @@ class ExchangesInTotalsTest {
         show("portfolio")
 
         assertFalse(app.getSharedPreferences("coinfolio_summary_v1", 0).contains("snapshot"))
-        assertEquals("Откройте Coinfolio и войдите", text(widget, R.id.widget_change))
+        assertEquals("Откройте Capitaro и войдите", text(widget, R.id.widget_change))
     }
 
     @Test fun theTotalCapitalCountsThePortfolioAsItsHomePageDoes() {

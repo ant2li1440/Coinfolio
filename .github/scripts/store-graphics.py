@@ -21,7 +21,7 @@ def banner(art):
     draw = ImageDraw.Draw(picture)
     gold, cream = "#D9B36C", "#F6ECDD"
     word = ImageFont.truetype(f"{RES}/font/cormorant_semibold.ttf", 330)
-    draw.text((1024, 480), "Coinfolio", font=word, fill=cream, anchor="mm")
+    draw.text((1024, 480), "Capitaro", font=word, fill=cream, anchor="mm")
     for y in (262, 738):
         draw.line([(1024 - 330, y), (1024 - 46, y)], fill=gold, width=4)
         draw.line([(1024 + 46, y), (1024 + 330, y)], fill=gold, width=4)

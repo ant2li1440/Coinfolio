@@ -1,4 +1,4 @@
-Coinfolio tient votre portefeuille crypto avec honnêteté : ce que vous avez vraiment investi, frais compris, et ce que vous avez vraiment gagné. L'application ne fait que regarder. Ce n'est ni un wallet ni une plateforme d'échange, et elle ne peut jamais déplacer vos cryptos.
+Capitaro tient votre portefeuille crypto avec honnêteté : ce que vous avez vraiment investi, frais compris, et ce que vous avez vraiment gagné. L'application ne fait que regarder. Ce n'est ni un wallet ni une plateforme d'échange, et elle ne peut jamais déplacer vos cryptos.
 
 LE VRAI COÛT
 • Chaque achat garde le montant payé, en dollars ou dans l'une des 44 autres devises au taux du jour.
@@ -23,4 +23,4 @@ PRIVÉ
 • Verrouillage de l'application, montants masqués et copie protégée par mot de passe.
 • Sans publicité. Statistiques et rapports de plantage seulement si vous les activez.
 
-Coinfolio affiche des informations et ne donne aucun conseil d'investissement. Les prix viennent de sources publiques et peuvent être différés.
+Capitaro affiche des informations et ne donne aucun conseil d'investissement. Les prix viennent de sources publiques et peuvent être différés.

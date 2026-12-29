@@ -60,7 +60,7 @@ class TrezorConnectionTest : WalletsTestBase() {
         val shown = texts(root)
         assertTrue(shown.contains("Нажмите «Подключить Trezor»: откроется приложение кошелька."))
         assertTrue(shown.any { it.startsWith("Подключите Trezor к телефону и разрешите в Trezor Suite передать") })
-        assertTrue(shown.contains("Вернитесь сюда: Coinfolio сам найдёт монеты на этих счетах и покажет их."))
+        assertTrue(shown.contains("Вернитесь сюда: Capitaro сам найдёт монеты на этих счетах и покажет их."))
         assertTrue(shown.any { it.startsWith("Trezor Suite передаёт первые счета Bitcoin, Litecoin и Ethereum") })
         assertFalse(shown.any { it.contains("передаёт только адрес") })
 
@@ -144,7 +144,7 @@ class TrezorConnectionTest : WalletsTestBase() {
         connection.open(WalletApp.TREZOR, null)
         assertNull(asked())
         assertNull(AppContainer.of(activity).walletConnector.pending)
-        assertTrue(said(), said()!!.startsWith("Ссылки Coinfolio открывает ещё одно приложение на этом телефоне"))
+        assertTrue(said(), said()!!.startsWith("Ссылки Capitaro открывает ещё одно приложение на этом телефоне"))
         assertEquals("Trezor", UiDialogs.title(question()))
 
         connection.open(WalletApp.PHANTOM, null)

@@ -135,7 +135,7 @@ class AccountDeletionDialogsTest {
         val lines = said(form)
         assertTrue(lines.toString(), lines.contains(
             "Будут удалены навсегда: аккаунт me@example.invalid, все портфели и записи в облаке, а также всё, что " +
-                "Coinfolio хранит на этом телефоне: ключи бирж, адреса, настройки, локальные копии. После удаления " +
+                "Capitaro хранит на этом телефоне: ключи бирж, адреса, настройки, локальные копии. После удаления " +
                 "приложение закроется.",
         ))
         assertTrue(lines.toString(), lines.contains(

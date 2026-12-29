@@ -241,8 +241,8 @@ class HomeSummaryTest {
         val all = shownTexts(hero)
         val row = UiNodes.tagged(hero, HomeTop.BRAND_TAG).single()
         val shown = UiNodes.texts(hero).filter { row.contains(it.bounds) }.map { it.value }
-        assertTrue(all.toString(), shown.contains("Coinfolio"))
-        assertTrue(shown.toString(), shown.joinToString("").replace(" ", "") == "CoinfolioОСНОВНОЙ▾")
+        assertTrue(all.toString(), shown.contains("Capitaro"))
+        assertTrue(shown.toString(), shown.joinToString("").replace(" ", "") == "CapitaroОСНОВНОЙ▾")
         val controls = UiNodes.all(hero).filter { row.contains(it.bounds) }.map { it.description }
         assertEquals(listOf("Портфель: Основной. Сменить", "Включить тёмную тему"), controls)
         assertTrue("The portfolio's name handled the tap", UiNodes.find(hero, controls[0])!!.click())
@@ -261,11 +261,11 @@ class HomeSummaryTest {
         activity.setContentView(FrameLayout(activity).apply { addView(hero, FrameLayout.LayoutParams(width, -2)) })
         shadowOf(Looper.getMainLooper()).idle()
         val row = Rect().also { hero.getGlobalVisibleRect(it) }
-        val brand = UiNodes.texts(hero).first { it.value == "Coinfolio" }.bounds
-        assertTrue("«Coinfolio» stays on one line: $brand", brand.width() > brand.height())
+        val brand = UiNodes.texts(hero).first { it.value == "Capitaro" }.bounds
+        assertTrue("«Capitaro» stays on one line: $brand", brand.width() > brand.height())
         val name = UiNodes.find(hero, "Портфель: Долгосрочные накопления на пенсию. Сменить")!!.bounds
         val switch = UiNodes.find(hero, "Включить тёмную тему")!!.bounds
-        assertTrue("The name follows «Coinfolio»: $brand, $name", name.left >= brand.right)
+        assertTrue("The name follows «Capitaro»: $brand, $name", name.left >= brand.right)
         assertTrue("The theme switch follows the name: $name, $switch", switch.left >= name.right)
         assertTrue("The theme switch is in the row: $switch, $row", switch.right <= row.right)
         val label = UiNodes.texts(hero).first { it.value.startsWith("ДОЛГОСРОЧНЫЕ") }.bounds

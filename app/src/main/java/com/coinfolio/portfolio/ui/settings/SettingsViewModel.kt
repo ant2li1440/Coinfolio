@@ -101,7 +101,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                     cloud.tone),
                 SettingsRow(SettingsItem.CRASH_REPORTS, "upload", R.string.crash_reports, crashReports),
                 SettingsRow(SettingsItem.USAGE_STATS, "chart", R.string.usage_stats, usageStats),
-                SettingsRow(SettingsItem.ABOUT, "info", R.string.about, UiText.Made("Coinfolio " + s.version)),
+                SettingsRow(SettingsItem.ABOUT, "info", R.string.about, UiText.Made("Capitaro " + s.version)),
                 SettingsRow(SettingsItem.FEEDBACK, "receipt", R.string.feedback,
                     UiText.Resource(R.string.feedback_summary)),
             ))

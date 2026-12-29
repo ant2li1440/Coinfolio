@@ -98,7 +98,7 @@ class GainsFlowTest {
     @Test fun theCsvHoldsTheYearsDealsByTheMethodChosen() {
         val picker = picker(method = 0, format = 1)
         assertEquals(
-            listOf(Intent.ACTION_CREATE_DOCUMENT, "text/csv", "Coinfolio-gains-2026-fifo.csv"),
+            listOf(Intent.ACTION_CREATE_DOCUMENT, "text/csv", "Capitaro-gains-2026-fifo.csv"),
             listOf(picker.action, picker.type, picker.getStringExtra(Intent.EXTRA_TITLE)),
         )
         val file = File(folder.root, "gains.csv")
@@ -121,7 +121,7 @@ class GainsFlowTest {
         assertEquals(
             listOf(
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "Coinfolio-gains-2026-average.xlsx",
+                "Capitaro-gains-2026-average.xlsx",
             ),
             listOf(picker.type, picker.getStringExtra(Intent.EXTRA_TITLE)),
         )

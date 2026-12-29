@@ -53,7 +53,7 @@ class SettingsViewModelTest {
         assertEquals(listOf("Светлая", "Показаны все", "Текущие котировки, история", "Binance, OKX · только чтение",
             "Вход в приложение не защищён", "Русский", "Выключены", "Автокопии и JSON",
             "✓ Синхронизировано", "Не отправляются",
-            "Не отправляется", "Coinfolio 3.2.2", "Письмо разработчику"),
+            "Не отправляется", "Capitaro 3.2.2", "Письмо разработчику"),
             rows.map { it.subtitle.said(app) })
         assertEquals(Tone.POSITIVE, rows.single { it.item == SettingsItem.ACCOUNT }.tone)
     }
@@ -116,7 +116,7 @@ class SettingsViewModelTest {
         assertEquals(listOf("Dark", "All shown", "Current quotes, history", "Connected: Binance, OKX",
             "The app opens without a lock", "English",
             "Daily summary at 21:30", "Auto backups and JSON", "✓ Synced", "Sent to Firebase Crashlytics",
-            "Sent to Google Analytics", "Coinfolio 3.2.2", "Email the developer"),
+            "Sent to Google Analytics", "Capitaro 3.2.2", "Email the developer"),
             subtitles(state).values.toList())
     }
 }
