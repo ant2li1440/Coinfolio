@@ -42,9 +42,16 @@ private const val LIMIT_DP = 10
 
 /**
  * How a wallet is connected: its [buttons], the main one first; that its app's answer is waited for ([status]), when it
- * is; what to do in turn ([steps]); and what a way does not tell ([limit]).
+ * is; what to do in turn ([steps]); what a way does not tell ([limit]); and what to do with a wallet on a computer or
+ * another phone ([elsewhere]), when the steps are for one on this phone.
  */
-class ConnectWays(val buttons: List<PageAction>, val status: String?, val steps: List<String>, val limit: String?)
+class ConnectWays(
+    val buttons: List<PageAction>,
+    val status: String?,
+    val steps: List<String>,
+    val limit: String?,
+    val elsewhere: List<String> = emptyList(),
+)
 
 /**
  * The page that connects a wallet: its [kind], the [ways] to connect it, what is said of it ([notes]), and the wallets
@@ -75,6 +82,8 @@ object ConnectPage {
                 ways.limit?.let {
                     KitLabel(it, kitType(13.sp), look.text.muted, Modifier.fillMaxWidth().padding(top = LIMIT_DP.dp))
                 }
+                if (ways.elsewhere.isNotEmpty()) WalletsHeading(appText(R.string.wallet_elsewhere), look)
+                ways.elsewhere.forEachIndexed { index, step -> Step(index + 1, step, look) }
                 WalletsHeading(appText(R.string.connect_safety), look)
                 for (note in view.notes) KitSpaced(note, 13.sp, look.text.muted)
             }

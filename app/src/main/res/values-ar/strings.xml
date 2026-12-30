@@ -638,6 +638,22 @@
     <string name="read_only">للقراءة فقط</string>
     <string name="add_address_by_hand">إضافة عنوان يدويًا</string>
     <string name="connect_steps">الخطوات</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">مسح العنوان بالكاميرا</string>
+    <string name="wallet_elsewhere">إذا كانت المحفظة على الحاسوب</string>
+    <string name="scan_step_open">افتح %1$s على الحاسوب أو على هاتف آخر واختر الحساب المطلوب.</string>
+    <string name="scan_step_open_any">افتح محفظتك على الحاسوب أو على هاتف آخر واختر الحساب المطلوب.</string>
+    <string name="scan_step_show">اضغط «استلام» (Receive) ليظهر رمز QR للعنوان. عنوان Ethereum واحد يصلح لتسع شبكات متوافقة معًا.</string>
+    <string name="scan_step_key">في Bitcoin وLitecoin يُفضَّل فتح رمز QR لمفتاح الحساب (xpub) إن كانت المحفظة تعرضه: فهو يُظهر كل العناوين دفعة واحدة، ولا يمكن إنفاق العملات به.</string>
+    <string name="scan_step_point">اضغط هنا «%1$s» ووجّه الهاتف نحو الرمز. ستظهر العملات تلقائيًا.</string>
+    <string name="app_missing_scan">تطبيق %1$s غير موجود على هذا الهاتف، ولا يلزم تثبيته. افتح %1$s على الحاسوب أو على هاتف آخر وامسح رمز QR للعنوان.</string>
+    <string name="scan_point">وجّه الكاميرا نحو رمز QR للعنوان</string>
+    <string name="scan_where">في المحفظة يفتحه زر «استلام» (Receive).</string>
+    <string name="scan_a_link">هذا رمز للاتصال بموقع وليس عنوانًا. اضغط «استلام» (Receive) في المحفظة واعرض ذلك الرمز.</string>
+    <string name="scan_a_secret">هذا رمز المحفظة السري وليس عنوانًا: من يعرفه يملك العملات. لا تعرضه على أحد. لم يحفظه Capitaro.</string>
+    <string name="camera_why">الكاميرا لازمة لقراءة رمز QR فقط. لا تُحفظ الصور ولا تُرسل إلى أي مكان.</string>
+    <string name="camera_allow">السماح بالكاميرا</string>
+    <string name="camera_failed">لم تعمل الكاميرا. أغلق التطبيقات الأخرى التي تستخدمها أو أضف العنوان يدويًا.</string>
     <string name="connect_step_open">افتح تطبيق %1$s واختر الحساب المطلوب.</string>
     <string name="connect_step_open_any">افتح تطبيق محفظة العملات واختر الحساب المطلوب.</string>
     <string name="connect_step_copy">اضغط «استلام» (Receive)، واختر الشبكة وانسخ العنوان. عنوان Ethereum واحد يصلح لتسع شبكات متوافقة معًا.</string>

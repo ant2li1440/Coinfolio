@@ -596,6 +596,22 @@
     <string name="read_only">Lecture seule</string>
     <string name="add_address_by_hand">Ajouter une adresse à la main</string>
     <string name="connect_steps">Que faire</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">Scanner l’adresse avec l’appareil photo</string>
+    <string name="wallet_elsewhere">Si le portefeuille est sur l’ordinateur</string>
+    <string name="scan_step_open">Ouvrez %1$s sur l’ordinateur ou un autre téléphone et choisissez le compte voulu.</string>
+    <string name="scan_step_open_any">Ouvrez votre portefeuille sur l’ordinateur ou un autre téléphone et choisissez le compte voulu.</string>
+    <string name="scan_step_show">Touchez «\u00A0Recevoir\u00A0» pour voir l’adresse sous forme de QR code. Une seule adresse Ethereum sert à la fois pour neuf réseaux compatibles.</string>
+    <string name="scan_step_key">Pour Bitcoin et Litecoin, mieux vaut ouvrir le QR code de la clé du compte (xpub), si le portefeuille l’affiche\u00A0: elle montre toutes les adresses d’un coup et ne permet pas de dépenser les pièces.</string>
+    <string name="scan_step_point">Touchez ici «\u00A0%1$s\u00A0» et visez le code avec le téléphone. Les pièces apparaissent d’elles-mêmes.</string>
+    <string name="app_missing_scan">L’application %1$s n’est pas sur ce téléphone, mais il n’est pas nécessaire de l’installer. Ouvrez %1$s sur l’ordinateur ou un autre téléphone et scannez le QR code de l’adresse.</string>
+    <string name="scan_point">Visez le QR code de l’adresse</string>
+    <string name="scan_where">Dans le portefeuille, «\u00A0Recevoir\u00A0» l’ouvre.</string>
+    <string name="scan_a_link">Ce code connecte à un site, ce n’est pas une adresse. Touchez «\u00A0Recevoir\u00A0» dans le portefeuille et montrez ce code-là.</string>
+    <string name="scan_a_secret">C’est le code secret du portefeuille, pas une adresse\u00A0: qui le connaît possède les pièces. Ne le montrez à personne. Capitaro ne l’a pas gardé.</string>
+    <string name="camera_why">L’appareil photo sert uniquement à lire le QR code. Les images ne sont ni conservées ni envoyées.</string>
+    <string name="camera_allow">Autoriser l’appareil photo</string>
+    <string name="camera_failed">L’appareil photo ne s’est pas lancé. Fermez les autres applications qui l’utilisent ou ajoutez l’adresse à la main.</string>
     <string name="connect_step_open">Ouvrez l’application %1$s et choisissez le compte voulu.</string>
     <string name="connect_step_open_any">Ouvrez l’application de votre wallet et choisissez le compte voulu.</string>
     <string name="connect_step_copy">Touchez «\u00A0Recevoir\u00A0», choisissez un réseau et copiez l’adresse. Une seule adresse Ethereum sert à la fois pour neuf réseaux compatibles.</string>

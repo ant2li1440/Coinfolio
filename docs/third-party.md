@@ -52,8 +52,9 @@
 | Библиотека | Зачем | Лицензия |
 |---|---|---|
 | Bouncy Castle `bcprov-jdk18on` | шифрование и подписи протоколов кошельков, проверка адресов | Bouncy Castle Licence (MIT) |
-| ZXing `core` | рисует QR-код подключения | Apache License 2.0 |
+| ZXing `core` | рисует QR-код подключения, читает QR-код адреса | Apache License 2.0 |
 | OkHttp | соединение с сервером WalletConnect | Apache License 2.0 |
+| AndroidX CameraX | картинка камеры, в которой читается QR-код | Apache License 2.0 |
 
 Подключение по WalletConnect написано в приложении по открытой спецификации протокола
 (<https://github.com/WalletConnect/walletconnect-specs>), библиотека Reown в приложение не входит.

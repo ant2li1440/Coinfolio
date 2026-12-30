@@ -3,6 +3,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Asked for when a wallet's QR code is about to be scanned, and not before; without a camera the app is whole. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <!-- The app's lock asks Android whether the phone's owner is there (OwnerCheck.kt). -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Analytics never reads the advertising ID and tells no advertisers: its library's permissions are taken out. -->
@@ -76,6 +81,10 @@
         </activity>
         <!-- Over the locked app until the phone has recognised its owner. It stays the same screen when the phone is
              turned, so Android's question over it stays its own. -->
+        <!-- Reads a wallet's address from a QR code; turned with the phone without being made again. -->
+        <activity android:name=".ScanActivity" android:exported="false" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:theme="@style/AppTheme" />
         <activity android:name=".LockActivity" android:exported="false" android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:theme="@style/AppTheme" />

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The app on an Android 16 emulator, the version it is built for (targetSdk 36): its pages light and dark, the bar of
-# tabs, and the start of the release build. Everything it saw goes to android-16-results; anything wrong is listed in
-# failures.txt there and fails the job. Run by android-debug.yml with the emulator already started.
+# tabs, the screen that scans an address with the emulator's camera, and the start of the release build. Everything it
+# saw goes to android-16-results; anything wrong is listed in failures.txt there and fails the job. Run by
+# android-debug.yml with the emulator already started.
 set -uo pipefail
 
 out=android-16-results
@@ -37,6 +38,8 @@ pages=$(find "$out/aurora-screenshots" -name '*.png' | wc -l)
 tabs=$app.BottomNavigationAndroidTest
 check tabs 2 240 "$tabs#fourTabsKeepTheSameBarAndOpenPurchasesInBothThemes,$tabs#landscapeKeepsTheBarOutsideScrollableContent"
 keep aurora-navigation
+check camera 1 120 "$app.ScanCameraTest"
+keep aurora-scan
 adb logcat -d > "$out/logcat.txt"
 
 # The build people install, started as they start it.

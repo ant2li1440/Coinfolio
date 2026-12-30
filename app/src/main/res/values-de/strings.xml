@@ -582,6 +582,22 @@
     <string name="read_only">Nur Lesen</string>
     <string name="add_address_by_hand">Adresse manuell hinzufügen</string>
     <string name="connect_steps">So geht’s</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">Adresse mit der Kamera scannen</string>
+    <string name="wallet_elsewhere">Wenn die Wallet auf dem Computer ist</string>
+    <string name="scan_step_open">Öffnen Sie %1$s auf dem Computer oder einem anderen Telefon und wählen Sie das gewünschte Konto.</string>
+    <string name="scan_step_open_any">Öffnen Sie Ihre Wallet auf dem Computer oder einem anderen Telefon und wählen Sie das gewünschte Konto.</string>
+    <string name="scan_step_show">Tippen Sie auf „Empfangen“, um die Adresse als QR-Code zu sehen. Eine Ethereum-Adresse gilt gleich für neun kompatible Netzwerke.</string>
+    <string name="scan_step_key">Für Bitcoin und Litecoin öffnen Sie besser den QR-Code des Kontoschlüssels (xpub), falls die Wallet ihn zeigt: Er zeigt alle Adressen auf einmal, und Coins lassen sich damit nicht ausgeben.</string>
+    <string name="scan_step_point">Tippen Sie hier auf „%1$s“ und richten Sie das Telefon auf den Code. Die Coins erscheinen von selbst.</string>
+    <string name="app_missing_scan">Die App %1$s ist nicht auf diesem Telefon, Sie müssen sie aber nicht installieren. Öffnen Sie %1$s auf dem Computer oder einem anderen Telefon und scannen Sie den QR-Code der Adresse.</string>
+    <string name="scan_point">Kamera auf den QR-Code der Adresse richten</string>
+    <string name="scan_where">In der Wallet öffnet ihn „Empfangen“.</string>
+    <string name="scan_a_link">Dieser Code verbindet mit einer Website, er ist keine Adresse. Tippen Sie in der Wallet auf „Empfangen“ und zeigen Sie jenen Code.</string>
+    <string name="scan_a_secret">Das ist der geheime Code der Wallet, keine Adresse: Wer ihn kennt, besitzt die Coins. Zeigen Sie ihn niemandem. Capitaro hat ihn nicht gespeichert.</string>
+    <string name="camera_why">Die Kamera wird nur zum Lesen des QR-Codes gebraucht. Bilder werden weder gespeichert noch versendet.</string>
+    <string name="camera_allow">Kamera erlauben</string>
+    <string name="camera_failed">Die Kamera ist nicht gestartet. Schließen Sie andere Apps, die sie nutzen, oder fügen Sie die Adresse manuell hinzu.</string>
     <string name="connect_step_open">Öffnen Sie die App %1$s und wählen Sie das gewünschte Konto.</string>
     <string name="connect_step_open_any">Öffnen Sie die App Ihres Wallets und wählen Sie das gewünschte Konto.</string>
     <string name="connect_step_copy">Tippen Sie auf „Empfangen“, wählen Sie ein Netzwerk und kopieren Sie die Adresse. Eine Ethereum-Adresse gilt gleich für neun kompatible Netzwerke.</string>

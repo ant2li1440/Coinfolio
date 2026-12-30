@@ -596,6 +596,22 @@
     <string name="read_only">Solo lectura</string>
     <string name="add_address_by_hand">Añadir una dirección a mano</string>
     <string name="connect_steps">Qué hacer</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">Escanear la dirección con la cámara</string>
+    <string name="wallet_elsewhere">Si la billetera está en el ordenador</string>
+    <string name="scan_step_open">Abre %1$s en el ordenador o en otro teléfono y elige la cuenta que quieras.</string>
+    <string name="scan_step_open_any">Abre tu billetera en el ordenador o en otro teléfono y elige la cuenta que quieras.</string>
+    <string name="scan_step_show">Toca «Recibir» para ver la dirección como código QR. Una sola dirección de Ethereum sirve para nueve redes compatibles.</string>
+    <string name="scan_step_key">Para Bitcoin y Litecoin es mejor abrir el código QR de la clave de la cuenta (xpub), si la billetera lo muestra: enseña todas las direcciones a la vez y no permite gastar las monedas.</string>
+    <string name="scan_step_point">Toca aquí «%1$s» y apunta con el teléfono al código. Las monedas aparecerán solas.</string>
+    <string name="app_missing_scan">La app %1$s no está en este teléfono, pero no hace falta instalarla. Abre %1$s en el ordenador o en otro teléfono y escanea el código QR de la dirección.</string>
+    <string name="scan_point">Apunta con la cámara al código QR de la dirección</string>
+    <string name="scan_where">En la billetera se abre con «Recibir».</string>
+    <string name="scan_a_link">Este código conecta con un sitio web, no es una dirección. Toca «Recibir» en la billetera y muestra ese código.</string>
+    <string name="scan_a_secret">Es el código secreto de la billetera, no una dirección: quien lo conoce es dueño de las monedas. No se lo enseñes a nadie. Capitaro no lo ha guardado.</string>
+    <string name="camera_why">La cámara solo se necesita para leer el código QR. Las imágenes no se guardan ni se envían a ningún sitio.</string>
+    <string name="camera_allow">Permitir la cámara</string>
+    <string name="camera_failed">La cámara no se ha encendido. Cierra otras apps que la usen o añade la dirección a mano.</string>
     <string name="connect_step_open">Abre la app %1$s y elige la cuenta que quieras.</string>
     <string name="connect_step_open_any">Abre la app de tu billetera y elige la cuenta que quieras.</string>
     <string name="connect_step_copy">Toca «Recibir», elige una red y copia la dirección. Una sola dirección de Ethereum sirve para nueve redes compatibles.</string>

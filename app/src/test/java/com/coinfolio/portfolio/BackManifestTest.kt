@@ -3,6 +3,7 @@ package com.coinfolio.portfolio
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -59,11 +60,17 @@ class BackManifestTest {
         }
     }
 
-    /** The app asks for nothing on the phone but the network and to show notifications. */
+    /**
+     * The app asks for nothing on the phone but the network, to show notifications, and the camera for a wallet's QR
+     * code, without which it works as well.
+     */
     @Test fun theAppAsksForFewPermissions() {
         val asked = elements("uses-permission").filter { it.getAttributeNS(TOOLS, "node") != "remove" }
         val names = asked.map { it.of("name").removePrefix("android.permission.") }.toSet()
-        assertEquals(setOf("INTERNET", "ACCESS_NETWORK_STATE", "POST_NOTIFICATIONS", "USE_BIOMETRIC"), names)
+        assertEquals(setOf("INTERNET", "ACCESS_NETWORK_STATE", "POST_NOTIFICATIONS", "USE_BIOMETRIC", "CAMERA"), names)
+        val parts = elements("uses-feature")
+        assertTrue(parts.any { it.of("name") == "android.hardware.camera.any" })
+        assertEquals(setOf("false"), parts.map { it.of("required") }.toSet())
     }
 
     private companion object {

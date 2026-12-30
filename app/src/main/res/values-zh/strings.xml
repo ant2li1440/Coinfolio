@@ -568,6 +568,22 @@
     <string name="read_only">只读</string>
     <string name="add_address_by_hand">手动添加地址</string>
     <string name="connect_steps">操作步骤</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">用相机扫描地址</string>
+    <string name="wallet_elsewhere">如果钱包在电脑上</string>
+    <string name="scan_step_open">在电脑或另一部手机上打开 %1$s，选择所需账户。</string>
+    <string name="scan_step_open_any">在电脑或另一部手机上打开您的钱包，选择所需账户。</string>
+    <string name="scan_step_show">点按“接收”，显示地址的二维码。一个 Ethereum 地址可同时用于九个兼容网络。</string>
+    <string name="scan_step_key">对于 Bitcoin 和 Litecoin，如果钱包能显示账户密钥（xpub）的二维码，建议使用它：它能一次显示所有地址，且无法用它支出币。</string>
+    <string name="scan_step_point">在此处点按“%1$s”，将手机对准二维码。币会自动显示。</string>
+    <string name="app_missing_scan">本机上没有 %1$s 应用，但无需安装。请在电脑或另一部手机上打开 %1$s，然后扫描地址的二维码。</string>
+    <string name="scan_point">将相机对准地址的二维码</string>
+    <string name="scan_where">在钱包中点按“接收”即可显示。</string>
+    <string name="scan_a_link">这是用于连接网站的二维码，不是地址。请在钱包中点按“接收”，并对准那个二维码。</string>
+    <string name="scan_a_secret">这是钱包的秘密代码，不是地址：谁知道它，谁就拥有这些币。请勿向任何人展示。Capitaro 没有保存它。</string>
+    <string name="camera_why">相机仅用于读取二维码。图像不会保存，也不会发送到任何地方。</string>
+    <string name="camera_allow">允许使用相机</string>
+    <string name="camera_failed">相机未能启动。请关闭其他正在使用相机的应用，或手动添加地址。</string>
     <string name="connect_step_open">打开 %1$s 应用，选择所需账户。</string>
     <string name="connect_step_open_any">打开您的钱包应用，选择所需账户。</string>
     <string name="connect_step_copy">点按“接收”，选择网络并复制地址。一个 Ethereum 地址可同时用于九个兼容网络。</string>

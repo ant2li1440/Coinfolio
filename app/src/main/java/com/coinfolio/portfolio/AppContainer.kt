@@ -255,6 +255,13 @@ class AppContainer(context: Context) {
     }
     private var walletConnectorOverride: WalletConnector? = null
 
+    /** What the camera is asked to read and what it read. */
+    internal val addressScan = AddressScan()
+
+    /** The camera that wallets' QR codes are read with; tests, which have none, put one of their own here. */
+    @set:VisibleForTesting
+    internal var codeCamera: CodeCamera = PhoneCamera
+
     /** Tests that must not reach the servers the wallets answer at put [servers] of their own here. */
     @VisibleForTesting
     fun replaceWalletServers(io: CoroutineDispatcher, servers: WalletServers) {

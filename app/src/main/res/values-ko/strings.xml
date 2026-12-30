@@ -568,6 +568,22 @@
     <string name="read_only">읽기 전용</string>
     <string name="add_address_by_hand">주소 직접 추가</string>
     <string name="connect_steps">진행 방법</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">카메라로 주소 스캔</string>
+    <string name="wallet_elsewhere">지갑이 컴퓨터에 있는 경우</string>
+    <string name="scan_step_open">컴퓨터나 다른 휴대전화에서 %1$s 앱을 열고 원하는 계정을 선택하세요.</string>
+    <string name="scan_step_open_any">컴퓨터나 다른 휴대전화에서 지갑을 열고 원하는 계정을 선택하세요.</string>
+    <string name="scan_step_show">«받기»를 누르면 주소의 QR 코드가 나타납니다. Ethereum 주소 하나로 호환 네트워크 아홉 곳을 한 번에 조회할 수 있습니다.</string>
+    <string name="scan_step_key">Bitcoin과 Litecoin은 지갑이 계정 키(xpub)의 QR 코드를 보여 준다면 그 코드를 여는 것이 좋습니다. 모든 주소가 한 번에 보이며, 이 키로는 코인을 쓸 수 없습니다.</string>
+    <string name="scan_step_point">여기에서 «%1$s»을 누르고 휴대전화를 코드에 비추세요. 코인이 자동으로 나타납니다.</string>
+    <string name="app_missing_scan">이 휴대전화에 %1$s 앱이 없지만 설치하지 않아도 됩니다. 컴퓨터나 다른 휴대전화에서 %1$s 앱을 열고 주소의 QR 코드를 스캔하세요.</string>
+    <string name="scan_point">주소의 QR 코드에 카메라를 맞추세요</string>
+    <string name="scan_where">지갑에서 «받기»를 누르면 열립니다.</string>
+    <string name="scan_a_link">이것은 사이트에 연결하는 코드이며 주소가 아닙니다. 지갑에서 «받기»를 누르고 그 코드를 보여 주세요.</string>
+    <string name="scan_a_secret">이것은 지갑의 비밀 코드이며 주소가 아닙니다. 이 코드를 아는 사람이 코인의 주인입니다. 아무에게도 보여 주지 마세요. Capitaro는 저장하지 않았습니다.</string>
+    <string name="camera_why">카메라는 QR 코드를 읽는 데만 필요합니다. 사진은 저장되거나 전송되지 않습니다.</string>
+    <string name="camera_allow">카메라 허용</string>
+    <string name="camera_failed">카메라가 켜지지 않았습니다. 카메라를 사용하는 다른 앱을 닫거나 주소를 직접 추가하세요.</string>
     <string name="connect_step_open">%1$s 앱을 열고 원하는 계정을 선택하세요.</string>
     <string name="connect_step_open_any">지갑 앱을 열고 원하는 계정을 선택하세요.</string>
     <string name="connect_step_copy">«받기»를 누르고 네트워크를 선택한 뒤 주소를 복사하세요. Ethereum 주소 하나로 호환 네트워크 아홉 곳을 한 번에 조회할 수 있습니다.</string>

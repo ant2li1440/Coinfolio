@@ -34,6 +34,17 @@ internal class ConnectionWords(private val context: Context) {
         return steps + agree + text(back)
     }
 
+    /** What to do in turn for the camera to read an address of [wallet] on a computer or another phone. */
+    fun scanned(wallet: Wallet): List<String> {
+        val name = wallet.title
+        return listOfNotNull(
+            if (name == null) text(R.string.scan_step_open_any) else text(R.string.scan_step_open, name),
+            text(R.string.scan_step_show),
+            text(R.string.scan_step_key).takeIf { wallet.group == WalletGroup.HARDWARE || name == null },
+            text(R.string.scan_step_point, text(R.string.scan_address)),
+        )
+    }
+
     private fun byHand(wallet: Wallet): List<String> {
         val name = wallet.title
         return listOfNotNull(

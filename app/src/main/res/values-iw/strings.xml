@@ -596,6 +596,22 @@
     <string name="read_only">קריאה בלבד</string>
     <string name="add_address_by_hand">הוספת כתובת ידנית</string>
     <string name="connect_steps">מה לעשות</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">סריקת הכתובת במצלמה</string>
+    <string name="wallet_elsewhere">אם הארנק נמצא במחשב</string>
+    <string name="scan_step_open">יש לפתוח את %1$s במחשב או בטלפון אחר ולבחור את החשבון הרצוי.</string>
+    <string name="scan_step_open_any">יש לפתוח את הארנק במחשב או בטלפון אחר ולבחור את החשבון הרצוי.</string>
+    <string name="scan_step_show">יש ללחוץ על \"קבלה\" כדי לראות את קוד ה-QR של הכתובת. כתובת Ethereum אחת מתאימה לתשע רשתות תואמות בבת אחת.</string>
+    <string name="scan_step_key">ב-Bitcoin וב-Litecoin עדיף לפתוח את קוד ה-QR של מפתח החשבון (xpub), אם הארנק מציג אותו: הוא מציג את כל הכתובות בבת אחת, ואי אפשר להוציא באמצעותו מטבעות.</string>
+    <string name="scan_step_point">יש ללחוץ כאן על \"%1$s\" ולכוון את הטלפון אל הקוד. המטבעות יופיעו מעצמם.</string>
+    <string name="app_missing_scan">אפליקציית %1$s לא נמצאת בטלפון הזה, אבל אין צורך להתקין אותה. יש לפתוח את %1$s במחשב או בטלפון אחר ולסרוק את קוד ה-QR של הכתובת.</string>
+    <string name="scan_point">יש לכוון את המצלמה אל קוד ה-QR של הכתובת</string>
+    <string name="scan_where">בארנק הוא נפתח בלחיצה על \"קבלה\".</string>
+    <string name="scan_a_link">זה קוד לחיבור לאתר, לא כתובת. יש ללחוץ בארנק על \"קבלה\" ולהראות את הקוד ההוא.</string>
+    <string name="scan_a_secret">זה הקוד הסודי של הארנק, לא כתובת: מי שיודע אותו הוא בעל המטבעות. אין להראות אותו לאיש. Capitaro לא שמרה אותו.</string>
+    <string name="camera_why">המצלמה נחוצה רק כדי לקרוא את קוד ה-QR. התמונות לא נשמרות ולא נשלחות לשום מקום.</string>
+    <string name="camera_allow">אישור המצלמה</string>
+    <string name="camera_failed">המצלמה לא נפתחה. אפשר לסגור אפליקציות אחרות שמשתמשות בה או להוסיף את הכתובת ידנית.</string>
     <string name="connect_step_open">יש לפתוח את אפליקציית %1$s ולבחור את החשבון הרצוי.</string>
     <string name="connect_step_open_any">יש לפתוח את אפליקציית הארנק ולבחור את החשבון הרצוי.</string>
     <string name="connect_step_copy">יש ללחוץ על \"קבלה\", לבחור רשת ולהעתיק את הכתובת. כתובת Ethereum אחת מתאימה לתשע רשתות תואמות בבת אחת.</string>
