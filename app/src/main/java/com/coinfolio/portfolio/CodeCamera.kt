@@ -12,6 +12,7 @@ import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
 import com.coinfolio.portfolio.data.wallets.CodeReader
 import java.util.concurrent.ExecutionException
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +49,7 @@ internal object PhoneCamera : CodeCamera {
             } catch (_: IllegalStateException) {
                 failed()
             }
-        }, screen.mainExecutor)
+        }, ContextCompat.getMainExecutor(screen))
         return view
     }
 
