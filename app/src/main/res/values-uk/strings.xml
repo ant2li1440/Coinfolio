@@ -610,6 +610,22 @@
     <string name="read_only">Лише читання</string>
     <string name="add_address_by_hand">Додати адресу вручну</string>
     <string name="connect_steps">Що зробити</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">Сканувати адресу камерою</string>
+    <string name="wallet_elsewhere">Якщо гаманець на комп’ютері</string>
+    <string name="scan_step_open">Відкрийте %1$s на комп’ютері або іншому телефоні й виберіть потрібний рахунок.</string>
+    <string name="scan_step_open_any">Відкрийте свій гаманець на комп’ютері або іншому телефоні й виберіть потрібний рахунок.</string>
+    <string name="scan_step_show">Натисніть «Отримати», щоб з’явився QR-код адреси. Одна адреса Ethereum підходить одразу для дев’яти сумісних мереж.</string>
+    <string name="scan_step_key">Для Bitcoin і Litecoin краще відкрити QR-код ключа рахунку (xpub), якщо гаманець його показує: за ним видно всі адреси одразу, а витратити монети не можна.</string>
+    <string name="scan_step_point">Натисніть тут «%1$s» і наведіть телефон на код. Монети з’являться самі.</string>
+    <string name="app_missing_scan">На цьому телефоні немає застосунку %1$s, але встановлювати його не обов’язково. Відкрийте %1$s на комп’ютері або іншому телефоні й відскануйте QR-код адреси.</string>
+    <string name="scan_point">Наведіть камеру на QR-код адреси</string>
+    <string name="scan_where">У гаманці його відкриває кнопка «Отримати».</string>
+    <string name="scan_a_link">Це код для підключення до сайту, а не адреса. Натисніть у гаманці «Отримати» й покажіть той код.</string>
+    <string name="scan_a_secret">Це секретний код гаманця, а не адреса: хто його знає, володіє монетами. Нікому його не показуйте. Capitaro його не зберіг.</string>
+    <string name="camera_why">Камера потрібна лише для того, щоб прочитати QR-код. Знімки не зберігаються й нікуди не надсилаються.</string>
+    <string name="camera_allow">Дозволити камеру</string>
+    <string name="camera_failed">Камера не ввімкнулася. Закрийте інші застосунки, яким вона потрібна, або додайте адресу вручну.</string>
     <string name="connect_step_open">Відкрийте застосунок %1$s і виберіть потрібний рахунок.</string>
     <string name="connect_step_open_any">Відкрийте застосунок свого гаманця та виберіть потрібний рахунок.</string>
     <string name="connect_step_copy">Натисніть «Отримати», виберіть мережу та скопіюйте адресу. Одна адреса Ethereum підходить одразу для дев’яти сумісних мереж.</string>

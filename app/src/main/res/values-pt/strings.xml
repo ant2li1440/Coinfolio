@@ -596,6 +596,22 @@
     <string name="read_only">Somente leitura</string>
     <string name="add_address_by_hand">Adicionar endereço manualmente</string>
     <string name="connect_steps">O que fazer</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">Ler o endereço com a câmera</string>
+    <string name="wallet_elsewhere">Se a carteira está no computador</string>
+    <string name="scan_step_open">Abra %1$s no computador ou em outro celular e escolha a conta desejada.</string>
+    <string name="scan_step_open_any">Abra sua carteira no computador ou em outro celular e escolha a conta desejada.</string>
+    <string name="scan_step_show">Toque em “Receber” para ver o endereço como código QR. Um único endereço Ethereum serve para nove redes compatíveis.</string>
+    <string name="scan_step_key">Para Bitcoin e Litecoin, é melhor abrir o código QR da chave da conta (xpub), se a carteira o mostrar: com ela se veem todos os endereços de uma vez, e não é possível gastar as moedas.</string>
+    <string name="scan_step_point">Toque aqui em “%1$s” e aponte o celular para o código. As moedas aparecem sozinhas.</string>
+    <string name="app_missing_scan">O app %1$s não está neste celular, mas não é preciso instalá-lo. Abra %1$s no computador ou em outro celular e leia o código QR do endereço.</string>
+    <string name="scan_point">Aponte a câmera para o código QR do endereço</string>
+    <string name="scan_where">Na carteira, “Receber” abre o código.</string>
+    <string name="scan_a_link">Este código conecta a um site, não é um endereço. Toque em “Receber” na carteira e mostre aquele código.</string>
+    <string name="scan_a_secret">Este é o código secreto da carteira, não um endereço: quem o conhece é dono das moedas. Não o mostre a ninguém. O Capitaro não o guardou.</string>
+    <string name="camera_why">A câmera só é usada para ler o código QR. As imagens não são guardadas nem enviadas.</string>
+    <string name="camera_allow">Permitir a câmera</string>
+    <string name="camera_failed">A câmera não abriu. Feche outros apps que a usam ou adicione o endereço manualmente.</string>
     <string name="connect_step_open">Abra o app %1$s e escolha a conta desejada.</string>
     <string name="connect_step_open_any">Abra o app da sua carteira e escolha a conta desejada.</string>
     <string name="connect_step_copy">Toque em “Receber”, escolha a rede e copie o endereço. Um único endereço Ethereum serve para nove redes compatíveis.</string>

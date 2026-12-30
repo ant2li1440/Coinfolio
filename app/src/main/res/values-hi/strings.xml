@@ -582,6 +582,22 @@
     <string name="read_only">सिर्फ़ देखने के लिए</string>
     <string name="add_address_by_hand">पता ख़ुद जोड़ें</string>
     <string name="connect_steps">क्या करें</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">कैमरे से पता स्कैन करें</string>
+    <string name="wallet_elsewhere">अगर वॉलेट कंप्यूटर पर है</string>
+    <string name="scan_step_open">कंप्यूटर या दूसरे फ़ोन पर %1$s खोलें और मनचाहा अकाउंट चुनें।</string>
+    <string name="scan_step_open_any">कंप्यूटर या दूसरे फ़ोन पर अपना वॉलेट खोलें और मनचाहा अकाउंट चुनें।</string>
+    <string name="scan_step_show">पते का QR कोड देखने के लिए “Receive” पर टैप करें। एक Ethereum पता नौ संगत नेटवर्क पर एक साथ काम करता है।</string>
+    <string name="scan_step_key">Bitcoin और Litecoin के लिए, अगर वॉलेट दिखाता हो, तो अकाउंट की पब्लिक की (xpub) का QR कोड खोलना बेहतर है: इससे सारे पते एक साथ दिखते हैं और कॉइन ख़र्च नहीं किए जा सकते।</string>
+    <string name="scan_step_point">यहाँ “%1$s” पर टैप करें और फ़ोन को कोड की ओर करें। कॉइन अपने आप दिख जाएँगे।</string>
+    <string name="app_missing_scan">इस फ़ोन पर %1$s ऐप नहीं है, लेकिन उसे इंस्टॉल करना ज़रूरी नहीं है। कंप्यूटर या दूसरे फ़ोन पर %1$s खोलें और पते का QR कोड स्कैन करें।</string>
+    <string name="scan_point">कैमरे को पते के QR कोड की ओर करें</string>
+    <string name="scan_where">वॉलेट में इसे “Receive” खोलता है।</string>
+    <string name="scan_a_link">यह किसी वेबसाइट से जुड़ने का कोड है, पता नहीं। वॉलेट में “Receive” पर टैप करें और वह कोड दिखाएँ।</string>
+    <string name="scan_a_secret">यह वॉलेट का गुप्त कोड है, पता नहीं: जो इसे जानता है, कॉइन उसी के हैं। इसे किसी को न दिखाएँ। Capitaro ने इसे सहेजा नहीं है।</string>
+    <string name="camera_why">कैमरा केवल QR कोड पढ़ने के लिए चाहिए। तस्वीरें न सहेजी जाती हैं, न कहीं भेजी जाती हैं।</string>
+    <string name="camera_allow">कैमरे की अनुमति दें</string>
+    <string name="camera_failed">कैमरा चालू नहीं हुआ। उसे इस्तेमाल करने वाले दूसरे ऐप बंद करें या पता ख़ुद जोड़ें।</string>
     <string name="connect_step_open">%1$s ऐप खोलें और मनचाहा अकाउंट चुनें।</string>
     <string name="connect_step_open_any">अपने वॉलेट का ऐप खोलें और मनचाहा अकाउंट चुनें।</string>
     <string name="connect_step_copy">“Receive” पर टैप करें, नेटवर्क चुनें और पता कॉपी करें। एक Ethereum पता नौ संगत नेटवर्क पर एक साथ काम करता है।</string>

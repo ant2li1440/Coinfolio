@@ -1,5 +1,6 @@
 package com.coinfolio.portfolio
 
+import android.content.pm.PackageInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -48,7 +49,8 @@ import org.robolectric.annotation.GraphicsMode
  * and a search that finds nothing; the pages that connect a Ledger by hand, a Tonkeeper through its app, a SafePal,
  * whose app tells one address of many, and, in a build with a project at WalletConnect, a MetaMask by it and a Rabby,
  * which no link opens; the page of the MetaMask with two addresses, its top and its end; and that of a Ledger with a
- * Bitcoin address whose transfers the network tells. In the light and dark themes and in English; each picture is
+ * Bitcoin address whose transfers the network tells. The phone has a camera and, of the wallets' apps, Tonkeeper
+ * alone. In the light and dark themes and in English; each picture is
  * recorded in connections/.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -86,6 +88,8 @@ class ConnectionsPageLookTest {
         AppLanguage.use(english)
         AuroraTheme.setMode(app, theme)
         OfflineQuotes.install(app)
+        withCamera()
+        shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "com.ton_keeper" })
         // An address says when it was read («обновлено 00:00»), in the device's zone.
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -222,6 +226,7 @@ class ConnectionsPageLookTest {
             Scene("nothing found", tab = 0, query = "zzz"),
             Scene("connect", section = "connect/ledger"),
             Scene("connect app", section = "connect/tonkeeper"),
+            Scene("connect app end", section = "connect/tonkeeper", end = true),
             Scene("connect both", section = "connect/safepal"),
             Scene("connect relay", section = "connect/metamask"),
             Scene("connect relay code", section = "connect/rabby"),

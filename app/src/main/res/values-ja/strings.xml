@@ -568,6 +568,22 @@
     <string name="read_only">読み取り専用</string>
     <string name="add_address_by_hand">アドレスを手動で追加</string>
     <string name="connect_steps">手順</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">カメラでアドレスをスキャン</string>
+    <string name="wallet_elsewhere">ウォレットがパソコンにある場合</string>
+    <string name="scan_step_open">パソコンまたは別のスマートフォンで%1$sを開き、目的のアカウントを選びます。</string>
+    <string name="scan_step_open_any">パソコンまたは別のスマートフォンでウォレットを開き、目的のアカウントを選びます。</string>
+    <string name="scan_step_show">「受け取る」をタップして、アドレスのQRコードを表示します。Ethereumのアドレス1つで、9つの互換ネットワークに対応できます。</string>
+    <string name="scan_step_key">BitcoinとLitecoinは、ウォレットがアカウントのキー（xpub）のQRコードを表示できる場合、そちらがおすすめです。すべてのアドレスをまとめて確認でき、このキーでコインを使うことはできません。</string>
+    <string name="scan_step_point">ここで「%1$s」をタップし、端末をコードに向けます。コインは自動で表示されます。</string>
+    <string name="app_missing_scan">この端末に%1$sアプリがありませんが、インストールは不要です。パソコンまたは別のスマートフォンで%1$sを開き、アドレスのQRコードをスキャンしてください。</string>
+    <string name="scan_point">アドレスのQRコードにカメラを向けてください</string>
+    <string name="scan_where">ウォレットの「受け取る」で表示できます。</string>
+    <string name="scan_a_link">これはサイトに接続するためのコードで、アドレスではありません。ウォレットで「受け取る」をタップし、そのコードを表示してください。</string>
+    <string name="scan_a_secret">これはウォレットの秘密のコードで、アドレスではありません。知っている人がコインの持ち主になります。誰にも見せないでください。Capitaroは保存していません。</string>
+    <string name="camera_why">カメラはQRコードの読み取りにだけ使います。画像は保存されず、どこにも送信されません。</string>
+    <string name="camera_allow">カメラを許可</string>
+    <string name="camera_failed">カメラを起動できませんでした。カメラを使っている他のアプリを閉じるか、アドレスを手動で追加してください。</string>
     <string name="connect_step_open">%1$sアプリを開き、目的のアカウントを選びます。</string>
     <string name="connect_step_open_any">お使いのウォレットアプリを開き、目的のアカウントを選びます。</string>
     <string name="connect_step_copy">「受け取る」をタップしてネットワークを選び、アドレスをコピーします。Ethereumのアドレス1つで、9つの互換ネットワークに対応できます。</string>

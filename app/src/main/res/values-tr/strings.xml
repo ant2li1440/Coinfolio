@@ -582,6 +582,22 @@
     <string name="read_only">Salt okuma</string>
     <string name="add_address_by_hand">Adresi elle ekle</string>
     <string name="connect_steps">Yapılacaklar</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">Adresi kamerayla tara</string>
+    <string name="wallet_elsewhere">Cüzdan bilgisayardaysa</string>
+    <string name="scan_step_open">Bilgisayarda veya başka bir telefonda %1$s uygulamasını açın ve istediğiniz hesabı seçin.</string>
+    <string name="scan_step_open_any">Bilgisayarda veya başka bir telefonda cüzdanınızı açın ve istediğiniz hesabı seçin.</string>
+    <string name="scan_step_show">Adresi QR kod olarak görmek için “Al” düğmesine dokunun. Tek bir Ethereum adresi dokuz uyumlu ağda birden geçerlidir.</string>
+    <string name="scan_step_key">Bitcoin ve Litecoin için, cüzdan gösteriyorsa hesap anahtarının (xpub) QR kodunu açmak daha iyidir: tüm adresleri birden gösterir ve onunla coin harcanamaz.</string>
+    <string name="scan_step_point">Burada “%1$s” düğmesine dokunun ve telefonu koda tutun. Coinler kendiliğinden görünür.</string>
+    <string name="app_missing_scan">Bu telefonda %1$s uygulaması yok, ama yüklemeniz gerekmez. Bilgisayarda veya başka bir telefonda %1$s uygulamasını açın ve adresin QR kodunu tarayın.</string>
+    <string name="scan_point">Kamerayı adresin QR koduna tutun</string>
+    <string name="scan_where">Cüzdanda “Al” düğmesi açar.</string>
+    <string name="scan_a_link">Bu kod bir siteye bağlanmak içindir, adres değildir. Cüzdanda “Al” düğmesine dokunun ve o kodu gösterin.</string>
+    <string name="scan_a_secret">Bu, cüzdanın gizli kodu, adres değil: onu bilen coinlerin sahibidir. Kimseye göstermeyin. Capitaro onu saklamadı.</string>
+    <string name="camera_why">Kamera yalnızca QR kodu okumak için gerekir. Görüntüler saklanmaz ve hiçbir yere gönderilmez.</string>
+    <string name="camera_allow">Kameraya izin ver</string>
+    <string name="camera_failed">Kamera açılmadı. Onu kullanan diğer uygulamaları kapatın veya adresi elle ekleyin.</string>
     <string name="connect_step_open">%1$s uygulamasını açın ve istediğiniz hesabı seçin.</string>
     <string name="connect_step_open_any">Cüzdanınızın uygulamasını açın ve istediğiniz hesabı seçin.</string>
     <string name="connect_step_copy">“Al” düğmesine dokunun, bir ağ seçin ve adresi kopyalayın. Tek bir Ethereum adresi dokuz uyumlu ağda birden geçerlidir.</string>

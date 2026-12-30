@@ -33,6 +33,12 @@ enum class Refusal {
 
     /** Not an address of a network the app follows. */
     UNKNOWN,
+    ;
+
+    companion object {
+        /** Refusals of a text that gives the wallet away: it is kept nowhere, and wiped from a field at once. */
+        val SECRETS = setOf(SECRET_WORDS, PRIVATE_KEY)
+    }
 }
 
 /** What a text typed as an address turned out to be. */

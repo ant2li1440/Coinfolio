@@ -100,7 +100,13 @@ internal class WalletPages(
         val tone = host.look().text.ink
         val view = ConnectView(
             kind(wallet),
-            ConnectWays(ways.of(wallet), ways.status(wallet), ways.words.steps(wallet), ways.words.limit(wallet)),
+            ConnectWays(
+                ways.of(wallet),
+                ways.status(wallet),
+                ways.steps(wallet),
+                ways.words.limit(wallet),
+                ways.elsewhere(wallet),
+            ),
             notes.map { text(it) },
             connected.map { one ->
                 blocks.row(state, one, counting.note(one), tone) { host.openWallet(one.id) }

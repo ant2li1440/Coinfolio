@@ -440,7 +440,7 @@ jobs:
           profile: pixel_7
           disk-size: 6144M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back emulated -camera-front none
           script: bash .github/scripts/on-android-16.sh
 
       - name: Upload what the app looks like on Android 16

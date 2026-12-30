@@ -223,8 +223,13 @@ dependencies {
     implementation 'androidx.work:work-runtime:2.9.1'
     // The curve and the hash that a Bitcoin account's addresses are worked out with (ExtendedKey).
     implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
-    // Draws the QR codes that ask a wallet on another phone for its address (QrCode).
+    // Draws the QR codes that ask a wallet on another phone for its address (QrCode) and reads those that say an
+    // address (CodeReader).
     implementation 'com.google.zxing:core:3.5.4'
+    // The picture of the camera that a wallet's QR code is read in (PhoneCamera).
+    implementation 'androidx.camera:camera-camera2:1.4.2'
+    implementation 'androidx.camera:camera-lifecycle:1.4.2'
+    implementation 'androidx.camera:camera-view:1.4.2'
     // The web socket to WalletConnect's relay (SocketLine): Android has none of its own.
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.google.guava:guava:33.7.2-android'

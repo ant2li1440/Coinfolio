@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import com.coinfolio.portfolio.data.wallets.Wallet
 import com.coinfolio.portfolio.data.wallets.connect.Protocol
 import com.coinfolio.portfolio.data.wallets.connect.WalletApp
 import com.coinfolio.portfolio.data.wallets.connect.WalletConnector
@@ -17,12 +18,19 @@ import kotlinx.coroutines.launch
  * ([back]) or waits at a server, which is listened to again each time this app is in front ([resumed]): the phone may
  * have closed it meanwhile. The addresses told are followed as those added by hand are, and their wallet's page opens,
  * reads them and offers to add the wallet to a portfolio. All of it is the open account's work.
+ *
+ * A wallet on a computer needs no app here: [scan] reads the address from the code it shows, which [follow] takes.
  */
-internal class AppConnection(private val activity: Activity, private val host: WalletsHost) {
+internal class AppConnection(
+    private val activity: Activity,
+    private val host: WalletsHost,
+    private val follow: FollowForm = FollowForm(activity, host),
+) {
     private val connector: WalletConnector get() = AppContainer.of(activity).walletConnector
     private val told = ToldAddress(activity, host)
     private val say = ConnectionDialogs(activity, host)
     private val apps = PhoneApps(activity)
+    private val scanned get() = AppContainer.of(activity).addressScan
     private var listening: Job? = null
 
     /** The question on its way to the server where the wallet looks for it. */
@@ -44,9 +52,16 @@ internal class AppConnection(private val activity: Activity, private val host: W
                 listen()
             } else {
                 stop()
-                say.missing(app) { apps.install(app) }
+                say.missing(app, { apps.install(app) }) { scan(app.wallet, owner) }
             }
         }
+    }
+
+    /** Has the camera read an address of the connected wallet [owner], one of [kind], or of a new one (null). */
+    fun scan(kind: Wallet, owner: String?) {
+        stop()
+        scanned.begin(kind, owner)
+        activity.startActivity(ScanActivity.intent(activity))
     }
 
     /** Draws the question for the app of a wallet on another phone, and waits for the answer until it is closed. */
@@ -59,6 +74,9 @@ internal class AppConnection(private val activity: Activity, private val host: W
 
     /** The app whose answer is waited for at its server now, or null. */
     val waiting: WalletApp? get() = asked?.takeIf { listening?.isActive == true || leaving?.isActive == true }
+
+    /** Whether the wallet's own [app] is on this phone. */
+    fun here(app: WalletApp): Boolean = apps.installed(app)
 
     /** Nothing is waited for any more. */
     fun stop() {
@@ -76,8 +94,12 @@ internal class AppConnection(private val activity: Activity, private val host: W
         if (opened?.scheme == WalletConnector.SCHEME) link = opened
     }
 
-    /** This app is in front with an account open: takes the answer that came with a link, or listens for one. */
+    /**
+     * This app is in front with an account open: takes the address the camera read, or the answer that came with a
+     * link, or listens for one.
+     */
     fun resumed() {
+        scanned.take()?.let { return follow.take(it.asked.kind, it.asked.owner, it.address) }
         val opened = link.also { link = null }
         val answered = opened?.let { connector.answered(it.toString(), it::getQueryParameter) }
         if (answered != null) told.take(answered) else if (leaving?.isActive != true) listen()
@@ -141,7 +163,7 @@ private class PhoneApps(private val activity: Activity) {
         false
     }
 
-    private fun installed(app: WalletApp): Boolean = try {
+    fun installed(app: WalletApp): Boolean = try {
         activity.packageManager.getPackageInfo(app.id, 0)
         true
     } catch (_: PackageManager.NameNotFoundException) {

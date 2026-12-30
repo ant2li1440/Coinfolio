@@ -32,17 +32,31 @@ internal class FollowForm(
 ) {
     private val repository: WalletRepository get() = AppContainer.of(context).walletRepository
 
-    /** What the button that adds an address to the connected wallet [id], one of [kind], does. */
-    fun action(id: String, kind: Wallet): () -> Unit = { show(kind, id) }
-
     /**
      * Follows an address of a wallet of [kind]: a new one, or, when some are connected already, the one chosen of them
      * or a new one.
      */
     fun ask(kind: Wallet) = OwnerQuestion(context, host).ask(kind) { show(kind, it) }
 
-    /** The form that follows an address as one of the connected wallet [id], or of a new wallet of [kind] for none. */
-    private fun show(kind: Wallet, id: String?) {
+    /**
+     * Follows the address [scanned] from a wallet's QR code at once, as one of the connected wallet [id] or of a new
+     * one of [kind], and opens that wallet's page. The form with the address in it opens only if there is something to
+     * say or to ask; or, for null, for an address to be typed.
+     */
+    fun take(kind: Wallet, id: String?, scanned: String?) {
+        if (!host.sessionScope().isActive) return
+        val result = scanned?.let { repository.follow(it, "", choice(kind, id), null) }
+        if (result is WalletBook.Follow.Followed) host.openWallet(result.address.owner) else show(kind, id, scanned)
+    }
+
+    private fun choice(kind: Wallet, id: String?) =
+        if (id == null) WalletChoice.New(kind) else WalletChoice.Connected(id)
+
+    /**
+     * The form that follows an address as one of the connected wallet [id], or of a new wallet of [kind] for none; with
+     * the address [scanned] in it, and what is wrong with that, if one was.
+     */
+    private fun show(kind: Wallet, id: String?, scanned: String? = null) {
         val kept = host.forms().open(
             WalletForms.KIND,
             Bundle().apply {
@@ -51,7 +65,7 @@ internal class FollowForm(
                 putString(CONNECTED, id)
             },
         )
-        val address = KitFieldState("")
+        val address = KitFieldState(scanned.orEmpty())
         val name = kept.field("name", "")
         val tint = FormTint(FormTone.NEGATIVE)
         val status = KitLineText()
@@ -69,7 +83,7 @@ internal class FollowForm(
         val dialog = host.question().setTitle(kind.followLabel(context))
             .setForm(DialogForm(context, parts, host.formLook()))
             .setNegativeButton(text(R.string.cancel), null).setPositiveButton(text(R.string.follow), null).create()
-        val choice = if (id == null) WalletChoice.New(kind) else WalletChoice.Connected(id)
+        val choice = choice(kind, id)
         val session = host.sessionScope()
         fun add(told: AddressKind?) {
             val result = if (session.isActive) repository.follow(address.text, name.text, choice, told) else null
@@ -78,7 +92,7 @@ internal class FollowForm(
                 if (result is WalletBook.Follow.Followed) host.openWallet(result.address.owner)
             } else {
                 val refused = (result as? WalletBook.Follow.NotAnAddress)?.refusal
-                if (refused in SECRETS) address.fill("")
+                if (refused in Refusal.SECRETS) address.fill("")
                 if (refused == Refusal.UNCLEAR) NetworkQuestion(context, host).ask({ address.fill("") }, ::add)
                 tint.tone = FormTone.NEGATIVE
                 status.setText(if (refused == Refusal.UNCLEAR) null else refusal(result))
@@ -87,6 +101,7 @@ internal class FollowForm(
         dialog.setButtonAction(DialogInterface.BUTTON_POSITIVE) { add(null) }
         host.showForm(dialog)
         kept.shown(dialog)
+        if (scanned != null) add(null)
     }
 
     /**
@@ -100,7 +115,7 @@ internal class FollowForm(
 
     /** Why [result] did not follow the address, as the form says it. */
     private fun refusal(result: WalletBook.Follow): String = when (result) {
-        is WalletBook.Follow.NotAnAddress -> text(said(result.refusal))
+        is WalletBook.Follow.NotAnAddress -> text(result.refusal.said())
         is WalletBook.Follow.AlreadyFollowed -> already(result.address.owner)
         WalletBook.Follow.NameTooLong -> context.longestWalletName()
         WalletBook.Follow.TooMany ->
@@ -114,18 +129,6 @@ internal class FollowForm(
         return text(R.string.already_followed, state.title(context, state.wallets.first { it.id == owner }))
     }
 
-    @StringRes private fun said(refusal: Refusal): Int = when (refusal) {
-        Refusal.EMPTY -> R.string.refused_empty
-        Refusal.SECRET_WORDS -> R.string.refused_secret_words
-        Refusal.PRIVATE_KEY -> R.string.refused_private_key
-        Refusal.EXTENDED_KEY -> R.string.refused_extended_key
-        Refusal.TEST_NETWORK -> R.string.refused_test_network
-        Refusal.HIDDEN -> R.string.refused_hidden
-        Refusal.CHECKSUM -> R.string.refused_checksum
-        Refusal.UNCLEAR -> R.string.which_network_note
-        Refusal.UNKNOWN -> R.string.refused_unknown
-    }
-
     private fun text(@StringRes id: Int, vararg args: Any): String = Texts.get(context, id, *args)
 
     companion object {
@@ -134,12 +137,22 @@ internal class FollowForm(
         private const val WALLET = "wallet"
         private const val CONNECTED = "connected"
 
-        /** Refusals of a text that gives the wallet away: it is wiped from the field at once. */
-        private val SECRETS = setOf(Refusal.SECRET_WORDS, Refusal.PRIVATE_KEY)
-
         private const val NOTE_SP = 13
         private const val SMALL_SP = 12
     }
+}
+
+/** What is said of a text that is not taken as an address for this refusal. */
+@StringRes internal fun Refusal.said(): Int = when (this) {
+    Refusal.EMPTY -> R.string.refused_empty
+    Refusal.SECRET_WORDS -> R.string.refused_secret_words
+    Refusal.PRIVATE_KEY -> R.string.refused_private_key
+    Refusal.EXTENDED_KEY -> R.string.refused_extended_key
+    Refusal.TEST_NETWORK -> R.string.refused_test_network
+    Refusal.HIDDEN -> R.string.refused_hidden
+    Refusal.CHECKSUM -> R.string.refused_checksum
+    Refusal.UNCLEAR -> R.string.which_network_note
+    Refusal.UNKNOWN -> R.string.refused_unknown
 }
 
 /** That a name is longer than the name of a wallet or an address can be. */

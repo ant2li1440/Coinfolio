@@ -566,6 +566,22 @@
     <string name="read_only">Read-only</string>
     <string name="add_address_by_hand">Add an address by hand</string>
     <string name="connect_steps">What to do</string>
+    <!-- A wallet on a computer or another phone: its address read by the camera (%1$s: the wallet, or the button). -->
+    <string name="scan_address">Scan the address with the camera</string>
+    <string name="wallet_elsewhere">If the wallet is on a computer</string>
+    <string name="scan_step_open">Open %1$s on the computer or another phone and choose the account you want.</string>
+    <string name="scan_step_open_any">Open your wallet on the computer or another phone and choose the account you want.</string>
+    <string name="scan_step_show">Tap “Receive” to see the address as a QR code. One Ethereum address serves nine compatible networks at once.</string>
+    <string name="scan_step_key">For Bitcoin and Litecoin it is better to open the QR code of the account\'s key (xpub), if the wallet shows one: it shows all the addresses at once, and coins cannot be spent with it.</string>
+    <string name="scan_step_point">Tap “%1$s” here and point the phone at the code. The coins appear by themselves.</string>
+    <string name="app_missing_scan">The %1$s app is not on this phone, but you do not have to install it. Open %1$s on the computer or another phone and scan the QR code of the address.</string>
+    <string name="scan_point">Point the camera at the address\'s QR code</string>
+    <string name="scan_where">In the wallet, “Receive” opens it.</string>
+    <string name="scan_a_link">This code connects to a website, it is not an address. Tap “Receive” in the wallet and show that code.</string>
+    <string name="scan_a_secret">This is the wallet\'s secret code, not an address: whoever knows it owns the coins. Show it to nobody. Capitaro has not kept it.</string>
+    <string name="camera_why">The camera is needed only to read the QR code. Pictures are not kept and not sent anywhere.</string>
+    <string name="camera_allow">Allow the camera</string>
+    <string name="camera_failed">The camera did not start. Close other apps that use it, or add the address by hand.</string>
     <string name="connect_step_open">Open the %1$s app and choose the account you want.</string>
     <string name="connect_step_open_any">Open your wallet\'s app and choose the account you want.</string>
     <string name="connect_step_copy">Tap “Receive”, choose a network and copy the address. One Ethereum address serves nine compatible networks at once.</string>

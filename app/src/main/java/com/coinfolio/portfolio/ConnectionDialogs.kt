@@ -36,9 +36,18 @@ internal class ConnectionDialogs(private val activity: Activity, private val hos
             .setNegativeButton(text(R.string.cancel), null)
     }
 
-    /** That [app] is not on this phone, with a way to [install] it. */
-    fun missing(app: WalletApp, install: () -> Unit) {
+    /** That [app] is not on this phone, with a way to [install] it and, first, to [scan] an address without it. */
+    fun missing(app: WalletApp, install: () -> Unit, scan: () -> Unit) {
         val name = app.wallet.shownTitle(activity)
+        if (AddressScan.possible(activity)) {
+            host.question().setTitle(text(R.string.app_missing_title, name))
+                .setMessage(text(R.string.app_missing_scan, name))
+                .setNegativeButton(text(R.string.close), null)
+                .setNeutralButton(text(R.string.install)) { _, _ -> install() }
+                .setPositiveButton(text(R.string.scan_address)) { _, _ -> scan() }
+                .show()
+            return
+        }
         val elsewhere = if (app.protocol.remote) " " + text(R.string.app_missing_qr) else ""
         host.question().setTitle(text(R.string.app_missing_title, name))
             .setMessage(text(R.string.app_missing, name) + elsewhere)
